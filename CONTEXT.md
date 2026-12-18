@@ -28,3 +28,9 @@ _Avoid_: load, intro, show
 
 **Preview**: The temporary change of the Banner to a Page's name while a nav link is hovered, without Navigation.
 _Avoid_: hover title, temp title
+
+**Legacy site**: The current vanilla HTML/JS/CSS implementation that is live until the Cutover.
+_Avoid_: old site, v1, current version
+
+**Cutover**: The single moment the live website stops serving the Legacy site and starts serving the new build; reversible by switching back.
+_Avoid_: launch, release, go-live, migration
