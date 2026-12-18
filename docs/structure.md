@@ -238,8 +238,8 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 | #   | Stage                 | Scope                                                                                           | Status    |
 | --- | --------------------- | ----------------------------------------------------------------------------------------------- | --------- |
 | 1   | Scaffold              | npm project, Vite, TypeScript, fonts, lint/format/tests, per-Page HTML, CI and deploy workflows | done      |
-| 2   | App shell             | Nav, Banner, Motif, Page area, state machine, Preloader, router, Not Found                      | in review |
-| 3   | Contact and Not Found | Contact Page, `content.ts` started                                                              | to do     |
+| 2   | App shell             | Nav, Banner, Motif, Page area, state machine, Preloader, router, Not Found                      | done      |
+| 3   | Contact and Not Found | Contact Page, `content.ts` started                                                              | in review |
 | 4   | About                 | four Steps with scroll-snap, experience table, Portrait                                         | to do     |
 | 5   | Work                  | Sequencer, Instax stack, APC synth, HTTPS dev server for iPhone audio                           | to do     |
 | 6   | Photo                 | Carousel                                                                                        | to do     |

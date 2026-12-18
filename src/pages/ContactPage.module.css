@@ -1,0 +1,78 @@
+/* Ported from Legacy css/contact.css */
+.contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100dvh;
+  width: 100dvw;
+  font-weight: 400;
+  font-style: normal;
+  font-family: 'Montserrat';
+  color: var(--tx-color);
+  background-color: var(--bg-color);
+  transition: background-color var(--tau) ease-in-out;
+}
+
+/* Hidden until the Enter fade starts */
+.contact > * {
+  opacity: 0;
+}
+
+/* Links look like normal text */
+.contact a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+.blank {
+  height: 50dvh;
+}
+
+.info {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 66.66dvw;
+  height: 48dvh;
+  transform-origin: center;
+}
+
+.link {
+  font-size: 2.5dvw;
+  font-weight: normal;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-align: center;
+}
+
+.footer {
+  margin: 0;
+  width: 100dvw;
+  padding: 1dvw;
+  margin-right: 2dvw;
+  font-size: 1dvw;
+  font-weight: normal;
+  text-align: right;
+  opacity: 0.7;
+}
+
+/* DIMENSIONS FOR PORTRAIT */
+@media screen and (max-aspect-ratio: 1/1) {
+  .blank {
+    height: 20dvh;
+  }
+  .footer {
+    padding: 1dvh;
+    margin-right: 4dvw;
+    font-size: 2dvw;
+  }
+  .info {
+    flex-direction: column;
+    height: 50dvh;
+    width: 100dvw;
+  }
+  .link {
+    font-size: 6dvw;
+  }
+}
