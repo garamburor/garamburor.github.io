@@ -14,8 +14,10 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const dist = new URL('../dist/', import.meta.url).pathname;
+// fileURLToPath decodes the URL, so folders with spaces work ("Git Repositories").
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const siteName = 'Guillermo A. R.';
 
 // Pages with their own URL. Photo is not in the nav but still has a URL.
