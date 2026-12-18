@@ -18,6 +18,8 @@ export function showDebugOverlay() {
     background: 'rgba(0,0,0,0.8)',
     color: '#0f0',
     pointerEvents: 'none',
+    maxWidth: '95vw',
+    whiteSpace: 'pre-wrap',
   });
   document.body.appendChild(box);
 
@@ -32,10 +34,41 @@ export function showDebugOverlay() {
       `--vw/--vh   ${css.getPropertyValue('--vw')} / ${css.getPropertyValue('--vh')}`,
       `portrait mq ${matchMedia('(max-aspect-ratio: 1/1)').matches}`,
       `100dvh      ${probe('100dvh')}px`,
-      `scrollW     ${document.documentElement.scrollWidth}`,
+      `doc scroll  ${document.documentElement.scrollWidth} x ${document.documentElement.scrollHeight}`,
+      `body        ${size(document.body)}`,
+      `#root       ${size(document.getElementById('root'))}`,
+      `window.scroll ${Math.round(scrollX)}, ${Math.round(scrollY)}`,
+      `vv offset   ${vv ? `${Math.round(vv.offsetLeft)}, ${Math.round(vv.offsetTop)} page ${Math.round(vv.pageLeft)}, ${Math.round(vv.pageTop)}` : 'n/a'}`,
+      `too big:`,
+      ...tooBig(),
     ];
     box.textContent = lines.join('\n');
   };
+
+  function size(el: Element | null) {
+    if (!el) return 'n/a';
+    const r = el.getBoundingClientRect();
+    return `${Math.round(r.width)} x ${Math.round(r.height)}`;
+  }
+
+  /** Up to 4 elements that stick out past the window, largest first. */
+  function tooBig() {
+    const found: [number, string][] = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el === box) continue;
+      const r = el.getBoundingClientRect();
+      const over = Math.max(r.right - innerWidth, r.bottom - innerHeight);
+      if (over > 1 && r.width > 0 && r.height > 0) {
+        const name = `${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).split(' ')[0] : ''}`;
+        found.push([
+          over,
+          `  ${name} ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`,
+        ]);
+      }
+    }
+    found.sort((a, b) => b[0] - a[0]);
+    return found.length ? found.slice(0, 4).map(([, line]) => line) : ['  none'];
+  }
 
   // Measures a CSS length as the browser currently computes it.
   const probeEl = document.createElement('div');
