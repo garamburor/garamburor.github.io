@@ -265,6 +265,10 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 - Investigate why going from About to Contact takes much longer than any other
   Navigation.
 - A settings menu for the Sequencer: play / stop, BPM, scale and sound.
+- Brainstorm, then implement, a cleaner way to set the layout and size of
+  elements, especially on the Work Page.
+- Better tooltips on touch screens: a short tap shows the tooltip, and a second
+  tap or a long press opens the Page.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
