@@ -41,13 +41,13 @@ const ROW_OUT: Keyframe[] = [
 /** Step 2: the experience table. */
 export function ExperienceStep({ shown, step, onSettled }: StepProps) {
   const table = useRef<HTMLTableElement>(null);
-  const wasShown = useRef(false);
   const { heading, jobs, resume, linkedin } = content.about.experience;
 
   useEffect(() => {
     const el = table.current;
-    if (!el || shown === wasShown.current) return;
-    wasShown.current = shown;
+    // Already where it should be (e.g. starts hidden): nothing to animate.
+    const lastRow = el?.rows[el.rows.length - 1];
+    if (!el || !lastRow || Number(getComputedStyle(lastRow).opacity) === (shown ? 1 : 0)) return;
 
     const animations = Array.from(el.rows).map((row, i) =>
       row.animate(shown ? ROW_IN : ROW_OUT, {
