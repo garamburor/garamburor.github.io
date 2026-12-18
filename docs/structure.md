@@ -256,7 +256,14 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 ## 9. Future ideas (out of scope for the port)
 
 - Scrolling past About's last Step moves to the next Page.
-- About: play the current Step's exit fully before the next Step enters (today the scroll moves the old Step away mid-exit).
+- About animations (needs a brainstorm): a scroll should trigger the current
+  Step's exit, and only once the exit is done should the next Step's enter
+  start. Today the exit can't be seen because the scroll simply moves to the
+  next Step.
+- Replace the p5.js Portrait with real text in the HTML, with the font size
+  adjusted so the text always matches the size of the photo.
+- Investigate why going from About to Contact takes much longer than any other
+  Navigation.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
