@@ -264,6 +264,7 @@ Hosted on GitHub Pages at `www.guillermo.works`.
   adjusted so the text always matches the size of the photo.
 - Investigate why going from About to Contact takes much longer than any other
   Navigation.
+- A settings menu for the Sequencer: play / stop, BPM, scale and sound.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
