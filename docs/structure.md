@@ -268,7 +268,8 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 - Brainstorm, then implement, a cleaner way to set the layout and size of
   elements, especially on the Work Page.
 - Better tooltips on touch screens: a short tap shows the tooltip, and a second
-  tap or a long press opens the Page.
+  tap or a long press opens the Page. A hidden tooltip must not block clicks
+  on the elements under it.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
