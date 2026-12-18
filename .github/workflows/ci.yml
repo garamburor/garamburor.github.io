@@ -1,0 +1,23 @@
+# Checks every pull request: formatting, lint, types, tests and a full build.
+# If any step fails, the PR shows a red cross with the error message.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [next]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

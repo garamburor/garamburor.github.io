@@ -1,0 +1,37 @@
+/**
+ * Runs after `vite build`.
+ *
+ * Vite produces a single dist/index.html. GitHub Pages only serves files that
+ * exist, so a visitor opening www.guillermo.works/about directly would get a
+ * 404. To avoid the old 404.html redirect trick, we copy index.html to one
+ * file per Page (dist/about.html, ...). GitHub Pages serves /about from
+ * about.html, keeping clean URLs with no trailing slash. We also write
+ * dist/404.html, which GitHub Pages serves for any unknown URL with a real
+ * 404 status.
+ *
+ * Each copy gets the right browser tab title so it is correct even before
+ * React starts.
+ */
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const dist = new URL('../dist/', import.meta.url).pathname;
+const siteName = 'Guillermo A. R.';
+
+// Pages with their own URL. Photo is not in the nav but still has a URL.
+const pages = ['work', 'about', 'contact', 'photo'];
+
+const html = await readFile(join(dist, 'index.html'), 'utf8');
+const withTitle = (label) =>
+  html.replace(/<title>.*<\/title>/, `<title>${label.toUpperCase()} - ${siteName}</title>`);
+
+// "/" shows Work
+await writeFile(join(dist, 'index.html'), withTitle('work'));
+
+for (const page of pages) {
+  await writeFile(join(dist, `${page}.html`), withTitle(page));
+}
+
+await writeFile(join(dist, '404.html'), withTitle('404'));
+
+console.log(`Wrote HTML for /, ${pages.map((p) => '/' + p).join(', ')} and 404.html`);
