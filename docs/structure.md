@@ -1,0 +1,177 @@
+# Site structure
+
+How the website is organised and how it behaves. This is the reference for every
+porting stage; terms are defined in [CONTEXT.md](../CONTEXT.md).
+
+Status: **draft, awaiting confirmation**. Open questions are marked **[Q38]** to **[Q41]**.
+
+## 1. Pages
+
+| Page      | URL(s)                    | In nav | Theme     | Banner text | How you get there              |
+| --------- | ------------------------- | ------ | --------- | ----------- | ------------------------------ |
+| Work      | `/` and `/work` **[Q40]** | yes    | `work`    | WORK        | nav, first visit               |
+| About     | `/about`                  | yes    | `about`   | ABOUT       | nav                            |
+| Contact   | `/contact`                | yes    | `contact` | CONTACT     | nav                            |
+| Photo     | `/photo`                  | no     | `photo`   | PHOTO       | clicking the photos on Work    |
+| Not Found | any other URL             | no     | `404`     | 4O4         | typing or following a bad link |
+
+- The Banner splits its text at the first "O" and draws the Motif in its place
+  (WORK becomes W·RK, 4O4 becomes 4·4).
+- The nav always shows WORK, ABOUT, CONTACT. The link of the displayed Page is
+  blurred and not clickable; on Photo and Not Found no link is blurred.
+- The browser tab title is `<BANNER TEXT> - Guillermo A. R.` (Not Found: `404 - …`).
+- Back and Forward move between Pages exactly like nav clicks. Steps have no URL.
+
+## 2. Screen layout
+
+```
+┌──────────────────────────────────────────────┐
+│                           WORK ABOUT CONTACT │  Nav (fixed layer, top right)
+│                                              │
+│                  W  ◎  RK                    │  Banner with the Motif (fixed layer)
+│                                              │
+│   ┌──────────────────────────────────────┐   │
+│   │        Displayed Page                │   │  Page area (full screen, under the
+│   │   (only About scrolls, internally)   │   │  fixed layer)
+│   └──────────────────────────────────────┘   │
+└──────────────────────────────────────────────┘
+```
+
+The Nav and Banner live in a fixed layer that never scrolls. Only About's Step
+column scrolls. There is no `position: sticky` and only one scroll-snap
+container (About's).
+
+## 3. Component tree
+
+```
+App
+└─ Router (React Router, BrowserRouter)
+   └─ Shell                      reads the URL, owns the state machine
+      ├─ Nav                     WORK / ABOUT / CONTACT links, hover → Preview
+      ├─ Banner                  split text + Motif
+      │  └─ P5Sketch(motif)
+      └─ PageArea                shows the displayed Page, runs its Exit/Enter
+         ├─ WorkPage
+         │  ├─ InstaxStack       3 photos + tooltip, click → Photo
+         │  ├─ Sequencer         P5Sketch(sequencer) + Web Audio
+         │  └─ ApcSynth          SVG knobs + LED, AudioWorklet
+         ├─ AboutPage
+         │  └─ StepScroller      scroll-snap column
+         │     ├─ Step 1  TextStep      intro paragraph
+         │     ├─ Step 2  ExperienceStep jobs table + Resume / LinkedIn
+         │     ├─ Step 3  TextStep      second paragraph
+         │     └─ Step 4  PortraitStep  P5Sketch(portrait), runs only while visible
+         ├─ ContactPage          LinkedIn / Mail / Github links + footer
+         ├─ PhotoPage
+         │  └─ P5Sketch(carousel)
+         └─ NotFoundPage         empty; the Banner carries "4O4"
+```
+
+Shared pieces:
+
+- **`pages.ts`**: the single list of Pages (id, URL, Banner text, in nav or not,
+  Theme). Nav, router, build script and state machine all read from it.
+- **`content.ts`**: all text and lists (see section 6).
+- **`P5Sketch`**: one component that starts a p5 sketch when it appears and
+  removes it (canvas, timers, listeners) when it disappears. This replaces the
+  four hand-written lifecycles and the leaked listeners.
+
+## 4. The state machine
+
+One XState machine with two regions that run side by side. You'll be able to see
+it as a live diagram in Stately's visualiser.
+
+### 4a. Navigation region
+
+```mermaid
+stateDiagram-v2
+    [*] --> Showing
+    Showing --> Exiting: NAVIGATE(to ≠ displayed)
+    Exiting --> Exiting: NAVIGATE (remember latest target)
+    Exiting --> Entering: EXIT_DONE / swap Page, Theme, nav, tab title
+    Entering --> Entering: NAVIGATE (remember latest target)
+    Entering --> Exiting: ENTER_DONE [target ≠ displayed]
+    Entering --> Showing: ENTER_DONE [target = displayed]
+```
+
+- **Context**: `displayed` (the Page on screen) and `target` (the latest Page
+  requested).
+- **NAVIGATE** is sent whenever the URL changes: nav click, photo click on Work,
+  Back/Forward. The URL leads, the machine follows.
+- **EXIT_DONE / ENTER_DONE** are sent by PageArea when the Exit or Enter
+  animation finishes. A Page with no animation sends them immediately.
+- **At the swap** (Exiting → Entering) the new Page mounts, the old one
+  unmounts, and the Theme, blurred nav link and tab title change together.
+- Leaving Work unmounts the Sequencer and APC synth, which stops all audio.
+- About always mounts fresh, so it always opens on Step 1.
+- [Q38] Clicks are not debounced; the "remember latest target" rule handles
+  rapid clicks.
+
+### 4b. Banner region
+
+The Banner shows a **wanted text**: the Preview if a nav link is hovered on a
+device with a real pointer, otherwise the target Page's Banner text **[Q41]**.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open
+    Open --> Waiting: wanted text changed
+    Waiting --> Waiting: wanted text changed (restart 410 ms)
+    Waiting --> Closing: after 410 ms / shrink both halves to 0
+    Closing --> Closing: wanted text changed (restart 410 ms)
+    Closing --> Open: after 410 ms / set new text, grow halves back
+```
+
+- These timings (410 ms waits, 400 ms width animation) are the Legacy site's,
+  kept identical.
+- If the wanted text changes back to what is already shown while Waiting, the
+  Banner returns to Open without closing.
+- On touch screens there is no Preview; hover events are ignored unless the
+  device reports `(hover: hover)`.
+
+## 5. Exit and Enter per Page
+
+| Page      | Exit                           | Enter                        |
+| --------- | ------------------------------ | ---------------------------- |
+| Work      | instant (Legacy) **[Q39]**     | instant (Legacy) **[Q39]**   |
+| About     | visible Step fades out, 300 ms | Step 1 text fades in, 300 ms |
+| Contact   | content fades out, 300 ms      | content fades in, 300 ms     |
+| Photo     | instant (Legacy) **[Q39]**     | instant (Legacy) **[Q39]**   |
+| Not Found | none                           | none                         |
+
+About's Steps (scrolling inside the Page, no Navigation):
+
+| Step           | Enters view                                                | Leaves view             |
+| -------------- | ---------------------------------------------------------- | ----------------------- |
+| 1, 3 (text)    | paragraph fades in, 300 ms                                 | fades out, 300 ms       |
+| 2 (experience) | rows rise, fade in and draw their top line, 100 ms stagger | rows rise and fade out  |
+| 4 (portrait)   | portrait fades in, sketch starts                           | fades out, sketch stops |
+
+## 6. Content file (`content.ts`)
+
+```
+site        name ("Guillermo A. R."), footer ("Hecho con amor © 2026")
+work        instax photos (3 file names), photo tooltip, APC tooltip
+about       step 1 text
+            experience: jobs [title, company, company URL, dates, location],
+                        resume link, LinkedIn link
+            step 3 text
+            portrait image
+contact     links [label, URL]: LinkedIn, Mail, Github
+photo       carousel photos (15 file names)
+```
+
+Themes stay in CSS (`global.css`), since they are styling, not content.
+
+## 7. Legacy bugs and what removes them
+
+| Legacy bug                                              | Removed by                                                |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Two swaps run at once on fast clicks                    | Navigation region: one Exit at a time, latest target wins |
+| Banner out of sync with the Page                        | Banner region: one wanted text, one timer chain           |
+| Listeners pile up on each visit to Work                 | React effect cleanups, `P5Sketch`                         |
+| New AudioContext per visit, broken Safari fallback      | Audio created once per mount, closed on unmount           |
+| About skips Steps, differs per OS                       | Native scroll-snap with `scroll-snap-stop: always`        |
+| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, single snap container                        |
+| Unknown URLs show an empty Work                         | Not Found Page                                            |
+| Font flash                                              | Self-hosted fonts, `font-display: block` (Stage 1)        |
