@@ -64,6 +64,20 @@ export const content = {
     portrait: { image: '/media/portrait.jpg', alt: 'Portrait' },
   },
 
+  work: {
+    /** The Instax stack, bottom photo first. Clicking it opens the Photo Page. */
+    instax: [
+      '/media/photos/DSCF1874.avif',
+      '/media/photos/DSCF1881.avif',
+      '/media/photos/DSCF2415.avif',
+    ],
+    photoTooltip: "I'm often moving about with a digital camera.🏃🏻‍♂️",
+    apc: {
+      image: '/media/apc.svg',
+      tooltip: "I specialize in VA models so, here's a simple one!🎛 The LED turns it on/off.",
+    },
+  },
+
   contact: {
     links: [
       { label: 'LinkedIn', url: 'https://www.linkedin.com/in/aramburog/' },

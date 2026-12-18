@@ -40,6 +40,13 @@ Stop a running server with `Ctrl + C`.
    `http://192.168.1.23:5173`) in Safari on the iPhone.
 4. On macOS, if a popup asks whether Node may accept incoming connections, click **Allow**.
 
+To hear the **APC synth** on the iPhone, use `npm run dev:https` instead of
+`npm run dev`. Browsers only allow its audio code on secure (`https://`) pages,
+and the phone reaches your computer by a plain address, so this serves the site
+with a self-signed certificate. Open the `Network:` address (now `https://…`),
+and when Safari warns that the connection isn't private, tap **Show Details →
+visit this website**. The Sequencer works over plain `npm run dev` too.
+
 ## Folder layout
 
 ```
@@ -52,6 +59,7 @@ src/                The website's code
   navigation/       State machine (+ its tests) and Preloader
   components/       Nav, Banner, Page area, P5Sketch
   pages/            One component per Page, plus how each is loaded
+  audio/            AudioWorklet code (the APC synth's oscillator)
   sketches/         p5 sketches (Motif, …)
   styles/           Global CSS (Themes) and self-hosted fonts
 public/             Files copied as-is into the build (media, CNAME)

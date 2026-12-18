@@ -1,19 +1,22 @@
-import { Link } from 'react-router';
-import { usePreloader } from '../navigation/PreloaderContext';
-import styles from './Placeholder.module.css';
+import { P5Sketch } from '../components/P5Sketch';
+import { sequencer } from '../sketches/sequencer';
 import type { PageProps } from './types';
 import { useInstantTransitions } from './useInstantTransitions';
+import { ApcSynth } from './work/ApcSynth';
+import { InstaxStack } from './work/InstaxStack';
+import styles from './work/Work.module.css';
 
-/** Placeholder: the Work Page is ported in Stage 5. The link stands in for the Instax stack. */
+/**
+ * Work: the Sequencer fills the Page; the Instax stack and the APC synth sit
+ * on top of it. Exit and Enter are instant, as on the Legacy site.
+ */
 export default function WorkPage(props: PageProps) {
   useInstantTransitions(props);
-  const preloader = usePreloader();
   return (
-    <section className={styles.placeholder}>
-      <span>Work Page (ported in Stage 5)</span>
-      <Link to="/photo" onPointerEnter={() => preloader.request('photo')}>
-        Instax stack stand-in: go to Photo
-      </Link>
+    <section className={styles.work}>
+      <P5Sketch sketch={sequencer} className={styles.sequencer} />
+      <InstaxStack />
+      <ApcSynth />
     </section>
   );
 }
