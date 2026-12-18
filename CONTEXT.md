@@ -34,3 +34,18 @@ _Avoid_: old site, v1, current version
 
 **Cutover**: The single moment the live website stops serving the Legacy site and starts serving the new build; reversible by switching back.
 _Avoid_: launch, release, go-live, migration
+
+**Sequencer**: The clickable step-sequencer grid that fills the Work Page behind its other elements.
+_Avoid_: grid, seq
+
+**APC synth**: The interactive synthesizer on the Work Page, drawn as a circuit with two knobs and an LED that switches its sound on and off.
+_Avoid_: APC, synth, device
+
+**Instax stack**: The three stacked photos on the Work Page, styled as instant-camera prints, that lead to the Photo Page.
+_Avoid_: photos, polaroids, frames
+
+**Carousel**: The 3D cloud of photos on the Photo Page that turns by itself and can be dragged.
+_Avoid_: gallery, slideshow
+
+**Portrait**: The animated ASCII rendering of a photo of Guillermo on About's Step 4.
+_Avoid_: photo, picture, avatar
