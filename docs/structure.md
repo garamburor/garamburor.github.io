@@ -135,8 +135,8 @@ Loading order:
 
 1. The Page from the URL loads first.
 2. After that Page has finished its Enter, every other Page is Preloaded in the
-   background at low priority (about 0.5 MB in total, including the Portrait
-   image). The Carousel photos (3.5 MB) are **not** Preloaded.
+   background at low priority (under 1 MB in total, including the Portrait
+   image). The Carousel photos (about 2 MB) are **not** Preloaded.
 3. Hovering a nav link or the Instax stack (devices with a real pointer), or a
    click/tap, moves that Page to the front of the queue.
 
@@ -217,4 +217,4 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 - Scrolling past About's last Step moves to the next Page.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
-- Recompress the Carousel photos (one is 1.35 MB).
+- Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
