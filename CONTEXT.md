@@ -49,3 +49,9 @@ _Avoid_: gallery, slideshow
 
 **Portrait**: The animated ASCII rendering of a photo of Guillermo on About's Step 4.
 _Avoid_: photo, picture, avatar
+
+**Ready**: A Page is Ready when its code and everything it shows on arrival have finished loading.
+_Avoid_: loaded, prepared
+
+**Preload**: Loading a Page in the background before the visitor asks for it, so it is Ready when they do.
+_Avoid_: prefetch, warm up, cache

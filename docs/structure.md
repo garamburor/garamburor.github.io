@@ -53,7 +53,8 @@ App
       │  └─ P5Sketch(motif)
       └─ PageArea                shows the displayed Page, runs its Exit/Enter
          ├─ WorkPage             three siblings, layered:
-         │  ├─ Sequencer         P5Sketch(sequencer): clickable grid filling the Page
+         │  ├─ Sequencer         P5Sketch(sequencer): grid filling the Page; silent
+         │  │                    until a square is pressed, which starts the audio
          │  ├─ InstaxStack       3 photos + tooltip, click → Photo
          │  └─ ApcSynth          SVG knobs + LED + tooltip, AudioWorklet
          ├─ AboutPage
@@ -87,10 +88,13 @@ it as a live diagram in Stately's visualiser.
 ```mermaid
 stateDiagram-v2
     [*] --> Showing
-    Showing --> Exiting: NAVIGATE(to ≠ displayed)
-    Exiting --> Exiting: NAVIGATE (remember latest target)
-    Exiting --> Entering: EXIT_DONE / swap Page, Theme, nav, tab title
-    Entering --> Entering: NAVIGATE (remember latest target)
+    Showing --> Exiting: NAVIGATE(to ≠ displayed) / start Exit, request target
+    Exiting --> Exiting: NAVIGATE / remember latest target, request it
+    Exiting --> Entering: EXIT_DONE [target Ready] / swap
+    Exiting --> Waiting: EXIT_DONE [target not Ready] / swap Theme only
+    Waiting --> Waiting: NAVIGATE / new target, switch Theme, restart 3 s
+    Waiting --> Entering: READY(target) or after 3 s / mount Page
+    Entering --> Entering: NAVIGATE / remember latest target, request it
     Entering --> Exiting: ENTER_DONE [target ≠ displayed]
     Entering --> Showing: ENTER_DONE [target = displayed]
 ```
@@ -98,16 +102,43 @@ stateDiagram-v2
 - **Context**: `displayed` (the Page on screen) and `target` (the latest Page
   requested).
 - **NAVIGATE** is sent whenever the URL changes: nav click, photo click on Work,
-  Back/Forward. The URL leads, the machine follows.
+  Back/Forward. The URL leads, the machine follows. The Exit starts on the
+  click itself; there is no delay (the Legacy 250 ms debounce is dropped). The
+  "remember latest target" rule handles rapid clicks.
 - **EXIT_DONE / ENTER_DONE** are sent by PageArea when the Exit or Enter
   animation finishes. A Page with no animation sends them immediately.
-- **At the swap** (Exiting → Entering) the new Page mounts, the old one
-  unmounts, and the Theme, blurred nav link and tab title change together.
+- **READY(page)** is sent by the Preloader (section 4c) when a Page is Ready.
+- **At the swap** the old Page unmounts and the Theme, blurred nav link and tab
+  title change together. If the target is Ready the new Page mounts and Enters
+  straight away; otherwise the Page area stays empty in the new Theme until
+  the target is Ready, or for at most 3 s, then the Page Enters anyway (any
+  image still missing appears when it arrives).
 - Leaving Work unmounts the Sequencer and APC synth, which stops all audio.
 - About always mounts fresh, so it always opens on Step 1.
-- Clicks are not debounced (the Legacy 250 ms delay is dropped); the
-  "remember latest target" rule handles rapid clicks. The Page still only
-  changes after the Exit.
+
+### 4c. Preloader
+
+Not a state machine region; a small helper the machine talks to.
+
+A Page is **Ready** when its code and everything it shows on arrival are
+loaded:
+
+| Page      | Ready when loaded                                               |
+| --------- | --------------------------------------------------------------- |
+| Work      | code, Instax stack photos (3), APC synth SVG                    |
+| About     | code (Step 1 is text); the Portrait image loads while scrolling |
+| Contact   | code                                                            |
+| Photo     | code; the Carousel loads its own 15 photos after it mounts      |
+| Not Found | code                                                            |
+
+Loading order:
+
+1. The Page from the URL loads first.
+2. After that Page has finished its Enter, every other Page is Preloaded in the
+   background at low priority (about 0.5 MB in total, including the Portrait
+   image). The Carousel photos (3.5 MB) are **not** Preloaded.
+3. Hovering a nav link or the Instax stack (devices with a real pointer), or a
+   click/tap, moves that Page to the front of the queue.
 
 ### 4b. Banner region
 
@@ -186,3 +217,4 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 - Scrolling past About's last Step moves to the next Page.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
+- Recompress the Carousel photos (one is 1.35 MB).
