@@ -256,6 +256,7 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 ## 9. Future ideas (out of scope for the port)
 
 - Scrolling past About's last Step moves to the next Page.
+- About: play the current Step's exit fully before the next Step enters (today the scroll moves the old Step away mid-exit).
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
