@@ -212,7 +212,48 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 | Unknown URLs show an empty Work                         | Not Found Page                                            |
 | Font flash                                              | Self-hosted fonts, `font-display: block` (Stage 1)        |
 
-## 8. Future ideas (out of scope for the port)
+## 8. Migration plan
+
+### Stack
+
+React + Vite + TypeScript, installed with npm. React Router (simple
+`<BrowserRouter>` mode) owns the URL; one XState machine owns what is on screen.
+p5 1.11.13 for the sketches, CSS Modules ported from the Legacy CSS, fonts
+self-hosted. ESLint, Prettier and Vitest (state machine tests) run on every PR.
+Hosted on GitHub Pages at `www.guillermo.works`.
+
+### Workflow
+
+- All work lands on the `next` branch; `main` keeps serving the Legacy site
+  until the Cutover.
+- One pull request per stage, merged into `next`. Each PR explains every change
+  in plain terms and lists what to check.
+- After each stage, Guillermo checks it manually (`npm run dev`, desktop and
+  iPhone) before the next stage starts. There are no automated look & feel
+  comparisons.
+- Each stage deletes the Legacy files it replaces.
+
+### Stages
+
+| #   | Stage                 | Scope                                                                                           | Status    |
+| --- | --------------------- | ----------------------------------------------------------------------------------------------- | --------- |
+| 1   | Scaffold              | npm project, Vite, TypeScript, fonts, lint/format/tests, per-Page HTML, CI and deploy workflows | done      |
+| 2   | App shell             | Nav, Banner, Motif, Page area, state machine, Preloader, router, Not Found                      | in review |
+| 3   | Contact and Not Found | Contact Page, `content.ts` started                                                              | to do     |
+| 4   | About                 | four Steps with scroll-snap, experience table, Portrait                                         | to do     |
+| 5   | Work                  | Sequencer, Instax stack, APC synth, HTTPS dev server for iPhone audio                           | to do     |
+| 6   | Photo                 | Carousel                                                                                        | to do     |
+| 7   | Cutover               | switch Pages to GitHub Actions, merge `next` into `main`, delete Legacy files                   | to do     |
+
+### Cutover
+
+1. Guillermo sets Settings → Pages → Source to **GitHub Actions**. The Legacy
+   site stays up until the next deploy.
+2. `next` is merged into `main`; the deploy workflow builds and publishes it.
+3. Rollback: set the Source back to **Deploy from a branch** and revert the
+   merge on `main`.
+
+## 9. Future ideas (out of scope for the port)
 
 - Scrolling past About's last Step moves to the next Page.
 - Respect the visitor's "Reduce motion" setting.
