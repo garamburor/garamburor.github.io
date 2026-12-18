@@ -39,9 +39,8 @@ Status: **confirmed** (18 Dec 2026).
 ```
 
 The Nav and Banner live in a fixed layer that never scrolls. Only About's Step
-column scrolls, and it is the only scroll-snap container. Its Steps are drawn
-in a layer pinned to the screen (`position: sticky`), so scrolling only picks
-the wanted Step: the current Step plays its exit, then the wanted Step enters.
+column scrolls. There is no `position: sticky` and only one scroll-snap
+container (About's).
 
 ## 3. Component tree
 

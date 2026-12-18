@@ -2,7 +2,6 @@
 
 /* The Step column: the only thing on the site that scrolls */
 .column {
-  position: relative;
   height: 100dvh;
   width: 100dvw;
   overflow-y: auto;
@@ -27,28 +26,8 @@
   text-decoration: inherit;
 }
 
-/* The layer the Steps are drawn in: pinned to the screen while the column
-   scrolls underneath. The negative margin stops it taking up scroll room. */
-.stage {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  width: 100dvw;
-  margin-bottom: -100dvh;
-}
-
-.layer {
-  position: absolute;
-  inset: 0;
-}
-
-/* Steps not on screen don't catch hovers or clicks */
-.idle {
-  pointer-events: none;
-}
-
-/* One empty snap point per Step: these are what actually scroll */
 .step {
+  position: relative;
   height: 100dvh;
   width: 100dvw;
   scroll-snap-align: start;

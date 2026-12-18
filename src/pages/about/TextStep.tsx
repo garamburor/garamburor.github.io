@@ -9,12 +9,9 @@ export function TextStep({ text, shown, step, onSettled }: StepProps & { text: s
   useEffect(() => {
     const el = paragraph.current;
     if (!el) return;
-    // Already where it should be (e.g. a Step that starts hidden).
+    // Already where it should be (e.g. a Step that starts hidden): nothing to animate.
     const target = shown ? 1 : 0;
-    if (Number(getComputedStyle(el).opacity) === target) {
-      onSettled(step, shown); // nothing to animate, but still report it
-      return;
-    }
+    if (Number(getComputedStyle(el).opacity) === target) return;
 
     const animation = el.animate({ opacity: shown ? [0, 1] : [1, 0] }, FADE);
     animation.finished.then(() => onSettled(step, shown)).catch(() => undefined);
