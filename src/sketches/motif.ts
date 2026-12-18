@@ -53,7 +53,7 @@ const WAVE_COUNT = 6;
 export function motif(p: p5) {
   const waves: Wave[] = [];
   let showDots = false;
-  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+  let fontSize = '';
 
   // The <div> holding the canvas; null once the sketch has been removed.
   const container = () =>
@@ -62,7 +62,9 @@ export function motif(p: p5) {
   const radius = (parent: HTMLElement) => (44 / 128) * parseInt(getComputedStyle(parent).fontSize);
 
   p.setup = () => {
-    const r = radius(container()!);
+    const parent = container()!;
+    fontSize = getComputedStyle(parent).fontSize;
+    const r = radius(parent);
     const canvas = p.createCanvas(2.1 * r, 2.1 * r);
     p.angleMode(p.DEGREES);
     for (let i = 0; i < WAVE_COUNT; i++) waves.push(new Wave(p, i * PHASE, r));
@@ -75,28 +77,30 @@ export function motif(p: p5) {
     });
   };
 
-  function resize() {
-    const parent = container();
-    if (!parent) return; // the Banner was removed while the timer was pending
+  /**
+   * Keep the canvas sized to the Banner's font. Checked every frame instead of
+   * on window resize: on iOS the resize event can fire before the rotated
+   * layout (and the dvh-based font size) has settled, leaving a stale size.
+   */
+  function followFontSize(parent: HTMLElement) {
+    const current = getComputedStyle(parent).fontSize;
+    if (current === fontSize) return;
+    fontSize = current;
     const r = radius(parent);
     p.resizeCanvas(2.1 * r, 2.1 * r);
     for (const wave of waves) wave.r = r;
   }
 
-  p.windowResized = () => {
-    // Debounce resize for iOS
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(resize, 50);
-  };
-
   p.draw = () => {
+    const parent = container();
+    if (!parent) return;
+    followFontSize(parent);
     p.clear();
     p.translate(p.width * 0.5, p.height * 0.5);
     p.noFill();
     p.strokeWeight(2);
     // Follows the active Theme's text colour
-    const parent = container();
-    if (parent) p.stroke(getComputedStyle(parent).getPropertyValue('--tx-color').trim());
+    p.stroke(getComputedStyle(parent).getPropertyValue('--tx-color').trim());
     for (const wave of waves) {
       wave.display();
       wave.move();
