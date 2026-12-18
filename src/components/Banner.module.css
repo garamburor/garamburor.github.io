@@ -1,0 +1,45 @@
+/* Ported from Legacy css/title.css. No more `position: sticky`: the Banner sits in the fixed layer. */
+.banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 33.33dvh;
+  z-index: 99;
+  display: flex;
+  justify-content: center;
+  align-items: center; /* Vertically centres text within the 33.33dvh */
+
+  pointer-events: none;
+
+  font-family: 'Lexend';
+  font-weight: 400;
+  font-size: 18dvh;
+  color: var(--tx-color);
+}
+
+.side {
+  transition: max-width ease-in-out var(--tau);
+  max-width: 100dvw;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+/* While the Banner is closing, both halves shrink to nothing */
+.closed .side {
+  max-width: 0;
+}
+
+.motif :global(canvas) {
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* DIMENSIONS FOR PORTRAIT */
+@media screen and (max-aspect-ratio: 1/1) {
+  .banner {
+    font-size: min(11dvh, 15dvw);
+  }
+}

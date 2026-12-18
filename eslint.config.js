@@ -8,7 +8,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
   // Legacy site files are ignored until each one is ported and deleted.
-  globalIgnores(['dist', 'js', 'css', 'main.js', 'public']),
+  globalIgnores(['dist', 'js', 'css', 'public']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

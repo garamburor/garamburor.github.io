@@ -1,7 +1,8 @@
 # guillermo.works
 
 Source for [www.guillermo.works](https://www.guillermo.works), built with React, TypeScript and Vite.
-Domain terms (Page, Step, Banner, Motif, Theme, …) are defined in [CONTEXT.md](CONTEXT.md).
+Domain terms (Page, Step, Banner, Motif, Theme, …) are defined in [CONTEXT.md](CONTEXT.md),
+and how the site is organised is described in [docs/structure.md](docs/structure.md).
 
 ## First-time setup
 
@@ -43,8 +44,15 @@ Stop a running server with `Ctrl + C`.
 
 ```
 index.html          Entry HTML page; loads src/main.tsx
-src/                The website's code (React components, styles, content)
+src/                The website's code
   main.tsx          Starts React and loads global styles
+  App.tsx           Sets up the router
+  Shell.tsx         Connects the URL, the state machine and the screen
+  pages.ts          The list of Pages (URL, Banner text)
+  navigation/       State machine (+ its tests) and Preloader
+  components/       Nav, Banner, Page area, P5Sketch
+  pages/            One component per Page, plus how each is loaded
+  sketches/         p5 sketches (Motif, …)
   styles/           Global CSS (Themes) and self-hosted fonts
 public/             Files copied as-is into the build (media, CNAME)
 scripts/            Small build helpers
@@ -59,3 +67,8 @@ Settings → Pages → Source to be set to **GitHub Actions** (done at the Cutov
 
 To roll back to the Legacy site, set the Source back to **Deploy from a branch** and revert
 the merge commit on `main`.
+
+## Seeing the state machine
+
+`src/navigation/machine.ts` holds all the Navigation and Banner rules. To see it as a
+diagram, open [stately.ai/viz](https://stately.ai/viz) and paste the file's contents.

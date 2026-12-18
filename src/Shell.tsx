@@ -1,0 +1,92 @@
+import { useMachine } from '@xstate/react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { Banner } from './components/Banner';
+import { Nav } from './components/Nav';
+import { PageArea } from './components/PageArea';
+import { siteMachine } from './navigation/machine';
+import { Preloader } from './navigation/preloader';
+import { PreloaderContext } from './navigation/PreloaderContext';
+import { pageFromPath, tabTitle, type PageId } from './pages';
+import type { PagePhase } from './pages/types';
+
+const phases: Record<string, PagePhase> = {
+  entering: 'entering',
+  showing: 'shown',
+  exiting: 'exiting',
+};
+
+/** Switches the active Theme by pointing --bg-color/--tx-color at the Page's pair. */
+function applyTheme(page: PageId) {
+  const root = document.documentElement.style;
+  root.setProperty('--bg-color', `var(--${page}-bg-color)`);
+  root.setProperty('--tx-color', `var(--${page}-tx-color)`);
+}
+
+/**
+ * Connects the URL, the state machine and the screen.
+ *
+ * The URL leads: every address change (link, Back/Forward) becomes a NAVIGATE
+ * event. The machine follows: it decides what the Nav, Banner and Page area show.
+ */
+export function Shell() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [snapshot, send] = useMachine(siteMachine, {
+    input: { initialPage: pageFromPath(location.pathname === '/' ? '/work' : location.pathname) },
+  });
+  const [preloader] = useState(() => new Preloader((page) => send({ type: 'READY', page })));
+
+  const { current, mounted, target, bannerText } = snapshot.context;
+  const navigation = snapshot.value.navigation;
+
+  // URL -> machine. "/" is rewritten to "/work" without adding a history entry.
+  useEffect(() => {
+    if (location.pathname === '/') {
+      navigate('/work', { replace: true });
+      return;
+    }
+    send({ type: 'NAVIGATE', page: pageFromPath(location.pathname) });
+  }, [location.pathname, navigate, send]);
+
+  // Load the Page we're heading to (no-op if it's already loaded or loading).
+  useEffect(() => {
+    void preloader.request(target).catch(() => undefined);
+  }, [preloader, target]);
+
+  // Once the first Page has Entered, Preload the rest in the background.
+  useEffect(() => {
+    if (navigation === 'showing') preloader.preloadRest();
+  }, [preloader, navigation]);
+
+  // Theme and tab title follow the current Page.
+  useEffect(() => {
+    applyTheme(current);
+    document.title = tabTitle(current);
+  }, [current]);
+
+  const onEnterDone = useCallback(() => {
+    if (mounted) send({ type: 'ENTER_DONE', page: mounted });
+  }, [mounted, send]);
+  const onExitDone = useCallback(() => {
+    if (mounted) send({ type: 'EXIT_DONE', page: mounted });
+  }, [mounted, send]);
+
+  return (
+    <PreloaderContext value={preloader}>
+      <PageArea
+        mounted={mounted}
+        phase={phases[navigation] ?? 'shown'}
+        onEnterDone={onEnterDone}
+        onExitDone={onExitDone}
+      />
+      <Banner text={bannerText} closed={snapshot.value.banner === 'closing'} />
+      <Nav
+        current={current}
+        onPreview={(page) => send({ type: 'PREVIEW', page })}
+        onPreviewEnd={() => send({ type: 'PREVIEW_END' })}
+      />
+    </PreloaderContext>
+  );
+}
