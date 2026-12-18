@@ -45,9 +45,13 @@ export function ExperienceStep({ shown, step, onSettled }: StepProps) {
 
   useEffect(() => {
     const el = table.current;
-    // Already where it should be (e.g. starts hidden): nothing to animate.
+    // Already where it should be (e.g. starts hidden).
     const lastRow = el?.rows[el.rows.length - 1];
-    if (!el || !lastRow || Number(getComputedStyle(lastRow).opacity) === (shown ? 1 : 0)) return;
+    if (!el || !lastRow) return;
+    if (Number(getComputedStyle(lastRow).opacity) === (shown ? 1 : 0)) {
+      onSettled(step, shown); // nothing to animate, but still report it
+      return;
+    }
 
     const animations = Array.from(el.rows).map((row, i) =>
       row.animate(shown ? ROW_IN : ROW_OUT, {
