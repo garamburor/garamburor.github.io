@@ -4,13 +4,16 @@
   pointer-events: none; /* Allows interacting with the Page under the empty parts */
   top: 0;
   left: 0;
-  right: 0;
+  /* Full width including padding (border-box), so the height adds the padding back */
+  width: calc(100 * var(--vw));
+  box-sizing: border-box;
+  --nav-pad: calc(1.5 * var(--vh));
   z-index: 99; /* Above the Pages */
   display: flex;
   justify-content: flex-end; /* Pushes the links to the right */
   align-items: center;
-  padding: calc(1.5 * var(--vh));
-  height: calc(4 * var(--vh));
+  padding: var(--nav-pad);
+  height: calc(4 * var(--vh) + 2 * var(--nav-pad));
 
   font-family: 'Lexend';
   font-weight: 600;
@@ -53,40 +56,40 @@
   font-size: calc(2.95 * var(--vh));
 }
 
-/* DIMENSIONS FOR PORTRAIT */
-@media screen and (max-aspect-ratio: 1/1) {
-  .nav {
-    font-size: calc(3.3 * var(--vw));
-    padding: calc(3 * var(--vw));
-  }
-  @media (hover: hover) {
-    .link:hover {
-      font-size: calc(3.35 * var(--vw));
-    }
-  }
-  .active {
-    font-size: calc(3.25 * var(--vw));
-  }
-  .links {
-    width: calc(50 * var(--vw));
+/*
+ * DIMENSIONS FOR PORTRAIT / ULTRAWIDE
+ * The screen shape comes from src/viewport.ts (data-shape on <html>) rather
+ * than aspect-ratio media queries, which Chrome on iPad doesn't update after
+ * rotating.
+ */
+:global(html[data-shape='portrait']) .nav {
+  font-size: calc(3.3 * var(--vw));
+  --nav-pad: calc(3 * var(--vw));
+}
+@media (hover: hover) {
+  :global(html[data-shape='portrait']) .link:hover {
+    font-size: calc(3.35 * var(--vw));
   }
 }
+:global(html[data-shape='portrait']) .active {
+  font-size: calc(3.25 * var(--vw));
+}
+:global(html[data-shape='portrait']) .links {
+  width: calc(50 * var(--vw));
+}
 
-/* DIMENSIONS FOR ULTRAWIDE */
-@media (min-aspect-ratio: 2/1) {
-  .nav {
-    font-size: calc(5 * var(--vh));
-    padding: calc(1.5 * var(--vh));
+:global(html[data-shape='ultrawide']) .nav {
+  font-size: calc(5 * var(--vh));
+  --nav-pad: calc(1.5 * var(--vh));
+}
+@media (hover: hover) {
+  :global(html[data-shape='ultrawide']) .link:hover {
+    font-size: calc(5.05 * var(--vh));
   }
-  @media (hover: hover) {
-    .link:hover {
-      font-size: calc(5.05 * var(--vh));
-    }
-  }
-  .active {
-    font-size: calc(4.95 * var(--vh));
-  }
-  .links {
-    width: calc(33.33 * var(--vw));
-  }
+}
+:global(html[data-shape='ultrawide']) .active {
+  font-size: calc(4.95 * var(--vh));
+}
+:global(html[data-shape='ultrawide']) .links {
+  width: calc(33.33 * var(--vw));
 }

@@ -44,7 +44,10 @@ html,
 body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  /* Sized from the tracked window size, not 100%, which can be stale after rotation */
+  width: calc(100 * var(--vw));
+  height: calc(100 * var(--vh));
+  overflow: hidden;
   background-color: var(--bg-color);
   overscroll-behavior: none;
   /* Hide scrollbars: Firefox, then old Edge */

@@ -57,22 +57,20 @@
   opacity: 0.7;
 }
 
-/* DIMENSIONS FOR PORTRAIT */
-@media screen and (max-aspect-ratio: 1/1) {
-  .blank {
-    height: calc(20 * var(--vh));
-  }
-  .footer {
-    padding: calc(1 * var(--vh));
-    margin-right: calc(4 * var(--vw));
-    font-size: calc(2 * var(--vw));
-  }
-  .info {
-    flex-direction: column;
-    height: calc(50 * var(--vh));
-    width: calc(100 * var(--vw));
-  }
-  .link {
-    font-size: calc(6 * var(--vw));
-  }
+/* DIMENSIONS FOR PORTRAIT (screen shape set by src/viewport.ts) */
+:global(html[data-shape='portrait']) .blank {
+  height: calc(20 * var(--vh));
+}
+:global(html[data-shape='portrait']) .footer {
+  padding: calc(1 * var(--vh));
+  margin-right: calc(4 * var(--vw));
+  font-size: calc(2 * var(--vw));
+}
+:global(html[data-shape='portrait']) .info {
+  flex-direction: column;
+  height: calc(50 * var(--vh));
+  width: calc(100 * var(--vw));
+}
+:global(html[data-shape='portrait']) .link {
+  font-size: calc(6 * var(--vw));
 }

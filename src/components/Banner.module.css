@@ -3,7 +3,7 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 100%;
+  width: calc(100 * var(--vw));
   height: calc(33.33 * var(--vh));
   z-index: 99;
   display: flex;
@@ -37,9 +37,7 @@
   cursor: pointer;
 }
 
-/* DIMENSIONS FOR PORTRAIT */
-@media screen and (max-aspect-ratio: 1/1) {
-  .banner {
-    font-size: min(calc(11 * var(--vh)), calc(15 * var(--vw)));
-  }
+/* DIMENSIONS FOR PORTRAIT (screen shape set by src/viewport.ts) */
+:global(html[data-shape='portrait']) .banner {
+  font-size: min(calc(11 * var(--vh)), calc(15 * var(--vw)));
 }
