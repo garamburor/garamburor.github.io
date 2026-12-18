@@ -72,3 +72,9 @@ the merge commit on `main`.
 
 `src/navigation/machine.ts` holds all the Navigation and Banner rules. To see it as a
 diagram, open [stately.ai/viz](https://stately.ai/viz) and paste the file's contents.
+
+## Styling rule: screen-size units
+
+Don't write `dvh`/`dvw` (or `vh`/`vw`) in CSS. Write `calc(N * var(--vh))` and
+`calc(N * var(--vw))` instead. Chrome on iOS doesn't update those units after the
+screen rotates, so `src/viewport.ts` keeps `--vh`/`--vw` correct on every browser.

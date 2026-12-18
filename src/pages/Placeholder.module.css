@@ -8,7 +8,7 @@
   justify-content: center;
   gap: 1rem;
   font-family: 'Montserrat';
-  font-size: 2.5dvh;
+  font-size: calc(2.5 * var(--vh));
   color: var(--tx-color);
   opacity: 0.6;
 }

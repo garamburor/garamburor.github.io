@@ -23,10 +23,19 @@
   --bg-color: var(--work-bg-color);
   --tx-color: var(--work-tx-color);
 
+  /*
+   * Viewport units. Use calc(N * var(--vh)) instead of N dvh (same for --vw).
+   * They start as plain CSS units and are then kept up to date by
+   * src/viewport.ts, because Chrome on iOS does not update dvh/dvw after the
+   * screen rotates.
+   */
+  --vw: 1dvw;
+  --vh: 1dvh;
+
   /* Base animation duration */
   --tau: 400ms;
 
-  --title-width: 100dvw;
+  --title-width: calc(100 * var(--vw));
 
   background-color: var(--bg-color);
 }
@@ -53,8 +62,8 @@ body::-webkit-scrollbar {
 }
 
 #root {
-  width: 100dvw;
-  height: 100dvh;
+  width: calc(100 * var(--vw));
+  height: calc(100 * var(--vh));
 }
 
 canvas {

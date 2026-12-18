@@ -9,12 +9,12 @@
   display: flex;
   justify-content: flex-end; /* Pushes the links to the right */
   align-items: center;
-  padding: 1.5dvh;
-  height: 4dvh;
+  padding: calc(1.5 * var(--vh));
+  height: calc(4 * var(--vh));
 
   font-family: 'Lexend';
   font-weight: 600;
-  font-size: 3dvh;
+  font-size: calc(3 * var(--vh));
   color: var(--tx-color);
 }
 
@@ -23,7 +23,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  width: 33.33dvw;
+  width: calc(33.33 * var(--vw));
   justify-content: space-between; /* Spreads links evenly within that 33% */
 }
 
@@ -38,7 +38,7 @@
 /* Larger and wavy on hover (only on devices that really hover) */
 @media (hover: hover) {
   .link:hover {
-    font-size: 3.05dvh;
+    font-size: calc(3.05 * var(--vh));
     text-decoration: var(--tx-color) wavy underline;
     -webkit-text-decoration: var(--tx-color) wavy underline;
   }
@@ -50,43 +50,43 @@
   user-select: none;
   pointer-events: none;
   cursor: none;
-  font-size: 2.95dvh;
+  font-size: calc(2.95 * var(--vh));
 }
 
 /* DIMENSIONS FOR PORTRAIT */
 @media screen and (max-aspect-ratio: 1/1) {
   .nav {
-    font-size: 3.3dvw;
-    padding: 3dvw;
+    font-size: calc(3.3 * var(--vw));
+    padding: calc(3 * var(--vw));
   }
   @media (hover: hover) {
     .link:hover {
-      font-size: 3.35dvw;
+      font-size: calc(3.35 * var(--vw));
     }
   }
   .active {
-    font-size: 3.25dvw;
+    font-size: calc(3.25 * var(--vw));
   }
   .links {
-    width: 50dvw;
+    width: calc(50 * var(--vw));
   }
 }
 
 /* DIMENSIONS FOR ULTRAWIDE */
 @media (min-aspect-ratio: 2/1) {
   .nav {
-    font-size: 5dvh;
-    padding: 1.5dvh;
+    font-size: calc(5 * var(--vh));
+    padding: calc(1.5 * var(--vh));
   }
   @media (hover: hover) {
     .link:hover {
-      font-size: 5.05dvh;
+      font-size: calc(5.05 * var(--vh));
     }
   }
   .active {
-    font-size: 4.95dvh;
+    font-size: calc(4.95 * var(--vh));
   }
   .links {
-    width: 33.33dvw;
+    width: calc(33.33 * var(--vw));
   }
 }
