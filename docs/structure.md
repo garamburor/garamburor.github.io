@@ -3,17 +3,17 @@
 How the website is organised and how it behaves. This is the reference for every
 porting stage; terms are defined in [CONTEXT.md](../CONTEXT.md).
 
-Status: **draft, awaiting confirmation**. Open questions are marked **[Q38]** to **[Q41]**.
+Status: **confirmed** (18 Dec 2026).
 
 ## 1. Pages
 
-| Page      | URL(s)                    | In nav | Theme     | Banner text | How you get there              |
-| --------- | ------------------------- | ------ | --------- | ----------- | ------------------------------ |
-| Work      | `/` and `/work` **[Q40]** | yes    | `work`    | WORK        | nav, first visit               |
-| About     | `/about`                  | yes    | `about`   | ABOUT       | nav                            |
-| Contact   | `/contact`                | yes    | `contact` | CONTACT     | nav                            |
-| Photo     | `/photo`                  | no     | `photo`   | PHOTO       | clicking the photos on Work    |
-| Not Found | any other URL             | no     | `404`     | 4O4         | typing or following a bad link |
+| Page      | URL(s)                       | In nav | Theme     | Banner text | How you get there              |
+| --------- | ---------------------------- | ------ | --------- | ----------- | ------------------------------ |
+| Work      | `/work` (`/` rewrites to it) | yes    | `work`    | WORK        | nav, first visit               |
+| About     | `/about`                     | yes    | `about`   | ABOUT       | nav                            |
+| Contact   | `/contact`                   | yes    | `contact` | CONTACT     | nav                            |
+| Photo     | `/photo`                     | no     | `photo`   | PHOTO       | clicking the photos on Work    |
+| Not Found | any other URL                | no     | `404`     | 4O4         | typing or following a bad link |
 
 - The Banner splits its text at the first "O" and draws the Motif in its place
   (WORK becomes W·RK, 4O4 becomes 4·4).
@@ -21,6 +21,7 @@ Status: **draft, awaiting confirmation**. Open questions are marked **[Q38]** to
   blurred and not clickable; on Photo and Not Found no link is blurred.
 - The browser tab title is `<BANNER TEXT> - Guillermo A. R.` (Not Found: `404 - …`).
 - Back and Forward move between Pages exactly like nav clicks. Steps have no URL.
+- Opening `/` replaces the address with `/work` without adding a history entry.
 
 ## 2. Screen layout
 
@@ -51,10 +52,10 @@ App
       ├─ Banner                  split text + Motif
       │  └─ P5Sketch(motif)
       └─ PageArea                shows the displayed Page, runs its Exit/Enter
-         ├─ WorkPage
+         ├─ WorkPage             three siblings, layered:
+         │  ├─ Sequencer         P5Sketch(sequencer): clickable grid filling the Page
          │  ├─ InstaxStack       3 photos + tooltip, click → Photo
-         │  ├─ Sequencer         P5Sketch(sequencer) + Web Audio
-         │  └─ ApcSynth          SVG knobs + LED, AudioWorklet
+         │  └─ ApcSynth          SVG knobs + LED + tooltip, AudioWorklet
          ├─ AboutPage
          │  └─ StepScroller      scroll-snap column
          │     ├─ Step 1  TextStep      intro paragraph
@@ -104,13 +105,17 @@ stateDiagram-v2
   unmounts, and the Theme, blurred nav link and tab title change together.
 - Leaving Work unmounts the Sequencer and APC synth, which stops all audio.
 - About always mounts fresh, so it always opens on Step 1.
-- [Q38] Clicks are not debounced; the "remember latest target" rule handles
-  rapid clicks.
+- Clicks are not debounced (the Legacy 250 ms delay is dropped); the
+  "remember latest target" rule handles rapid clicks. The Page still only
+  changes after the Exit.
 
 ### 4b. Banner region
 
 The Banner shows a **wanted text**: the Preview if a nav link is hovered on a
-device with a real pointer, otherwise the target Page's Banner text **[Q41]**.
+device with a real pointer, otherwise the target Page's Banner text. The target changes the moment
+NAVIGATE arrives, so on touch screens and with Back/Forward the Banner starts
+changing at the click, alongside the Exit. The Banner region never waits for
+or blocks the Navigation region.
 
 ```mermaid
 stateDiagram-v2
@@ -133,10 +138,10 @@ stateDiagram-v2
 
 | Page      | Exit                           | Enter                        |
 | --------- | ------------------------------ | ---------------------------- |
-| Work      | instant (Legacy) **[Q39]**     | instant (Legacy) **[Q39]**   |
+| Work      | instant (as Legacy)            | instant (as Legacy)          |
 | About     | visible Step fades out, 300 ms | Step 1 text fades in, 300 ms |
 | Contact   | content fades out, 300 ms      | content fades in, 300 ms     |
-| Photo     | instant (Legacy) **[Q39]**     | instant (Legacy) **[Q39]**   |
+| Photo     | instant (as Legacy)            | instant (as Legacy)          |
 | Not Found | none                           | none                         |
 
 About's Steps (scrolling inside the Page, no Navigation):
@@ -175,3 +180,9 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 | Sticky + nested snap containers break in Safari/Firefox | Fixed layer, single snap container                        |
 | Unknown URLs show an empty Work                         | Not Found Page                                            |
 | Font flash                                              | Self-hosted fonts, `font-display: block` (Stage 1)        |
+
+## 8. Future ideas (out of scope for the port)
+
+- Scrolling past About's last Step moves to the next Page.
+- Respect the visitor's "Reduce motion" setting.
+- Exit and Enter animations for Work and Photo.
