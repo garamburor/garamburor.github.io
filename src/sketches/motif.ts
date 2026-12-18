@@ -59,12 +59,12 @@ export function motif(p: p5) {
   const container = () =>
     (p as unknown as { canvas?: HTMLCanvasElement }).canvas?.parentElement ?? null;
   // Radius follows the Banner's font size (Legacy "magic numbers")
-  const radius = (parent: HTMLElement) => (44 / 128) * parseInt(getComputedStyle(parent).fontSize);
+  const radius = (fontSize: string) => (44 / 128) * parseInt(fontSize);
 
   p.setup = () => {
     const parent = container()!;
     fontSize = getComputedStyle(parent).fontSize;
-    const r = radius(parent);
+    const r = radius(fontSize);
     const canvas = p.createCanvas(2.1 * r, 2.1 * r);
     p.angleMode(p.DEGREES);
     for (let i = 0; i < WAVE_COUNT; i++) waves.push(new Wave(p, i * PHASE, r));
@@ -82,11 +82,11 @@ export function motif(p: p5) {
    * on window resize: on iOS the resize event can fire before the rotated
    * layout (and the dvh-based font size) has settled, leaving a stale size.
    */
-  function followFontSize(parent: HTMLElement) {
-    const current = getComputedStyle(parent).fontSize;
+  function followFontSize(style: CSSStyleDeclaration) {
+    const current = style.fontSize;
     if (current === fontSize) return;
     fontSize = current;
-    const r = radius(parent);
+    const r = radius(current);
     p.resizeCanvas(2.1 * r, 2.1 * r);
     for (const wave of waves) wave.r = r;
   }
@@ -94,13 +94,15 @@ export function motif(p: p5) {
   p.draw = () => {
     const parent = container();
     if (!parent) return;
-    followFontSize(parent);
+    // One style read per frame, used for both the size check and the colour.
+    const style = getComputedStyle(parent);
+    followFontSize(style);
     p.clear();
     p.translate(p.width * 0.5, p.height * 0.5);
     p.noFill();
     p.strokeWeight(2);
     // Follows the active Theme's text colour
-    p.stroke(getComputedStyle(parent).getPropertyValue('--tx-color').trim());
+    p.stroke(style.getPropertyValue('--tx-color').trim());
     for (const wave of waves) {
       wave.display();
       wave.move();
