@@ -4,8 +4,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  height: calc(100 * var(--vh));
-  width: calc(100 * var(--vw));
+  height: 100dvh;
+  width: 100dvw;
   font-weight: 400;
   font-style: normal;
   font-family: 'Montserrat';
@@ -26,20 +26,20 @@
 }
 
 .blank {
-  height: calc(50 * var(--vh));
+  height: 50dvh;
 }
 
 .info {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
-  width: calc(66.66 * var(--vw));
-  height: calc(48 * var(--vh));
+  width: 66.66dvw;
+  height: 48dvh;
   transform-origin: center;
 }
 
 .link {
-  font-size: calc(2.5 * var(--vw));
+  font-size: 2.5dvw;
   font-weight: normal;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -48,29 +48,31 @@
 
 .footer {
   margin: 0;
-  width: calc(100 * var(--vw));
-  padding: calc(1 * var(--vw));
-  margin-right: calc(2 * var(--vw));
-  font-size: calc(1 * var(--vw));
+  width: 100dvw;
+  padding: 1dvw;
+  margin-right: 2dvw;
+  font-size: 1dvw;
   font-weight: normal;
   text-align: right;
   opacity: 0.7;
 }
 
-/* DIMENSIONS FOR PORTRAIT (screen shape set by src/viewport.ts) */
-:global(html[data-shape='portrait']) .blank {
-  height: calc(20 * var(--vh));
-}
-:global(html[data-shape='portrait']) .footer {
-  padding: calc(1 * var(--vh));
-  margin-right: calc(4 * var(--vw));
-  font-size: calc(2 * var(--vw));
-}
-:global(html[data-shape='portrait']) .info {
-  flex-direction: column;
-  height: calc(50 * var(--vh));
-  width: calc(100 * var(--vw));
-}
-:global(html[data-shape='portrait']) .link {
-  font-size: calc(6 * var(--vw));
+/* DIMENSIONS FOR PORTRAIT */
+@media screen and (max-aspect-ratio: 1/1) {
+  .blank {
+    height: 20dvh;
+  }
+  .footer {
+    padding: 1dvh;
+    margin-right: 4dvw;
+    font-size: 2dvw;
+  }
+  .info {
+    flex-direction: column;
+    height: 50dvh;
+    width: 100dvw;
+  }
+  .link {
+    font-size: 6dvw;
+  }
 }

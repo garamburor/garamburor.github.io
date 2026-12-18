@@ -4,20 +4,17 @@
   pointer-events: none; /* Allows interacting with the Page under the empty parts */
   top: 0;
   left: 0;
-  /* Full width including padding (border-box), so the height adds the padding back */
-  width: calc(100 * var(--vw));
-  box-sizing: border-box;
-  --nav-pad: calc(1.5 * var(--vh));
+  right: 0;
   z-index: 99; /* Above the Pages */
   display: flex;
   justify-content: flex-end; /* Pushes the links to the right */
   align-items: center;
-  padding: var(--nav-pad);
-  height: calc(4 * var(--vh) + 2 * var(--nav-pad));
+  padding: 1.5dvh;
+  height: 4dvh;
 
   font-family: 'Lexend';
   font-weight: 600;
-  font-size: calc(3 * var(--vh));
+  font-size: 3dvh;
   color: var(--tx-color);
 }
 
@@ -26,7 +23,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  width: calc(33.33 * var(--vw));
+  width: 33.33dvw;
   justify-content: space-between; /* Spreads links evenly within that 33% */
 }
 
@@ -41,7 +38,7 @@
 /* Larger and wavy on hover (only on devices that really hover) */
 @media (hover: hover) {
   .link:hover {
-    font-size: calc(3.05 * var(--vh));
+    font-size: 3.05dvh;
     text-decoration: var(--tx-color) wavy underline;
     -webkit-text-decoration: var(--tx-color) wavy underline;
   }
@@ -53,43 +50,43 @@
   user-select: none;
   pointer-events: none;
   cursor: none;
-  font-size: calc(2.95 * var(--vh));
+  font-size: 2.95dvh;
 }
 
-/*
- * DIMENSIONS FOR PORTRAIT / ULTRAWIDE
- * The screen shape comes from src/viewport.ts (data-shape on <html>) rather
- * than aspect-ratio media queries, which Chrome on iPad doesn't update after
- * rotating.
- */
-:global(html[data-shape='portrait']) .nav {
-  font-size: calc(3.3 * var(--vw));
-  --nav-pad: calc(3 * var(--vw));
-}
-@media (hover: hover) {
-  :global(html[data-shape='portrait']) .link:hover {
-    font-size: calc(3.35 * var(--vw));
+/* DIMENSIONS FOR PORTRAIT */
+@media screen and (max-aspect-ratio: 1/1) {
+  .nav {
+    font-size: 3.3dvw;
+    padding: 3dvw;
   }
-}
-:global(html[data-shape='portrait']) .active {
-  font-size: calc(3.25 * var(--vw));
-}
-:global(html[data-shape='portrait']) .links {
-  width: calc(50 * var(--vw));
+  @media (hover: hover) {
+    .link:hover {
+      font-size: 3.35dvw;
+    }
+  }
+  .active {
+    font-size: 3.25dvw;
+  }
+  .links {
+    width: 50dvw;
+  }
 }
 
-:global(html[data-shape='ultrawide']) .nav {
-  font-size: calc(5 * var(--vh));
-  --nav-pad: calc(1.5 * var(--vh));
-}
-@media (hover: hover) {
-  :global(html[data-shape='ultrawide']) .link:hover {
-    font-size: calc(5.05 * var(--vh));
+/* DIMENSIONS FOR ULTRAWIDE */
+@media (min-aspect-ratio: 2/1) {
+  .nav {
+    font-size: 5dvh;
+    padding: 1.5dvh;
   }
-}
-:global(html[data-shape='ultrawide']) .active {
-  font-size: calc(4.95 * var(--vh));
-}
-:global(html[data-shape='ultrawide']) .links {
-  width: calc(33.33 * var(--vw));
+  @media (hover: hover) {
+    .link:hover {
+      font-size: 5.05dvh;
+    }
+  }
+  .active {
+    font-size: 4.95dvh;
+  }
+  .links {
+    width: 33.33dvw;
+  }
 }

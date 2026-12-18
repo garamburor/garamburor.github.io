@@ -23,19 +23,10 @@
   --bg-color: var(--work-bg-color);
   --tx-color: var(--work-tx-color);
 
-  /*
-   * Viewport units. Use calc(N * var(--vh)) instead of N dvh (same for --vw).
-   * They start as plain CSS units and are then kept up to date by
-   * src/viewport.ts, because Chrome on iOS does not update dvh/dvw after the
-   * screen rotates.
-   */
-  --vw: 1dvw;
-  --vh: 1dvh;
-
   /* Base animation duration */
   --tau: 400ms;
 
-  --title-width: calc(100 * var(--vw));
+  --title-width: 100dvw;
 
   background-color: var(--bg-color);
 }
@@ -44,10 +35,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  /* Sized from the tracked window size, not 100%, which can be stale after rotation */
-  width: calc(100 * var(--vw));
-  height: calc(100 * var(--vh));
-  /* The document itself never scrolls; only About's Step column does. */
+  height: 100%;
+  /* The page always fits the window and never scrolls (About scrolls inside its own column). */
   overflow: hidden;
   background-color: var(--bg-color);
   overscroll-behavior: none;
@@ -59,16 +48,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/*
- * Pin the page to the window. Chrome on iOS keeps the old page height after
- * rotating, which otherwise lets the whole page scroll by the difference.
- */
-body {
-  position: fixed;
-  top: 0;
-  left: 0;
-}
-
 /* Hide scrollbars: Chrome and Safari */
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
@@ -76,8 +55,8 @@ body::-webkit-scrollbar {
 }
 
 #root {
-  width: calc(100 * var(--vw));
-  height: calc(100 * var(--vh));
+  width: 100dvw;
+  height: 100dvh;
 }
 
 canvas {

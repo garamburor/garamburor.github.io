@@ -72,16 +72,3 @@ the merge commit on `main`.
 
 `src/navigation/machine.ts` holds all the Navigation and Banner rules. To see it as a
 diagram, open [stately.ai/viz](https://stately.ai/viz) and paste the file's contents.
-
-## Styling rule: screen size and shape
-
-After rotating, Chrome on iPad and iPhone keeps using the old screen size everywhere
-in CSS, while JavaScript sees the new one. `src/viewport.ts` measures the window and
-passes the result to CSS. So in CSS:
-
-- Don't write `dvh`/`dvw`/`vh`/`vw`, and don't use `100%` of the page. Write
-  `calc(N * var(--vh))` and `calc(N * var(--vw))`.
-- Don't use `aspect-ratio` media queries. Prefix the selector with the screen shape
-  instead, e.g. `:global(html[data-shape='portrait']) .banner { … }`. The shapes are
-  `portrait` (taller than wide), `landscape` and `ultrawide` (at least twice as wide
-  as tall).
