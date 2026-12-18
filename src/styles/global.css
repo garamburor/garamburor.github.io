@@ -47,6 +47,7 @@ body {
   /* Sized from the tracked window size, not 100%, which can be stale after rotation */
   width: calc(100 * var(--vw));
   height: calc(100 * var(--vh));
+  /* The document itself never scrolls; only About's Step column does. */
   overflow: hidden;
   background-color: var(--bg-color);
   overscroll-behavior: none;
@@ -56,6 +57,16 @@ body {
   /* Help Safari render fonts well */
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/*
+ * Pin the page to the window. Chrome on iOS keeps the old page height after
+ * rotating, which otherwise lets the whole page scroll by the difference.
+ */
+body {
+  position: fixed;
+  top: 0;
+  left: 0;
 }
 
 /* Hide scrollbars: Chrome and Safari */

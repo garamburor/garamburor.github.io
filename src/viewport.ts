@@ -22,6 +22,8 @@ export function trackViewport() {
     const ratio = width / height;
     document.documentElement.dataset.shape =
       ratio <= 1 ? 'portrait' : ratio >= 2 ? 'ultrawide' : 'landscape';
+    // The document never scrolls: undo any offset left over from a rotation.
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
   };
 
   measure();

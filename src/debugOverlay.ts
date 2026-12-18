@@ -33,7 +33,6 @@ export function showDebugOverlay() {
       `screen      ${screen.width} x ${screen.height} ${screen.orientation?.type ?? ''}`,
       `--vw/--vh   ${css.getPropertyValue('--vw')} / ${css.getPropertyValue('--vh')}`,
       `portrait mq ${matchMedia('(max-aspect-ratio: 1/1)').matches}`,
-      `100dvh      ${probe('100dvh')}px`,
       `doc scroll  ${document.documentElement.scrollWidth} x ${document.documentElement.scrollHeight}`,
       `body        ${size(document.body)}`,
       `#root       ${size(document.getElementById('root'))}`,
@@ -68,15 +67,6 @@ export function showDebugOverlay() {
     }
     found.sort((a, b) => b[0] - a[0]);
     return found.length ? found.slice(0, 4).map(([, line]) => line) : ['  none'];
-  }
-
-  // Measures a CSS length as the browser currently computes it.
-  const probeEl = document.createElement('div');
-  Object.assign(probeEl.style, { position: 'absolute', visibility: 'hidden', width: '0' });
-  document.body.appendChild(probeEl);
-  function probe(length: string) {
-    probeEl.style.height = length;
-    return Math.round(probeEl.getBoundingClientRect().height);
   }
 
   update();
