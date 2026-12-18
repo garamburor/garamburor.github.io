@@ -7,6 +7,7 @@
  * (see docs/structure.md, section 4c).
  */
 import { lazy, type ComponentType } from 'react';
+import { content } from '../content';
 import type { PageId } from '../pages';
 import type { PageProps } from './types';
 
@@ -32,7 +33,7 @@ export const arrivalMedia: Record<PageId, string[]> = {
 /** Media Preloaded in the background but not needed for the Page to be Ready. */
 export const laterMedia: Record<PageId, string[]> = {
   work: [],
-  about: [],
+  about: [content.about.portrait.image],
   contact: [],
   photo: [],
   '404': [],
