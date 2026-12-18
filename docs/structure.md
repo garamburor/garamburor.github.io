@@ -270,6 +270,8 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 - Better tooltips on touch screens: a short tap shows the tooltip, and a second
   tap or a long press opens the Page. A hidden tooltip must not block clicks
   on the elements under it.
+- The Carousel is heavy on phones and tablets and can crash them. Find what
+  makes it heavy and fix it.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
