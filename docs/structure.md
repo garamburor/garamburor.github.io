@@ -241,8 +241,8 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 | 2   | App shell             | Nav, Banner, Motif, Page area, state machine, Preloader, router, Not Found                      | done      |
 | 3   | Contact and Not Found | Contact Page, `content.ts` started                                                              | done      |
 | 4   | About                 | four Steps with scroll-snap, experience table, Portrait                                         | done      |
-| 5   | Work                  | Sequencer, Instax stack, APC synth, HTTPS dev server for iPhone audio                           | in review |
-| 6   | Photo                 | Carousel                                                                                        | to do     |
+| 5   | Work                  | Sequencer, Instax stack, APC synth, HTTPS dev server for iPhone audio                           | done      |
+| 6   | Photo                 | Carousel                                                                                        | in review |
 | 7   | Cutover               | switch Pages to GitHub Actions, merge `next` into `main`, delete Legacy files                   | to do     |
 
 ### Cutover

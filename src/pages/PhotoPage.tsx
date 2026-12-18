@@ -1,9 +1,14 @@
-import styles from './Placeholder.module.css';
+import { P5Sketch } from '../components/P5Sketch';
+import { carousel } from '../sketches/carousel';
+import styles from './photo/Photo.module.css';
 import type { PageProps } from './types';
 import { useInstantTransitions } from './useInstantTransitions';
 
-/** Placeholder: the Photo Page is ported in Stage 6. */
+/**
+ * Photo: the Carousel fills the Page. Reached from the Instax stack on Work.
+ * Exit and Enter are instant, as on the Legacy site.
+ */
 export default function PhotoPage(props: PageProps) {
   useInstantTransitions(props);
-  return <section className={styles.placeholder}>Photo Page (ported in Stage 6)</section>;
+  return <P5Sketch sketch={carousel} className={styles.carousel} />;
 }

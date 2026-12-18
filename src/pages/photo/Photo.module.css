@@ -1,0 +1,10 @@
+/* Ported from Legacy css/carousel.css: the Carousel fills the Page */
+.carousel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.carousel canvas {
+  display: block;
+}

@@ -7,8 +7,7 @@ import prettier from 'eslint-config-prettier';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  // Legacy site files are ignored until each one is ported and deleted.
-  globalIgnores(['dist', 'js', 'css', 'public']),
+  globalIgnores(['dist', 'public']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
