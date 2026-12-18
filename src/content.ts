@@ -1,0 +1,88 @@
+/**
+ * All the site's text and lists, kept apart from the components.
+ * Edit this file to change what the site says; TypeScript checks that every
+ * field is filled in and has the right shape.
+ *
+ * Filled in Page by Page as they are ported (see docs/structure.md, section 6).
+ */
+
+export interface Link {
+  label: string;
+  url: string;
+}
+
+export interface Job {
+  title: string;
+  company: string;
+  companyUrl: string;
+  dates: string;
+  location: string;
+}
+
+export const content = {
+  site: {
+    footer: 'Hecho con amor © 2026',
+  },
+
+  about: {
+    /** Step 1 */
+    intro:
+      "Thank you for visiting my website. I'm Guillermo, a DSP Engineer, specializing in audio. Currently based in Paris.",
+    /** Step 2 */
+    experience: {
+      heading: 'EXPERIENCE',
+      jobs: [
+        {
+          title: 'DSP Engineer',
+          company: 'L-ACOUSTICS',
+          companyUrl: 'https://www.l-acoustics.com/',
+          dates: 'Dec 2023 - Present',
+          location: 'Marcoussis, France',
+        },
+        {
+          title: 'Internship - DSP',
+          company: 'ARTURIA',
+          companyUrl: 'https://www.arturia.com/',
+          dates: 'Feb 2023 - Aug 2023',
+          location: 'Grenoble, France',
+        },
+        {
+          title: 'Internship - DSP',
+          company: 'YAMAHA',
+          companyUrl: 'https://www.yamaha.com/en/',
+          dates: 'Jun 2022 - Sep 2022',
+          location: 'Hamamatsu, Japan',
+        },
+      ] satisfies Job[],
+      resume: { label: 'Resume', url: '/media/resume.pdf' } satisfies Link,
+      linkedin: { label: 'LinkedIn', url: 'https://www.linkedin.com/in/aramburog/' } satisfies Link,
+    },
+    /** Step 3 */
+    interests:
+      "I enjoy the process of learning new things and there's always some new subject I want to take a stab at. For example, this website. Hopefully I'll share more projects in the near future.",
+    /** Step 4 */
+    portrait: { image: '/media/portrait.jpg', alt: 'Portrait' },
+  },
+
+  work: {
+    /** The Instax stack, bottom photo first. Clicking it opens the Photo Page. */
+    instax: [
+      '/media/photos/DSCF1874.avif',
+      '/media/photos/DSCF1881.avif',
+      '/media/photos/DSCF2415.avif',
+    ],
+    photoTooltip: "I'm often moving about with a digital camera.🏃🏻‍♂️",
+    apc: {
+      image: '/media/apc.svg',
+      tooltip: "I specialize in VA models so, here's a simple one!🎛 The LED turns it on/off.",
+    },
+  },
+
+  contact: {
+    links: [
+      { label: 'LinkedIn', url: 'https://www.linkedin.com/in/aramburog/' },
+      { label: 'Mail', url: 'mailto:hola@guillermo.works' },
+      { label: 'Github', url: 'https://github.com/garamburor' },
+    ] satisfies Link[],
+  },
+};

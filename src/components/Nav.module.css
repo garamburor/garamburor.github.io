@@ -1,0 +1,92 @@
+/* Ported from Legacy css/navtab.css */
+.nav {
+  position: fixed; /* Stays put during scroll */
+  pointer-events: none; /* Allows interacting with the Page under the empty parts */
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 99; /* Above the Pages */
+  display: flex;
+  justify-content: flex-end; /* Pushes the links to the right */
+  align-items: center;
+  padding: 1.5dvh;
+  height: 4dvh;
+
+  font-family: 'Lexend';
+  font-weight: 600;
+  font-size: 3dvh;
+  color: var(--tx-color);
+}
+
+.links {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 33.33dvw;
+  justify-content: space-between; /* Spreads links evenly within that 33% */
+}
+
+.link {
+  color: inherit;
+  text-decoration: transparent wavy underline;
+  -webkit-text-decoration: transparent wavy underline;
+  transition: all var(--tau);
+  pointer-events: auto; /* Re-enables pointer events for the links */
+}
+
+/* Larger and wavy on hover (only on devices that really hover) */
+@media (hover: hover) {
+  .link:hover {
+    font-size: 3.05dvh;
+    text-decoration: var(--tx-color) wavy underline;
+    -webkit-text-decoration: var(--tx-color) wavy underline;
+  }
+}
+
+/* Link of the displayed Page */
+.active {
+  filter: blur(2px);
+  user-select: none;
+  pointer-events: none;
+  cursor: none;
+  font-size: 2.95dvh;
+}
+
+/* DIMENSIONS FOR PORTRAIT */
+@media screen and (max-aspect-ratio: 1/1) {
+  .nav {
+    font-size: 3.3dvw;
+    padding: 3dvw;
+  }
+  @media (hover: hover) {
+    .link:hover {
+      font-size: 3.35dvw;
+    }
+  }
+  .active {
+    font-size: 3.25dvw;
+  }
+  .links {
+    width: 50dvw;
+  }
+}
+
+/* DIMENSIONS FOR ULTRAWIDE */
+@media (min-aspect-ratio: 2/1) {
+  .nav {
+    font-size: 5dvh;
+    padding: 1.5dvh;
+  }
+  @media (hover: hover) {
+    .link:hover {
+      font-size: 5.05dvh;
+    }
+  }
+  .active {
+    font-size: 4.95dvh;
+  }
+  .links {
+    width: 33.33dvw;
+  }
+}

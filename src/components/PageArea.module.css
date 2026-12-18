@@ -1,0 +1,7 @@
+/* Full-screen area under the fixed Nav and Banner, where the mounted Page lives. */
+.pageArea {
+  position: relative;
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+}

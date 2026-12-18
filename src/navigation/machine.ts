@@ -1,0 +1,213 @@
+/**
+ * The site's state machine (see docs/structure.md, section 4).
+ *
+ * Two regions run side by side:
+ * - `navigation` decides which Page is on screen and when it Exits and Enters.
+ * - `banner` decides what the Banner shows and when it closes and reopens.
+ *
+ * To see it as a diagram, paste this file into https://stately.ai/viz.
+ *
+ * Nothing in here touches the page directly: components read the context and
+ * send events. That keeps every rule in one place and makes it testable.
+ */
+import { and, assign, setup } from 'xstate';
+import { pages, type PageId } from '../pages';
+
+/** Legacy Banner timing: wait 410 ms, close, wait 410 ms, reopen with the new text. */
+export const BANNER_DELAY_MS = 410;
+/** Longest time the Page area stays empty waiting for the next Page to be Ready. */
+export const READY_TIMEOUT_MS = 3000;
+
+export interface SiteContext {
+  /** Page whose Theme, nav link and tab title are shown. */
+  current: PageId;
+  /** Page mounted in the Page area, or null while it's empty. */
+  mounted: PageId | null;
+  /** Latest Page requested (by URL). The navigation region always heads here. */
+  target: PageId;
+  /** Pages that are Ready (code and arrival media loaded). */
+  ready: PageId[];
+  /** Page whose nav link is hovered (devices with a real pointer only). */
+  preview: PageId | null;
+
+  /** Text the Banner shows now. Empty before the first open. */
+  bannerText: string;
+  /** Text the Banner is about to switch to. */
+  bannerPending: string;
+}
+
+export type SiteEvent =
+  | { type: 'NAVIGATE'; page: PageId }
+  | { type: 'EXIT_DONE'; page: PageId }
+  | { type: 'ENTER_DONE'; page: PageId }
+  | { type: 'READY'; page: PageId }
+  | { type: 'PREVIEW'; page: PageId }
+  | { type: 'PREVIEW_END' };
+
+export interface SiteInput {
+  /** Page from the URL the visitor arrived on. */
+  initialPage: PageId;
+}
+
+/** Text the Banner should be showing: the Preview if any, otherwise the target. */
+export function wantedBannerText(context: SiteContext): string {
+  return pages[context.preview ?? context.target].banner;
+}
+
+export const siteMachine = setup({
+  types: {
+    context: {} as SiteContext,
+    events: {} as SiteEvent,
+    input: {} as SiteInput,
+  },
+  guards: {
+    isNewTarget: ({ context, event }) =>
+      event.type === 'NAVIGATE' && event.page !== context.current,
+    /** Ignore late or duplicate signals from a Page that is no longer mounted. */
+    fromMountedPage: ({ context, event }) =>
+      'page' in event && event.type !== 'NAVIGATE' && event.page === context.mounted,
+    targetIsReady: ({ context }) => context.ready.includes(context.target),
+    targetIsShown: ({ context }) => context.target === context.current,
+
+    bannerNeedsChange: ({ context }) => wantedBannerText(context) !== context.bannerText,
+    bannerWantChanged: ({ context }) => wantedBannerText(context) !== context.bannerPending,
+    bannerBackToShown: ({ context }) => wantedBannerText(context) === context.bannerText,
+  },
+  actions: {
+    /**
+     * Also ends any Preview: the click answers it, and a link that becomes
+     * disabled under the pointer may never report that the pointer left.
+     */
+    rememberTarget: assign({
+      target: ({ context, event }) => (event.type === 'NAVIGATE' ? event.page : context.target),
+      preview: null,
+    }),
+    markReady: assign({
+      ready: ({ context, event }) =>
+        event.type === 'READY' && !context.ready.includes(event.page)
+          ? [...context.ready, event.page]
+          : context.ready,
+    }),
+    setPreview: assign({
+      preview: ({ context, event }) => (event.type === 'PREVIEW' ? event.page : context.preview),
+    }),
+    clearPreview: assign({ preview: null }),
+
+    /** Exit finished and the target is Ready: switch everything and mount it. */
+    swapAndMount: assign({
+      current: ({ context }) => context.target,
+      mounted: ({ context }) => context.target,
+    }),
+    /** Exit finished but the target isn't Ready: switch Theme, leave the Page area empty. */
+    swapThemeOnly: assign({
+      current: ({ context }) => context.target,
+      mounted: null,
+    }),
+    mountCurrent: assign({ mounted: ({ context }) => context.current }),
+    /** While waiting, a new click switches the Theme straight away (nothing is on screen). */
+    followTarget: assign({ current: ({ context }) => context.target }),
+
+    bannerQueue: assign({ bannerPending: ({ context }) => wantedBannerText(context) }),
+    bannerShowPending: assign({ bannerText: ({ context }) => context.bannerPending }),
+  },
+}).createMachine({
+  id: 'site',
+  type: 'parallel',
+  context: ({ input }) => ({
+    current: input.initialPage,
+    mounted: null,
+    target: input.initialPage,
+    ready: [],
+    preview: null,
+    bannerText: '',
+    bannerPending: '',
+  }),
+  // Events every state accepts.
+  on: {
+    READY: { actions: 'markReady' },
+    PREVIEW: { actions: 'setPreview' },
+    PREVIEW_END: { actions: 'clearPreview' },
+  },
+  states: {
+    navigation: {
+      // First load: the Page area is empty until the first Page is Ready.
+      initial: 'waiting',
+      states: {
+        showing: {
+          on: {
+            NAVIGATE: [
+              { guard: 'isNewTarget', target: 'exiting', actions: 'rememberTarget' },
+              { actions: 'rememberTarget' },
+            ],
+          },
+        },
+        exiting: {
+          on: {
+            NAVIGATE: { actions: 'rememberTarget' },
+            EXIT_DONE: [
+              {
+                guard: and(['fromMountedPage', 'targetIsReady']),
+                target: 'entering',
+                actions: 'swapAndMount',
+              },
+              { guard: 'fromMountedPage', target: 'waiting', actions: 'swapThemeOnly' },
+            ],
+          },
+        },
+        waiting: {
+          after: {
+            [READY_TIMEOUT_MS]: { target: 'entering', actions: 'mountCurrent' },
+          },
+          // READY is recorded at the top level; this fires as soon as the target is Ready.
+          always: { guard: 'targetIsReady', target: 'entering', actions: 'mountCurrent' },
+          on: {
+            NAVIGATE: {
+              target: 'waiting',
+              reenter: true, // restart the 3 s timer
+              actions: ['rememberTarget', 'followTarget'],
+            },
+          },
+        },
+        entering: {
+          on: {
+            NAVIGATE: { actions: 'rememberTarget' },
+            ENTER_DONE: [
+              { guard: and(['fromMountedPage', 'targetIsShown']), target: 'showing' },
+              { guard: 'fromMountedPage', target: 'exiting' },
+            ],
+          },
+        },
+      },
+    },
+
+    banner: {
+      initial: 'open',
+      states: {
+        open: {
+          always: { guard: 'bannerNeedsChange', target: 'waiting', actions: 'bannerQueue' },
+        },
+        waiting: {
+          always: [
+            { guard: 'bannerBackToShown', target: 'open' },
+            {
+              guard: 'bannerWantChanged',
+              target: 'waiting',
+              reenter: true, // restart the 410 ms wait
+              actions: 'bannerQueue',
+            },
+          ],
+          after: { [BANNER_DELAY_MS]: 'closing' },
+        },
+        closing: {
+          always: {
+            guard: 'bannerWantChanged',
+            target: 'closing',
+            reenter: true, // restart the 410 ms wait
+            actions: 'bannerQueue',
+          },
+          after: { [BANNER_DELAY_MS]: { target: 'open', actions: 'bannerShowPending' } },
+        },
+      },
+    },
+  },
+});

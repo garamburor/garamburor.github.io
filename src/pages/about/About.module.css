@@ -1,0 +1,176 @@
+/* Ported from Legacy css/about.css */
+
+/* The Step column: the only thing on the site that scrolls */
+.column {
+  height: 100dvh;
+  width: 100dvw;
+  overflow-y: auto;
+  /* Snap to one Step at a time; never fling past one */
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  /* Hide the scrollbar: Firefox, then Chrome/Safari below */
+  scrollbar-width: none;
+
+  font-weight: 400;
+  font-style: normal;
+  font-family: 'Montserrat';
+  color: var(--tx-color);
+}
+
+.column::-webkit-scrollbar {
+  display: none;
+}
+
+.column a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+.step {
+  position: relative;
+  height: 100dvh;
+  width: 100dvw;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Steps 1 and 3 */
+.text {
+  display: flex;
+  text-align: justify;
+  font-size: 3dvw;
+  max-width: 70dvw;
+  height: 100dvh;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto;
+  opacity: 0; /* faded in when the Step is shown */
+}
+
+/* Step 2 */
+.table {
+  position: relative;
+  top: 33dvh;
+  width: 66dvw;
+  padding-inline: 1.5dvh;
+  margin-left: auto;
+  margin-right: auto;
+  height: 40dvh;
+  border-collapse: collapse;
+}
+
+.table tr {
+  font-size: 2.5dvw;
+  opacity: 0; /* animated in when the Step is shown */
+}
+
+.table th {
+  font-family: 'Gilda Display';
+  font-size: 4dvw;
+  font-weight: normal;
+  text-align: left;
+}
+
+.jobMain {
+  font-family: 'Montserrat';
+  font-weight: 500;
+  vertical-align: bottom;
+  border-top: 0.5px solid black;
+}
+
+.jobDetail {
+  font-family: 'Gilda Display';
+  vertical-align: top;
+}
+
+.jobRef {
+  vertical-align: top;
+  opacity: 0.2;
+  transition: opacity var(--tau) ease-in-out;
+}
+
+.jobRef:hover {
+  opacity: 1;
+}
+
+.jobTitle {
+  text-align: left;
+}
+
+.jobDate {
+  text-align: right;
+}
+
+/* Step 4 */
+.portrait {
+  position: absolute;
+  inset: 0;
+  opacity: 0; /* faded in when the Step is shown */
+}
+
+.sketch {
+  position: absolute;
+  inset: 0;
+}
+
+.sketch :global(canvas) {
+  z-index: 20;
+  pointer-events: auto;
+}
+
+.frame {
+  position: absolute;
+  width: 100%;
+  height: 59.8dvh;
+  top: 33dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 40;
+}
+
+/* The real photo, revealed on hover */
+.photo {
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--tau);
+}
+
+.photo:hover {
+  opacity: 1;
+}
+
+/* DIMENSIONS FOR PORTRAIT */
+@media screen and (max-aspect-ratio: 1/1) {
+  .text {
+    font-size: 5dvw;
+  }
+  .table {
+    width: 94.6dvw;
+    padding-inline: 2.7dvw;
+  }
+  .table th {
+    font-size: 6dvw;
+  }
+  .table tr {
+    font-size: 4.5dvw;
+  }
+}
+
+/* DIMENSIONS FOR ULTRAWIDE */
+@media (min-aspect-ratio: 2/1) {
+  .text {
+    font-size: 7dvh;
+  }
+  .table {
+    width: 70dvw;
+    padding-inline: 1dvh;
+  }
+  .table th {
+    font-size: 8dvh;
+  }
+  .table tr {
+    font-size: 6dvh;
+  }
+}

@@ -1,0 +1,277 @@
+# Site structure
+
+How the website is organised and how it behaves. This is the reference for every
+porting stage; terms are defined in [CONTEXT.md](../CONTEXT.md).
+
+Status: **confirmed** (18 Dec 2026).
+
+## 1. Pages
+
+| Page      | URL(s)                       | In nav | Theme     | Banner text | How you get there              |
+| --------- | ---------------------------- | ------ | --------- | ----------- | ------------------------------ |
+| Work      | `/work` (`/` rewrites to it) | yes    | `work`    | WORK        | nav, first visit               |
+| About     | `/about`                     | yes    | `about`   | ABOUT       | nav                            |
+| Contact   | `/contact`                   | yes    | `contact` | CONTACT     | nav                            |
+| Photo     | `/photo`                     | no     | `photo`   | PHOTO       | clicking the photos on Work    |
+| Not Found | any other URL                | no     | `404`     | 4O4         | typing or following a bad link |
+
+- The Banner splits its text at the first "O" and draws the Motif in its place
+  (WORK becomes W·RK, 4O4 becomes 4·4).
+- The nav always shows WORK, ABOUT, CONTACT. The link of the displayed Page is
+  blurred and not clickable; on Photo and Not Found no link is blurred.
+- The browser tab title is `<BANNER TEXT> - Guillermo A. R.` (Not Found: `404 - …`).
+- Back and Forward move between Pages exactly like nav clicks. Steps have no URL.
+- Opening `/` replaces the address with `/work` without adding a history entry.
+
+## 2. Screen layout
+
+```
+┌──────────────────────────────────────────────┐
+│                           WORK ABOUT CONTACT │  Nav (fixed layer, top right)
+│                                              │
+│                  W  ◎  RK                    │  Banner with the Motif (fixed layer)
+│                                              │
+│   ┌──────────────────────────────────────┐   │
+│   │        Displayed Page                │   │  Page area (full screen, under the
+│   │   (only About scrolls, internally)   │   │  fixed layer)
+│   └──────────────────────────────────────┘   │
+└──────────────────────────────────────────────┘
+```
+
+The Nav and Banner live in a fixed layer that never scrolls. Only About's Step
+column scrolls. There is no `position: sticky` and only one scroll-snap
+container (About's).
+
+## 3. Component tree
+
+```
+App
+└─ Router (React Router, BrowserRouter)
+   └─ Shell                      reads the URL, owns the state machine
+      ├─ Nav                     WORK / ABOUT / CONTACT links, hover → Preview
+      ├─ Banner                  split text + Motif
+      │  └─ P5Sketch(motif)
+      └─ PageArea                shows the displayed Page, runs its Exit/Enter
+         ├─ WorkPage             three siblings, layered:
+         │  ├─ Sequencer         P5Sketch(sequencer): grid filling the Page; silent
+         │  │                    until a square is pressed, which starts the audio
+         │  ├─ InstaxStack       3 photos + tooltip, click → Photo
+         │  └─ ApcSynth          SVG knobs + LED + tooltip, AudioWorklet
+         ├─ AboutPage
+         │  └─ StepScroller      scroll-snap column
+         │     ├─ Step 1  TextStep      intro paragraph
+         │     ├─ Step 2  ExperienceStep jobs table + Resume / LinkedIn
+         │     ├─ Step 3  TextStep      second paragraph
+         │     └─ Step 4  PortraitStep  P5Sketch(portrait), runs only while visible
+         ├─ ContactPage          LinkedIn / Mail / Github links + footer
+         ├─ PhotoPage
+         │  └─ P5Sketch(carousel)
+         └─ NotFoundPage         empty; the Banner carries "4O4"
+```
+
+Shared pieces:
+
+- **`pages.ts`**: the single list of Pages (id, URL, Banner text, in nav or not,
+  Theme). Nav, router, build script and state machine all read from it.
+- **`content.ts`**: all text and lists (see section 6).
+- **`P5Sketch`**: one component that starts a p5 sketch when it appears and
+  removes it (canvas, timers, listeners) when it disappears. This replaces the
+  four hand-written lifecycles and the leaked listeners.
+
+## 4. The state machine
+
+One XState machine with two regions that run side by side. You'll be able to see
+it as a live diagram in Stately's visualiser.
+
+### 4a. Navigation region
+
+```mermaid
+stateDiagram-v2
+    [*] --> Showing
+    Showing --> Exiting: NAVIGATE(to ≠ displayed) / start Exit, request target
+    Exiting --> Exiting: NAVIGATE / remember latest target, request it
+    Exiting --> Entering: EXIT_DONE [target Ready] / swap
+    Exiting --> Waiting: EXIT_DONE [target not Ready] / swap Theme only
+    Waiting --> Waiting: NAVIGATE / new target, switch Theme, restart 3 s
+    Waiting --> Entering: READY(target) or after 3 s / mount Page
+    Entering --> Entering: NAVIGATE / remember latest target, request it
+    Entering --> Exiting: ENTER_DONE [target ≠ displayed]
+    Entering --> Showing: ENTER_DONE [target = displayed]
+```
+
+- **Context**: `displayed` (the Page on screen) and `target` (the latest Page
+  requested).
+- **NAVIGATE** is sent whenever the URL changes: nav click, photo click on Work,
+  Back/Forward. The URL leads, the machine follows. The Exit starts on the
+  click itself; there is no delay (the Legacy 250 ms debounce is dropped). The
+  "remember latest target" rule handles rapid clicks.
+- **EXIT_DONE / ENTER_DONE** are sent by PageArea when the Exit or Enter
+  animation finishes. A Page with no animation sends them immediately.
+- **READY(page)** is sent by the Preloader (section 4c) when a Page is Ready.
+- **At the swap** the old Page unmounts and the Theme, blurred nav link and tab
+  title change together. If the target is Ready the new Page mounts and Enters
+  straight away; otherwise the Page area stays empty in the new Theme until
+  the target is Ready, or for at most 3 s, then the Page Enters anyway (any
+  image still missing appears when it arrives).
+- Leaving Work unmounts the Sequencer and APC synth, which stops all audio.
+- About always mounts fresh, so it always opens on Step 1.
+
+### 4c. Preloader
+
+Not a state machine region; a small helper the machine talks to.
+
+A Page is **Ready** when its code and everything it shows on arrival are
+loaded:
+
+| Page      | Ready when loaded                                               |
+| --------- | --------------------------------------------------------------- |
+| Work      | code, Instax stack photos (3), APC synth SVG                    |
+| About     | code (Step 1 is text); the Portrait image loads while scrolling |
+| Contact   | code                                                            |
+| Photo     | code; the Carousel loads its own 15 photos after it mounts      |
+| Not Found | code                                                            |
+
+Loading order:
+
+1. The Page from the URL loads first.
+2. After that Page has finished its Enter, every other Page is Preloaded in the
+   background at low priority (under 1 MB in total, including the Portrait
+   image). The Carousel photos (about 2 MB) are **not** Preloaded.
+3. Hovering a nav link or the Instax stack (devices with a real pointer), or a
+   click/tap, moves that Page to the front of the queue.
+
+### 4b. Banner region
+
+The Banner shows a **wanted text**: the Preview if a nav link is hovered on a
+device with a real pointer, otherwise the target Page's Banner text. The target changes the moment
+NAVIGATE arrives, so on touch screens and with Back/Forward the Banner starts
+changing at the click, alongside the Exit. The Banner region never waits for
+or blocks the Navigation region.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open
+    Open --> Waiting: wanted text changed
+    Waiting --> Waiting: wanted text changed (restart 410 ms)
+    Waiting --> Closing: after 410 ms / shrink both halves to 0
+    Closing --> Closing: wanted text changed (restart 410 ms)
+    Closing --> Open: after 410 ms / set new text, grow halves back
+```
+
+- These timings (410 ms waits, 400 ms width animation) are the Legacy site's,
+  kept identical.
+- If the wanted text changes back to what is already shown while Waiting, the
+  Banner returns to Open without closing.
+- On touch screens there is no Preview; hover events are ignored unless the
+  device reports `(hover: hover)`.
+
+## 5. Exit and Enter per Page
+
+| Page      | Exit                           | Enter                        |
+| --------- | ------------------------------ | ---------------------------- |
+| Work      | instant (as Legacy)            | instant (as Legacy)          |
+| About     | visible Step fades out, 300 ms | Step 1 text fades in, 300 ms |
+| Contact   | content fades out, 300 ms      | content fades in, 300 ms     |
+| Photo     | instant (as Legacy)            | instant (as Legacy)          |
+| Not Found | none                           | none                         |
+
+About's Steps (scrolling inside the Page, no Navigation):
+
+| Step           | Enters view                                                | Leaves view             |
+| -------------- | ---------------------------------------------------------- | ----------------------- |
+| 1, 3 (text)    | paragraph fades in, 300 ms                                 | fades out, 300 ms       |
+| 2 (experience) | rows rise, fade in and draw their top line, 100 ms stagger | rows rise and fade out  |
+| 4 (portrait)   | portrait fades in, sketch starts                           | fades out, sketch stops |
+
+## 6. Content file (`content.ts`)
+
+```
+site        name ("Guillermo A. R."), footer ("Hecho con amor © 2026")
+work        instax photos (3 file names), photo tooltip, APC tooltip
+about       step 1 text
+            experience: jobs [title, company, company URL, dates, location],
+                        resume link, LinkedIn link
+            step 3 text
+            portrait image
+contact     links [label, URL]: LinkedIn, Mail, Github
+photo       carousel photos (15 file names)
+```
+
+Themes stay in CSS (`global.css`), since they are styling, not content.
+
+## 7. Legacy bugs and what removes them
+
+| Legacy bug                                              | Removed by                                                |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Two swaps run at once on fast clicks                    | Navigation region: one Exit at a time, latest target wins |
+| Banner out of sync with the Page                        | Banner region: one wanted text, one timer chain           |
+| Listeners pile up on each visit to Work                 | React effect cleanups, `P5Sketch`                         |
+| New AudioContext per visit, broken Safari fallback      | Audio created once per mount, closed on unmount           |
+| About skips Steps, differs per OS                       | Native scroll-snap with `scroll-snap-stop: always`        |
+| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, single snap container                        |
+| Unknown URLs show an empty Work                         | Not Found Page                                            |
+| Font flash                                              | Self-hosted fonts, `font-display: block` (Stage 1)        |
+
+## 8. Migration plan
+
+### Stack
+
+React + Vite + TypeScript, installed with npm. React Router (simple
+`<BrowserRouter>` mode) owns the URL; one XState machine owns what is on screen.
+p5 1.11.13 for the sketches, CSS Modules ported from the Legacy CSS, fonts
+self-hosted. ESLint, Prettier and Vitest (state machine tests) run on every PR.
+Hosted on GitHub Pages at `www.guillermo.works`.
+
+### Workflow
+
+- All work lands on the `next` branch; `main` keeps serving the Legacy site
+  until the Cutover.
+- One pull request per stage, merged into `next`. Each PR explains every change
+  in plain terms and lists what to check.
+- After each stage, Guillermo checks it manually (`npm run dev`, desktop and
+  iPhone) before the next stage starts. There are no automated look & feel
+  comparisons.
+- Each stage deletes the Legacy files it replaces.
+
+### Stages
+
+| #   | Stage                 | Scope                                                                                           | Status    |
+| --- | --------------------- | ----------------------------------------------------------------------------------------------- | --------- |
+| 1   | Scaffold              | npm project, Vite, TypeScript, fonts, lint/format/tests, per-Page HTML, CI and deploy workflows | done      |
+| 2   | App shell             | Nav, Banner, Motif, Page area, state machine, Preloader, router, Not Found                      | done      |
+| 3   | Contact and Not Found | Contact Page, `content.ts` started                                                              | done      |
+| 4   | About                 | four Steps with scroll-snap, experience table, Portrait                                         | done      |
+| 5   | Work                  | Sequencer, Instax stack, APC synth, HTTPS dev server for iPhone audio                           | done      |
+| 6   | Photo                 | Carousel                                                                                        | in review |
+| 7   | Cutover               | switch Pages to GitHub Actions, merge `next` into `main`, delete Legacy files                   | to do     |
+
+### Cutover
+
+1. Guillermo sets Settings → Pages → Source to **GitHub Actions**. The Legacy
+   site stays up until the next deploy.
+2. `next` is merged into `main`; the deploy workflow builds and publishes it.
+3. Rollback: set the Source back to **Deploy from a branch** and revert the
+   merge on `main`.
+
+## 9. Future ideas (out of scope for the port)
+
+- Scrolling past About's last Step moves to the next Page.
+- About animations (needs a brainstorm): a scroll should trigger the current
+  Step's exit, and only once the exit is done should the next Step's enter
+  start. Today the exit can't be seen because the scroll simply moves to the
+  next Step.
+- Replace the p5.js Portrait with real text in the HTML, with the font size
+  adjusted so the text always matches the size of the photo.
+- Investigate why going from About to Contact takes much longer than any other
+  Navigation.
+- A settings menu for the Sequencer: play / stop, BPM, scale and sound.
+- Brainstorm, then implement, a cleaner way to set the layout and size of
+  elements, especially on the Work Page.
+- Better tooltips on touch screens: a short tap shows the tooltip, and a second
+  tap or a long press opens the Page. A hidden tooltip must not block clicks
+  on the elements under it.
+- The Carousel is heavy on phones and tablets and can crash them. Find what
+  makes it heavy and fix it.
+- Respect the visitor's "Reduce motion" setting.
+- Exit and Enter animations for Work and Photo.
+- Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.
