@@ -38,9 +38,11 @@ Status: **confirmed** (18 Dec 2026).
 └──────────────────────────────────────────────┘
 ```
 
-The Nav and Banner live in a fixed layer that never scrolls. Only About's Step
-column scrolls. There is no `position: sticky` and only one scroll-snap
-container (About's).
+The Nav and Banner live in a fixed layer that never scrolls. Only About's
+column scrolls, freely and without snapping. Its Steps sit in a stage pinned to
+the screen with `position: sticky` (the only sticky element, inside the only
+scroll container, so none of the Legacy nesting), above an empty scroll track.
+Scrolling plays the Steps' Reveals and Conceals instead of moving them.
 
 ## 3. Component tree
 
@@ -58,11 +60,12 @@ App
          │  ├─ InstaxStack       3 photos + tooltip, click → Photo
          │  └─ ApcSynth          SVG knobs + LED + tooltip, AudioWorklet
          ├─ AboutPage
-         │  └─ StepScroller      scroll-snap column
+         │  └─ column            free-scrolling column: pinned stage + empty track
          │     ├─ Step 1  TextStep      intro paragraph
          │     ├─ Step 2  ExperienceStep jobs table + Resume / LinkedIn
          │     ├─ Step 3  TextStep      second paragraph
-         │     └─ Step 4  PortraitStep  P5Sketch(portrait), runs only while visible
+         │     ├─ Step 4  PortraitStep  P5Sketch(portrait), runs from its Reveal on
+         │     └─ ScrollCue             chevron; click → next Hold
          ├─ ContactPage          LinkedIn / Mail / Github links + footer
          ├─ PhotoPage
          │  └─ P5Sketch(carousel)
@@ -150,38 +153,47 @@ or blocks the Navigation region.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Open
-    Open --> Waiting: wanted text changed
+    [*] --> Revealed
+    Revealed --> Waiting: wanted text changed
     Waiting --> Waiting: wanted text changed (restart 410 ms)
-    Waiting --> Closing: after 410 ms / shrink both halves to 0
-    Closing --> Closing: wanted text changed (restart 410 ms)
-    Closing --> Open: after 410 ms / set new text, grow halves back
+    Waiting --> Concealing: after 410 ms / Conceal: shrink both halves to 0
+    Concealing --> Concealing: wanted text changed (restart 410 ms)
+    Concealing --> Revealed: after 410 ms / set new text, Reveal: grow halves back
 ```
 
 - These timings (410 ms waits, 400 ms width animation) are the Legacy site's,
   kept identical.
 - If the wanted text changes back to what is already shown while Waiting, the
-  Banner returns to Open without closing.
+  Banner returns to Revealed without Concealing.
 - On touch screens there is no Preview; hover events are ignored unless the
   device reports `(hover: hover)`.
 
 ## 5. Exit and Enter per Page
 
-| Page      | Exit                           | Enter                        |
-| --------- | ------------------------------ | ---------------------------- |
-| Work      | instant (as Legacy)            | instant (as Legacy)          |
-| About     | visible Step fades out, 300 ms | Step 1 text fades in, 300 ms |
-| Contact   | content fades out, 300 ms      | content fades in, 300 ms     |
-| Photo     | instant (as Legacy)            | instant (as Legacy)          |
-| Not Found | none                           | none                         |
+| Page      | Exit                                         | Enter                                      |
+| --------- | -------------------------------------------- | ------------------------------------------ |
+| Work      | instant (as Legacy)                          | instant (as Legacy)                        |
+| About     | visible Step and Scroll cue fade out, 300 ms | Step 1 text and Scroll cue fade in, 300 ms |
+| Contact   | content fades out, 300 ms                    | content fades in, 300 ms                   |
+| Photo     | instant (as Legacy)                          | instant (as Legacy)                        |
+| Not Found | none                                         | none                                       |
 
-About's Steps (scrolling inside the Page, no Navigation):
+About's Steps (scrolling inside the Page, no Navigation). Every Reveal and
+Conceal follows the scroll position exactly (Motion `scroll()`), and scrolling
+back plays it in reverse. Distances are in screen heights, ×0.7 in portrait:
 
-| Step           | Enters view                                                | Leaves view             |
-| -------------- | ---------------------------------------------------------- | ----------------------- |
-| 1, 3 (text)    | paragraph fades in, 300 ms                                 | fades out, 300 ms       |
-| 2 (experience) | rows rise, fade in and draw their top line, 100 ms stagger | rows rise and fade out  |
-| 4 (portrait)   | portrait fades in, sketch starts                           | fades out, sketch stops |
+| Step           | Reveal (0.5)                                          | Hold (0.25) | Conceal (0.5)                          |
+| -------------- | ----------------------------------------------------- | ----------- | -------------------------------------- |
+| 1 (text)       | none: revealed by the Page Enter                      | yes         | paragraph fades out                    |
+| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes         | rows rise and fade out, last row first |
+| 3 (text)       | paragraph fades in                                    | yes         | paragraph fades out                    |
+| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none        | none                                   |
+
+- Each Reveal starts where the previous Conceal ends. The scroll is free, so
+  stopping halfway leaves a Step half revealed.
+- A fully concealed Step ignores clicks, hovers and Tab.
+- The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
+  Portrait's Reveal. A click glides to the start of the next Step's Hold.
 
 ## 6. Content file (`content.ts`)
 
@@ -207,8 +219,8 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 | Banner out of sync with the Page                        | Banner region: one wanted text, one timer chain           |
 | Listeners pile up on each visit to Work                 | React effect cleanups, `P5Sketch`                         |
 | New AudioContext per visit, broken Safari fallback      | Audio created once per mount, closed on unmount           |
-| About skips Steps, differs per OS                       | Native scroll-snap with `scroll-snap-stop: always`        |
-| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, single snap container                        |
+| About skips Steps, differs per OS                       | Scroll-driven Steps with Holds, no scroll-snap            |
+| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, one scroll container, no snap containers     |
 | Unknown URLs show an empty Work                         | Not Found Page                                            |
 | Font flash                                              | Self-hosted fonts, `font-display: block` (Stage 1)        |
 
@@ -256,10 +268,6 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 ## 9. Future ideas (out of scope for the port)
 
 - Scrolling past About's last Step moves to the next Page.
-- About animations (needs a brainstorm): a scroll should trigger the current
-  Step's exit, and only once the exit is done should the next Step's enter
-  start. Today the exit can't be seen because the scroll simply moves to the
-  next Step.
 - Replace the p5.js Portrait with real text in the HTML, with the font size
   adjusted so the text always matches the size of the photo.
 - Investigate why going from About to Contact takes much longer than any other

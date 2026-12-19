@@ -1,12 +1,18 @@
 /* Ported from Legacy css/about.css */
 
-/* The Step column: the only thing on the site that scrolls */
+/*
+ * The column is the only thing on the site that scrolls. It holds the stage,
+ * pinned to the screen, and an empty track below it whose height is the scroll
+ * distance. Scrolling plays the Steps' Reveals and Conceals instead of moving
+ * them (see AboutPage.tsx). No snapping: the scroll is free.
+ */
 .column {
+  /* Scroll distance per screen of the track: one number per orientation */
+  --about-scale: 1;
+
   height: 100dvh;
   width: 100dvw;
   overflow-y: auto;
-  /* Snap to one Step at a time; never fling past one */
-  scroll-snap-type: y mandatory;
   overscroll-behavior: contain;
   /* Hide the scrollbar: Firefox, then Chrome/Safari below */
   scrollbar-width: none;
@@ -26,12 +32,70 @@
   text-decoration: inherit;
 }
 
-.step {
-  position: relative;
+/* Pinned to the screen while the track scrolls underneath */
+.stage {
+  position: sticky;
+  top: 0;
   height: 100dvh;
   width: 100dvw;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+  overflow: hidden;
+}
+
+/* Faded in on the Page's Enter and out on its Exit */
+.content {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* All Steps sit on top of each other; only the scroll decides which one shows */
+.step {
+  position: absolute;
+  inset: 0;
+}
+
+/* The scroll distance: --about-length screens (set by AboutPage) × the scale */
+.track {
+  height: calc(var(--about-length) * var(--about-scale) * 100dvh);
+}
+
+/* The Scroll cue: a thin chevron, bottom centre, that bobs gently */
+.cue {
+  position: absolute;
+  bottom: 3dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1.5dvh 2dvh;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--about-tx-color);
+}
+
+.chevron {
+  display: block;
+  width: max(3dvw, 24px);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+  animation: bob 2s ease-in-out infinite;
+}
+
+.chevron polyline {
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
 }
 
 /* Steps 1 and 3 */
@@ -44,7 +108,7 @@
   justify-content: center;
   align-items: center;
   margin: 0 auto;
-  opacity: 0; /* faded in when the Step is shown */
+  opacity: 0; /* until the scroll animations take over */
 }
 
 /* Step 2 */
@@ -61,7 +125,7 @@
 
 .table tr {
   font-size: 2.5dvw;
-  opacity: 0; /* animated in when the Step is shown */
+  opacity: 0; /* until the scroll animations take over */
 }
 
 .table th {
@@ -75,7 +139,28 @@
   font-family: 'Montserrat';
   font-weight: 500;
   vertical-align: bottom;
-  border-top: 0.5px solid black;
+}
+
+/* The line above each job: a row as tall as the line (as the border was) */
+.table .ruleRow {
+  opacity: 1; /* its line animates instead */
+}
+
+.table .ruleRow td {
+  position: relative;
+  height: 0.5px;
+  padding: 0;
+}
+
+.rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0.5px;
+  background-color: var(--about-tx-color);
+  transform-origin: left;
+  opacity: 0; /* until the scroll animations take over */
 }
 
 .jobDetail {
@@ -105,7 +190,7 @@
 .portrait {
   position: absolute;
   inset: 0;
-  opacity: 0; /* faded in when the Step is shown */
+  opacity: 0; /* until the scroll animations take over */
 }
 
 .sketch {
@@ -143,6 +228,10 @@
 
 /* DIMENSIONS FOR PORTRAIT */
 @media screen and (max-aspect-ratio: 1/1) {
+  /* A tall phone screen is a long thumb swipe: scroll less per screen */
+  .column {
+    --about-scale: 0.7;
+  }
   .text {
     font-size: 5dvw;
   }

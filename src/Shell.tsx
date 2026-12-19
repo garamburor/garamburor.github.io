@@ -81,7 +81,7 @@ export function Shell() {
         onEnterDone={onEnterDone}
         onExitDone={onExitDone}
       />
-      <Banner text={bannerText} closed={snapshot.value.banner === 'closing'} />
+      <Banner text={bannerText} concealed={snapshot.value.banner === 'concealing'} />
       <Nav
         current={current}
         onPreview={(page) => send({ type: 'PREVIEW', page })}
