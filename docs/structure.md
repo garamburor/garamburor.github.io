@@ -182,12 +182,12 @@ About's Steps (scrolling inside the Page, no Navigation). Every Reveal and
 Conceal follows the scroll position exactly (Motion `scroll()`), and scrolling
 back plays it in reverse. Distances are in screen heights, ×0.7 in portrait:
 
-| Step           | Reveal (0.5)                                          | Hold (1) | Conceal (0.5)                          |
-| -------------- | ----------------------------------------------------- | -------- | -------------------------------------- |
-| 1 (text)       | none: revealed by the Page Enter                      | yes      | paragraph fades out                    |
-| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes      | rows rise and fade out, last row first |
-| 3 (text)       | paragraph fades in                                    | yes      | paragraph fades out                    |
-| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none     | none                                   |
+| Step           | Reveal (0.5)                                          | Hold (0.25) | Conceal (0.5)                          |
+| -------------- | ----------------------------------------------------- | ----------- | -------------------------------------- |
+| 1 (text)       | none: revealed by the Page Enter                      | yes         | paragraph fades out                    |
+| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes         | rows rise and fade out, last row first |
+| 3 (text)       | paragraph fades in                                    | yes         | paragraph fades out                    |
+| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none        | none                                   |
 
 - Each Reveal starts where the previous Conceal ends. The scroll is free, so
   stopping halfway leaves a Step half revealed.
