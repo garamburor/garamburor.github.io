@@ -20,10 +20,10 @@ _Avoid_: palette, colours, colour scheme
 **Navigation**: Moving from the current Page to another Page, from start of the Exit to end of the Enter.
 _Avoid_: page change, routing, state change, transition
 
-**Exit**: The animated leaving of the current Page at the start of a Navigation.
+**Exit**: The animated leaving of the current Page at the start of a Navigation, made of the Conceals of its elements and the Banner.
 _Avoid_: unload, outro, hide
 
-**Enter**: The animated arrival of the new Page at the end of a Navigation.
+**Enter**: The animated arrival of the new Page at the end of a Navigation, made of the Reveals of its elements and the Banner.
 _Avoid_: load, intro, show
 
 **Preview**: The temporary change of the Banner to a Page's name while a nav link is hovered, without Navigation.
