@@ -18,6 +18,7 @@ export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {
       </thead>
       <tbody>
         {jobs.map((job) => [
+          <Rule key={`${job.company}-rule`} />,
           <tr key={`${job.company}-main`} className={styles.jobMain}>
             <td className={styles.jobTitle}>{job.title}</td>
             <td className={styles.jobDate}>{job.dates}</td>
@@ -31,6 +32,7 @@ export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {
             <td className={styles.jobDate}>{job.location}</td>
           </tr>,
         ])}
+        <Rule />
         <tr className={styles.jobMain}>
           <td className={styles.jobTitle}>
             <a className={styles.jobRef} href={resume.url} {...external}>
@@ -45,5 +47,20 @@ export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {
         </tr>
       </tbody>
     </table>
+  );
+}
+
+/**
+ * The line above a job: a slim row of its own holding a 0.5 px line, so it is
+ * drawn by an element that every browser can animate (Safari doesn't draw a
+ * row's border in a collapsed table while the row moves or fades).
+ */
+function Rule() {
+  return (
+    <tr className={styles.ruleRow} aria-hidden="true">
+      <td colSpan={2}>
+        <div className={styles.rule} />
+      </td>
+    </tr>
   );
 }

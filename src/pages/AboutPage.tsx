@@ -7,7 +7,8 @@ import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
 import {
   FADE_FRAMES,
-  rowFrames,
+  ROW_FRAMES,
+  RULE_FRAMES,
   scrollLink,
   staggered,
   trackKeyframes,
@@ -44,14 +45,16 @@ export default function AboutPage(props: PageProps) {
   useEffect(() => {
     const container = column.current;
     const sections = Array.from(container?.querySelectorAll<HTMLElement>(`.${styles.step}`) ?? []);
-    const rows = table.current ? Array.from(table.current.rows) : [];
+    // Text rows only; each job's line (the row just before it) follows its row.
+    const rows = Array.from(table.current?.rows ?? []).filter(
+      (row) => !row.querySelector(`.${styles.rule}`),
+    );
     if (!container || !intro.current || !interests.current || !portrait.current || !cue.current)
       return;
 
     const length = TRACK.length;
     const reveal = (step: StepSpan) => [step.revealStart, step.holdStart] as [number, number];
     const conceal = (step: StepSpan) => [step.concealStart, step.end] as [number, number];
-    const line = getComputedStyle(container).getPropertyValue('--about-tx-color').trim();
 
     const stops = [
       scrollLink(
@@ -59,18 +62,23 @@ export default function AboutPage(props: PageProps) {
         container,
         trackKeyframes(FADE_FRAMES, length, null, conceal(STEP_1)),
       ),
-      ...rows.map((row, i) =>
-        scrollLink(
-          row,
-          container,
-          trackKeyframes(
-            rowFrames(line),
-            length,
-            staggered(reveal(STEP_2), rows.length, i),
-            staggered(conceal(STEP_2), rows.length, i, true),
-          ),
-        ),
-      ),
+      ...rows.flatMap((row, i) => {
+        const revealAt = staggered(reveal(STEP_2), rows.length, i);
+        const concealAt = staggered(conceal(STEP_2), rows.length, i, true);
+        const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
+        return [
+          scrollLink(row, container, trackKeyframes(ROW_FRAMES, length, revealAt, concealAt)),
+          ...(rule
+            ? [
+                scrollLink(
+                  rule,
+                  container,
+                  trackKeyframes(RULE_FRAMES, length, revealAt, concealAt),
+                ),
+              ]
+            : []),
+        ];
+      }),
       scrollLink(
         interests.current,
         container,

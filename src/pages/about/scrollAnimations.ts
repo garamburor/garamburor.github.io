@@ -81,27 +81,40 @@ export const FADE_FRAMES: ScrollKeyframes = {
   conceal: [{ opacity: 1 }, { opacity: 0 }],
 };
 
+/** Step 2's table rows, unchanged from the Legacy site: each row rises and fades in. */
+export const ROW_FRAMES: ScrollKeyframes = {
+  reveal: [
+    { transform: 'translateY(10dvh)', opacity: 0 },
+    { transform: 'translateY(0dvh)', opacity: 0.5 },
+    { transform: 'translateY(0dvh)', opacity: 0.6 },
+    { transform: 'translateY(0dvh)', opacity: 1 },
+  ],
+  conceal: [
+    { transform: 'translateY(0dvh)', opacity: 1 },
+    { transform: 'translateY(0dvh)', opacity: 0.6 },
+    { transform: 'translateY(-5dvh)', opacity: 0.5 },
+    { transform: 'translateY(-10dvh)', opacity: 0 },
+  ],
+};
+
 /**
- * Step 2's table rows, unchanged from the Legacy site: each row rises, fades in
- * and draws its top line. `line` is the line colour when drawn.
+ * The line above a job: moves and fades with its row, and is drawn from left
+ * to right on Reveal (Legacy timing: 0%, 0%, 1%, 100%).
  */
-export function rowFrames(line: string): ScrollKeyframes {
-  const clear = 'rgba(255,255,255,0)';
-  return {
-    reveal: [
-      { transform: 'translateY(10dvh)', opacity: 0, width: '0%', borderTopColor: clear },
-      { transform: 'translateY(0dvh)', opacity: 0.5, width: '0%', borderTopColor: clear },
-      { transform: 'translateY(0dvh)', opacity: 0.6, width: '1%', borderTopColor: clear },
-      { transform: 'translateY(0dvh)', opacity: 1, width: '100%', borderTopColor: line },
-    ],
-    conceal: [
-      { transform: 'translateY(0dvh)', opacity: 1, width: '100%', borderTopColor: line },
-      { transform: 'translateY(0dvh)', opacity: 0.6, width: '50%', borderTopColor: clear },
-      { transform: 'translateY(-5dvh)', opacity: 0.5, width: '1%', borderTopColor: clear },
-      { transform: 'translateY(-10dvh)', opacity: 0, width: '0%', borderTopColor: clear },
-    ],
-  };
-}
+export const RULE_FRAMES: ScrollKeyframes = {
+  reveal: [
+    { transform: 'translateY(10dvh) scaleX(0)', opacity: 0 },
+    { transform: 'translateY(0dvh) scaleX(0)', opacity: 0.5 },
+    { transform: 'translateY(0dvh) scaleX(0.01)', opacity: 0.6 },
+    { transform: 'translateY(0dvh) scaleX(1)', opacity: 1 },
+  ],
+  conceal: [
+    { transform: 'translateY(0dvh) scaleX(1)', opacity: 1 },
+    { transform: 'translateY(0dvh) scaleX(0.5)', opacity: 0.6 },
+    { transform: 'translateY(-5dvh) scaleX(0.01)', opacity: 0.5 },
+    { transform: 'translateY(-10dvh) scaleX(0)', opacity: 0 },
+  ],
+};
 
 /**
  * The rows' stagger as stretches of scroll: each row starts a third of a row's

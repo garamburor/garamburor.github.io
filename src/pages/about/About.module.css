@@ -139,7 +139,28 @@
   font-family: 'Montserrat';
   font-weight: 500;
   vertical-align: bottom;
-  border-top: 0.5px solid black;
+}
+
+/* The line above each job: a row as tall as the line (as the border was) */
+.table .ruleRow {
+  opacity: 1; /* its line animates instead */
+}
+
+.table .ruleRow td {
+  position: relative;
+  height: 0.5px;
+  padding: 0;
+}
+
+.rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0.5px;
+  background-color: var(--about-tx-color);
+  transform-origin: left;
+  opacity: 0; /* until the scroll animations take over */
 }
 
 .jobDetail {
