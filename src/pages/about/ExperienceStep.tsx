@@ -41,13 +41,21 @@ const ROW_OUT: Keyframe[] = [
 /** Step 2: the experience table. */
 export function ExperienceStep({ shown, step, onSettled }: StepProps) {
   const table = useRef<HTMLTableElement>(null);
+  /** The running row animations. Kept across renders so a hide can read where a show left off. */
+  const running = useRef<Animation[]>([]);
   const { heading, jobs, resume, linkedin } = content.about.experience;
 
   useEffect(() => {
     const el = table.current;
-    // Already where it should be (e.g. starts hidden): nothing to animate.
     const lastRow = el?.rows[el.rows.length - 1];
-    if (!el || !lastRow || Number(getComputedStyle(lastRow).opacity) === (shown ? 1 : 0)) return;
+    if (!el || !lastRow) return;
+    // Read the state before stopping the previous animations: cancelling them
+    // would drop their `fill` and snap the rows back to the CSS `opacity: 0`.
+    const alreadyThere = Number(getComputedStyle(lastRow).opacity) === (shown ? 1 : 0);
+    running.current.forEach((animation) => animation.cancel());
+    running.current = [];
+    // Already where it should be (e.g. starts hidden): nothing to animate.
+    if (alreadyThere) return;
 
     const animations = Array.from(el.rows).map((row, i) =>
       row.animate(shown ? ROW_IN : ROW_OUT, {
@@ -57,13 +65,16 @@ export function ExperienceStep({ shown, step, onSettled }: StepProps) {
         fill: 'both',
       }),
     );
+    running.current = animations;
     // Settled when the last row has finished.
     animations
       .at(-1)
       ?.finished.then(() => onSettled(step, shown))
       .catch(() => undefined);
-    return () => animations.forEach((animation) => animation.cancel());
   }, [shown, step, onSettled]);
+
+  // Stop the animations only when the Step goes away.
+  useEffect(() => () => running.current.forEach((animation) => animation.cancel()), []);
 
   const external = { target: '_blank', rel: 'noopener noreferrer' };
 
