@@ -3,7 +3,7 @@
  *
  * Two regions run side by side:
  * - `navigation` decides which Page is on screen and when it Exits and Enters.
- * - `banner` decides what the Banner shows and when it closes and reopens.
+ * - `banner` decides what the Banner shows and when it Conceals and Reveals again.
  *
  * To see it as a diagram, paste this file into https://stately.ai/viz.
  *
@@ -13,7 +13,7 @@
 import { and, assign, setup } from 'xstate';
 import { pages, type PageId } from '../pages';
 
-/** Legacy Banner timing: wait 410 ms, close, wait 410 ms, reopen with the new text. */
+/** Legacy Banner timing: wait 410 ms, Conceal, wait 410 ms, Reveal the new text. */
 export const BANNER_DELAY_MS = 410;
 /** Longest time the Page area stays empty waiting for the next Page to be Ready. */
 export const READY_TIMEOUT_MS = 3000;
@@ -181,14 +181,14 @@ export const siteMachine = setup({
     },
 
     banner: {
-      initial: 'open',
+      initial: 'revealed',
       states: {
-        open: {
+        revealed: {
           always: { guard: 'bannerNeedsChange', target: 'waiting', actions: 'bannerQueue' },
         },
         waiting: {
           always: [
-            { guard: 'bannerBackToShown', target: 'open' },
+            { guard: 'bannerBackToShown', target: 'revealed' },
             {
               guard: 'bannerWantChanged',
               target: 'waiting',
@@ -196,16 +196,16 @@ export const siteMachine = setup({
               actions: 'bannerQueue',
             },
           ],
-          after: { [BANNER_DELAY_MS]: 'closing' },
+          after: { [BANNER_DELAY_MS]: 'concealing' },
         },
-        closing: {
+        concealing: {
           always: {
             guard: 'bannerWantChanged',
-            target: 'closing',
+            target: 'concealing',
             reenter: true, // restart the 410 ms wait
             actions: 'bannerQueue',
           },
-          after: { [BANNER_DELAY_MS]: { target: 'open', actions: 'bannerShowPending' } },
+          after: { [BANNER_DELAY_MS]: { target: 'revealed', actions: 'bannerShowPending' } },
         },
       },
     },

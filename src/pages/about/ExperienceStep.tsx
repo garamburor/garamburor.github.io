@@ -1,74 +1,15 @@
-import { useEffect, useRef } from 'react';
+import type { Ref } from 'react';
 import { content } from '../../content';
 import styles from './About.module.css';
-import type { StepProps } from './types';
 
-// Row animations, unchanged from the Legacy site: each row rises, fades in and
-// draws its top line, 100 ms after the previous one.
-const ROW_IN: Keyframe[] = [
-  {
-    transform: 'translateY(10dvh)',
-    opacity: '0',
-    width: '0%',
-    borderTopColor: 'rgba(255,255,255,0)',
-  },
-  { transform: 'translateY(0%)', opacity: '0.5', width: '0%' },
-  { opacity: '0.6', width: '1%', borderTopColor: 'rgba(255,255,255,0)' },
-  { opacity: '1', width: '100%', borderTopColor: 'var(--about-tx-color)' },
-];
-const ROW_OUT: Keyframe[] = [
-  {
-    transform: 'translateY(0%)',
-    opacity: '1',
-    width: '100%',
-    borderTopColor: 'var(--about-tx-color)',
-  },
-  {
-    transform: 'translateY(0%)',
-    opacity: '0.6',
-    width: '50%',
-    borderTopColor: 'rgba(255,255,255,0)',
-  },
-  { transform: 'translateY(-5dvh)', opacity: '0.5', width: '1%' },
-  {
-    transform: 'translateY(-10dvh)',
-    opacity: '0',
-    width: '0%',
-    borderTopColor: 'rgba(255,255,255,0)',
-  },
-];
-
-/** Step 2: the experience table. */
-export function ExperienceStep({ shown, step, onSettled }: StepProps) {
-  const table = useRef<HTMLTableElement>(null);
+/** Step 2: the experience table. Its rows' Reveal and Conceal follow the scroll (see AboutPage). */
+export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {
   const { heading, jobs, resume, linkedin } = content.about.experience;
-
-  useEffect(() => {
-    const el = table.current;
-    // Already where it should be (e.g. starts hidden): nothing to animate.
-    const lastRow = el?.rows[el.rows.length - 1];
-    if (!el || !lastRow || Number(getComputedStyle(lastRow).opacity) === (shown ? 1 : 0)) return;
-
-    const animations = Array.from(el.rows).map((row, i) =>
-      row.animate(shown ? ROW_IN : ROW_OUT, {
-        duration: 300,
-        delay: i * 100,
-        easing: 'ease-in',
-        fill: 'both',
-      }),
-    );
-    // Settled when the last row has finished.
-    animations
-      .at(-1)
-      ?.finished.then(() => onSettled(step, shown))
-      .catch(() => undefined);
-    return () => animations.forEach((animation) => animation.cancel());
-  }, [shown, step, onSettled]);
 
   const external = { target: '_blank', rel: 'noopener noreferrer' };
 
   return (
-    <table ref={table} className={styles.table}>
+    <table ref={ref} className={styles.table}>
       <thead>
         <tr>
           <th>{heading}</th>

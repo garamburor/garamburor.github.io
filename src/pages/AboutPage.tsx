@@ -1,83 +1,151 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { scroll } from 'motion';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { content } from '../content';
 import styles from './about/About.module.css';
 import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
+import { ScrollCue } from './about/ScrollCue';
+import {
+  FADE_FRAMES,
+  rowFrames,
+  scrollLink,
+  staggered,
+  trackKeyframes,
+} from './about/scrollAnimations';
 import { TextStep } from './about/TextStep';
+import { buildTrack, isVisible, nextHold, stepSpan, type StepSpan } from './about/timeline';
 import type { PageProps } from './types';
+import { useFadeTransitions } from './useFadeTransitions';
 
-/** Longest Step animation (table: 300 ms + 7 rows × 100 ms) plus margin. */
-const SAFETY_MS = 1500;
+const TRACK = buildTrack(4);
+const STEP_1 = stepSpan(TRACK, 0);
+const STEP_2 = stepSpan(TRACK, 1);
+const STEP_3 = stepSpan(TRACK, 2);
+const PORTRAIT = stepSpan(TRACK, 3);
 
 /**
- * About: four full-screen Steps in a column that scrolls and snaps to one Step
- * at a time (native CSS scroll-snap, no scroll faking).
+ * About: four Steps pinned on screen, over an invisible scroll track. Scrolling
+ * doesn't move the Steps; it plays their Reveals and Conceals, with a Hold
+ * between them where the Step stays still (see docs/structure.md, section 5).
  *
- * The Step in view is "shown" and plays its entrance; the others are hidden.
- * The Page's Enter is Step 1's entrance; its Exit is the shown Step's exit.
+ * The Page's Enter and Exit are timed fades of the whole stage: Step 1 and the
+ * Scroll cue fade in on Enter, and whatever is visible fades out on Exit.
  */
-export default function AboutPage({ phase, onEnterDone, onExitDone }: PageProps) {
+export default function AboutPage(props: PageProps) {
+  const stage = useFadeTransitions(props);
   const column = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
+  const intro = useRef<HTMLParagraphElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const interests = useRef<HTMLParagraphElement>(null);
+  const portrait = useRef<HTMLDivElement>(null);
+  const cue = useRef<HTMLButtonElement>(null);
+  const [portraitRunning, setPortraitRunning] = useState(false);
 
-  // Which Step is in view: the one covering at least 60% of the screen.
   useEffect(() => {
-    const root = column.current;
-    if (!root) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.step));
-        }
-      },
-      { root, threshold: 0.6 },
-    );
-    for (const step of root.children) observer.observe(step);
-    return () => observer.disconnect();
+    const container = column.current;
+    const sections = Array.from(container?.querySelectorAll<HTMLElement>(`.${styles.step}`) ?? []);
+    const rows = table.current ? Array.from(table.current.rows) : [];
+    if (!container || !intro.current || !interests.current || !portrait.current || !cue.current)
+      return;
+
+    const length = TRACK.length;
+    const reveal = (step: StepSpan) => [step.revealStart, step.holdStart] as [number, number];
+    const conceal = (step: StepSpan) => [step.concealStart, step.end] as [number, number];
+    const line = getComputedStyle(container).getPropertyValue('--about-tx-color').trim();
+
+    const stops = [
+      scrollLink(
+        intro.current,
+        container,
+        trackKeyframes(FADE_FRAMES, length, null, conceal(STEP_1)),
+      ),
+      ...rows.map((row, i) =>
+        scrollLink(
+          row,
+          container,
+          trackKeyframes(
+            rowFrames(line),
+            length,
+            staggered(reveal(STEP_2), rows.length, i),
+            staggered(conceal(STEP_2), rows.length, i, true),
+          ),
+        ),
+      ),
+      scrollLink(
+        interests.current,
+        container,
+        trackKeyframes(FADE_FRAMES, length, reveal(STEP_3), conceal(STEP_3)),
+      ),
+      scrollLink(
+        portrait.current,
+        container,
+        trackKeyframes(FADE_FRAMES, length, reveal(PORTRAIT), null),
+      ),
+      // The Scroll cue fades out in step with the Portrait's Reveal.
+      scrollLink(
+        cue.current,
+        container,
+        trackKeyframes(FADE_FRAMES, length, null, reveal(PORTRAIT)),
+      ),
+    ];
+
+    // Fully concealed Steps (and the faded-out cue) ignore clicks, hovers and Tab.
+    const button = cue.current;
+    const follow = (progress: number) => {
+      const position = progress * length;
+      TRACK.steps.forEach((step, i) => {
+        const section = sections[i];
+        if (section)
+          section.inert = !isVisible(step, position, i === 0, i === TRACK.steps.length - 1);
+      });
+      button.inert = nextHold(TRACK, position) === null;
+      setPortraitRunning(position > PORTRAIT.revealStart);
+    };
+    follow(progressOf(container));
+    stops.push(scroll(follow, { container }));
+
+    return () => stops.forEach((stop) => stop());
   }, []);
 
-  // The latest values, for callbacks that fire after an animation.
-  const latest = useRef({ phase, active, onEnterDone, onExitDone });
-  useEffect(() => {
-    latest.current = { phase, active, onEnterDone, onExitDone };
-  });
-
-  const settled = useCallback((step: number, shown: boolean) => {
-    const { phase, active, onEnterDone, onExitDone } = latest.current;
-    if (step !== active) return;
-    if (shown && phase === 'entering') onEnterDone();
-    if (!shown && phase === 'exiting') onExitDone();
+  const goToNextHold = useCallback(() => {
+    const container = column.current;
+    if (!container) return;
+    const next = nextHold(TRACK, progressOf(container) * TRACK.length);
+    if (next === null) return;
+    const range = container.scrollHeight - container.clientHeight;
+    container.scrollTo({ top: (next / TRACK.length) * range, behavior: 'smooth' });
   }, []);
-
-  // Never let a missed animation event hold up a Navigation.
-  useEffect(() => {
-    if (phase === 'shown') return;
-    const timer = setTimeout(phase === 'entering' ? onEnterDone : onExitDone, SAFETY_MS);
-    return () => clearTimeout(timer);
-  }, [phase, onEnterDone, onExitDone]);
-
-  const leaving = phase === 'exiting';
-  const stepProps = (i: number) => ({
-    shown: !leaving && active === i,
-    step: i,
-    onSettled: settled,
-  });
-  const { intro, interests } = content.about;
 
   return (
-    <div ref={column} className={styles.column}>
-      <section className={styles.step} data-step={0}>
-        <TextStep text={intro} {...stepProps(0)} />
+    <div
+      ref={column}
+      className={styles.column}
+      style={{ '--about-length': TRACK.length } as CSSProperties}
+    >
+      <section ref={stage} className={styles.stage}>
+        <div className={styles.content}>
+          <section className={styles.step}>
+            <TextStep ref={intro} text={content.about.intro} />
+          </section>
+          <section className={styles.step}>
+            <ExperienceStep ref={table} />
+          </section>
+          <section className={styles.step}>
+            <TextStep ref={interests} text={content.about.interests} />
+          </section>
+          <section className={styles.step}>
+            <PortraitStep ref={portrait} running={portraitRunning} />
+          </section>
+          <ScrollCue ref={cue} onClick={goToNextHold} />
+        </div>
       </section>
-      <section className={styles.step} data-step={1}>
-        <ExperienceStep {...stepProps(1)} />
-      </section>
-      <section className={styles.step} data-step={2}>
-        <TextStep text={interests} {...stepProps(2)} />
-      </section>
-      <section className={styles.step} data-step={3}>
-        <PortraitStep {...stepProps(3)} />
-      </section>
+      <div className={styles.track} aria-hidden="true" />
     </div>
   );
+}
+
+/** How far down the track the column is scrolled, from 0 (top) to 1 (bottom). */
+function progressOf(container: HTMLElement) {
+  const range = container.scrollHeight - container.clientHeight;
+  return range > 0 ? container.scrollTop / range : 0;
 }
