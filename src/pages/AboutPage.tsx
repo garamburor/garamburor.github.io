@@ -7,7 +7,6 @@ import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
 import {
   FADE_FRAMES,
-  progressOf,
   rowFrames,
   scrollLink,
   staggered,
@@ -143,4 +142,10 @@ export default function AboutPage(props: PageProps) {
       <div className={styles.track} aria-hidden="true" />
     </div>
   );
+}
+
+/** How far down the track the column is scrolled, from 0 (top) to 1 (bottom). */
+function progressOf(container: HTMLElement) {
+  const range = container.scrollHeight - container.clientHeight;
+  return range > 0 ? container.scrollTop / range : 0;
 }
