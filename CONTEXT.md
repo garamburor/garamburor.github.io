@@ -55,3 +55,15 @@ _Avoid_: loaded, prepared
 
 **Preload**: Loading a Page in the background before the visitor asks for it, so it is Ready when they do.
 _Avoid_: prefetch, warm up, cache
+
+**Reveal**: The animation that makes an element appear, such as a Step of About or the Banner.
+_Avoid_: Step In, show, fade in, open, intro
+
+**Conceal**: The animation that makes an element disappear; the reverse of a Reveal.
+_Avoid_: Step Out, hide, fade out, close, outro
+
+**Hold**: The stretch of scrolling on About during which a Step stays fully revealed and still.
+_Avoid_: pause, gap, dwell, rest
+
+**Scroll cue**: The small down-pointing chevron at the bottom of About that tells the visitor there is more to scroll.
+_Avoid_: arrow, scroll hint, indicator
