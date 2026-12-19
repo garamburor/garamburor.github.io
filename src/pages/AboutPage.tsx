@@ -1,4 +1,4 @@
-import { scroll } from 'motion';
+import { animate, scroll, type AnimationPlaybackControls } from 'motion';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { content } from '../content';
 import styles from './about/About.module.css';
@@ -23,6 +23,9 @@ const STEP_1 = stepSpan(TRACK, 0);
 const STEP_2 = stepSpan(TRACK, 1);
 const STEP_3 = stepSpan(TRACK, 2);
 const PORTRAIT = stepSpan(TRACK, 3);
+
+/** How long the Scroll cue's glide to the next Hold takes, in seconds. */
+const GLIDE_SECONDS = 1.2;
 
 /**
  * About: four Steps pinned on screen, over an invisible scroll track. Scrolling
@@ -115,13 +118,45 @@ export default function AboutPage(props: PageProps) {
     return () => stops.forEach((stop) => stop());
   }, []);
 
+  // The Scroll cue's glide: slower than the browser's own smooth scroll, and
+  // the visitor's own scrolling stops it.
+  const glide = useRef<{ animation: AnimationPlaybackControls; target: number } | null>(null);
+
   const goToNextHold = useCallback(() => {
     const container = column.current;
     if (!container) return;
-    const next = nextHold(TRACK, progressOf(container) * TRACK.length);
+    // A click during a glide goes one Hold further than the glide was heading.
+    const from = Math.max(progressOf(container) * TRACK.length, glide.current?.target ?? 0);
+    const next = nextHold(TRACK, from);
     if (next === null) return;
+    glide.current?.animation.stop();
     const range = container.scrollHeight - container.clientHeight;
-    container.scrollTo({ top: (next / TRACK.length) * range, behavior: 'smooth' });
+    const animation = animate(container.scrollTop, (next / TRACK.length) * range, {
+      duration: GLIDE_SECONDS,
+      ease: 'easeInOut',
+      onUpdate: (top) => {
+        container.scrollTop = top;
+      },
+      onComplete: () => {
+        glide.current = null;
+      },
+    });
+    glide.current = { animation, target: next };
+  }, []);
+
+  useEffect(() => {
+    const container = column.current;
+    if (!container) return;
+    const stopGlide = () => {
+      glide.current?.animation.stop();
+      glide.current = null;
+    };
+    const events = ['wheel', 'touchstart', 'keydown'] as const;
+    events.forEach((type) => container.addEventListener(type, stopGlide, { passive: true }));
+    return () => {
+      events.forEach((type) => container.removeEventListener(type, stopGlide));
+      stopGlide();
+    };
   }, []);
 
   return (
