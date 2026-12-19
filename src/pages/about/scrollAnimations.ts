@@ -2,10 +2,10 @@
  * Turns a Step's place on the scroll track into Motion keyframes, so its Reveal
  * and Conceal play exactly as far as the visitor has scrolled.
  *
- * Every animation spans the whole track (0 = top, 1 = bottom); `times` places
- * each keyframe at its scroll position.
+ * Every animation spans the whole track (0 = top, 1 = bottom); each keyframe's
+ * `offset` is its scroll position.
  */
-import { animate, scroll } from 'motion';
+import { scroll } from 'motion';
 
 type State = Record<string, string | number>;
 /** At least the start and end state. */
@@ -22,7 +22,9 @@ export interface ScrollKeyframes {
 export type Range = [number, number];
 
 /** Legacy easing of every Step animation. */
-const EASE = 'easeIn' as const;
+const EASE = 'ease-in';
+/** Length of each animation in ms; only its fraction matters, since the scroll sets its time. */
+const DURATION = 1000;
 
 /**
  * Keyframes for an element that Reveals over `revealRange` and Conceals over
@@ -48,31 +50,34 @@ export function trackKeyframes(
   const finalState = concealRange ? frames.conceal[frames.conceal.length - 1] : revealed;
   points.push([1, finalState ?? revealed]);
 
-  const keyframes: Record<string, (string | number)[]> = {};
-  for (const property of Object.keys(frames.reveal[0])) {
-    keyframes[property] = points.map(([, state]) => state[property] ?? 0);
-  }
-  return { keyframes, times: points.map(([time]) => time) };
+  return points.map(([offset, state]): Keyframe => ({ ...state, offset, easing: EASE }));
 }
 
 /**
- * Ties `element`'s keyframes to the scroll position of `container`. Motion uses
- * the browser's native scroll-driven animations where they exist, and follows
- * the scroll in JavaScript where they don't. Returns a function that undoes it.
+ * Ties `element`'s keyframes to the scroll position of `container`: a paused
+ * Web Animation whose time follows the scroll (Motion's `scroll()` reports the
+ * progress). Every browser runs it the same way, on the main thread, like the
+ * Legacy timed animations, and future effects (such as scrambled text) can
+ * hook into the same progress. Returns a function that undoes it.
  */
-export function scrollLink(
-  element: Element,
-  container: Element,
-  { keyframes, times }: ReturnType<typeof trackKeyframes>,
-) {
-  // One easing per segment: a single easing would warp the whole track instead.
-  const ease = times.slice(1).map(() => EASE);
-  const animation = animate(element, keyframes, { duration: 1, times, ease });
-  const stop = scroll(animation, { container });
+export function scrollLink(element: Element, container: HTMLElement, keyframes: Keyframe[]) {
+  const animation = element.animate(keyframes, { duration: DURATION, fill: 'both' });
+  animation.pause();
+  const follow = (progress: number) => {
+    animation.currentTime = progress * DURATION;
+  };
+  follow(progressOf(container));
+  const stop = scroll(follow, { container });
   return () => {
     stop();
     animation.cancel();
   };
+}
+
+/** How far down the track `container` is scrolled, from 0 (top) to 1 (bottom). */
+export function progressOf(container: HTMLElement) {
+  const range = container.scrollHeight - container.clientHeight;
+  return range > 0 ? container.scrollTop / range : 0;
 }
 
 /** Steps 1 and 3, the Portrait and the Scroll cue: a plain fade. */
