@@ -1,39 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { P5Sketch } from '../../components/P5Sketch';
 import { content } from '../../content';
 import { portrait } from '../../sketches/portrait';
 import styles from './About.module.css';
-import { FADE, type StepProps } from './types';
+
+interface PortraitStepProps {
+  /** True from the start of the Portrait's Reveal; the sketch only exists while it is. */
+  running: boolean;
+  ref: Ref<HTMLDivElement>;
+}
 
 /**
- * Step 4: the ASCII Portrait. The sketch only exists while the Step is shown,
- * so it costs nothing while you read the other Steps. Hovering it reveals the
- * real photo.
+ * Step 4: the ASCII Portrait. Its Reveal follows the scroll (see AboutPage).
+ * Hovering it reveals the real photo.
  */
-export function PortraitStep({ shown, step, onSettled }: StepProps) {
-  const wrapper = useRef<HTMLDivElement>(null);
-  const [running, setRunning] = useState(false);
-
-  // Start the sketch as soon as the Step is shown.
-  if (shown && !running) setRunning(true);
-
-  useEffect(() => {
-    const el = wrapper.current;
-    if (!el || !running) return;
-    const animation = el.animate({ opacity: shown ? [0, 1] : [1, 0] }, FADE);
-    animation.finished
-      .then(() => {
-        if (!shown) setRunning(false); // remove the sketch once faded out
-        onSettled(step, shown);
-      })
-      .catch(() => undefined);
-    return () => animation.cancel();
-  }, [shown, running, step, onSettled]);
-
+export function PortraitStep({ running, ref }: PortraitStepProps) {
   const { image, alt } = content.about.portrait;
 
   return (
-    <div ref={wrapper} className={styles.portrait}>
+    <div ref={ref} className={styles.portrait}>
       {running && (
         <>
           <P5Sketch sketch={portrait} className={styles.sketch} />

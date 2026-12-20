@@ -20,10 +20,10 @@ _Avoid_: palette, colours, colour scheme
 **Navigation**: Moving from the current Page to another Page, from start of the Exit to end of the Enter.
 _Avoid_: page change, routing, state change, transition
 
-**Exit**: The animated leaving of the current Page at the start of a Navigation.
+**Exit**: The animated leaving of the current Page at the start of a Navigation, made of the Conceals of its elements and the Banner.
 _Avoid_: unload, outro, hide
 
-**Enter**: The animated arrival of the new Page at the end of a Navigation.
+**Enter**: The animated arrival of the new Page at the end of a Navigation, made of the Reveals of its elements and the Banner.
 _Avoid_: load, intro, show
 
 **Preview**: The temporary change of the Banner to a Page's name while a nav link is hovered, without Navigation.
@@ -55,3 +55,15 @@ _Avoid_: loaded, prepared
 
 **Preload**: Loading a Page in the background before the visitor asks for it, so it is Ready when they do.
 _Avoid_: prefetch, warm up, cache
+
+**Reveal**: The animation that makes an element appear, such as a Step of About or the Banner.
+_Avoid_: Step In, show, fade in, open, intro
+
+**Conceal**: The animation that makes an element disappear; the reverse of a Reveal.
+_Avoid_: Step Out, hide, fade out, close, outro
+
+**Hold**: The point on About's scroll, snapped to, where a Step is fully revealed and still.
+_Avoid_: pause, gap, dwell, rest
+
+**Scroll cue**: The small down-pointing chevron at the bottom of About that tells the visitor there is more to scroll.
+_Avoid_: arrow, scroll hint, indicator

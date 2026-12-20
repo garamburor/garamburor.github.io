@@ -200,9 +200,9 @@ describe('Banner', () => {
     const actor = start('about');
     expect(banner(actor)).toBe('waiting');
     vi.advanceTimersByTime(BANNER_DELAY_MS);
-    expect(banner(actor)).toBe('closing');
+    expect(banner(actor)).toBe('concealing');
     vi.advanceTimersByTime(BANNER_DELAY_MS);
-    expect(banner(actor)).toBe('open');
+    expect(banner(actor)).toBe('revealed');
     expect(text(actor)).toBe('ABOUT');
   });
 
@@ -231,16 +231,16 @@ describe('Banner', () => {
     expect(text(actor)).toBe('WORK');
   });
 
-  it('a hover shorter than 410 ms never closes the Banner', () => {
+  it('a hover shorter than 410 ms never Conceals the Banner', () => {
     const actor = arrive('work');
     vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
 
     actor.send({ type: 'PREVIEW', page: 'about' });
     vi.advanceTimersByTime(200);
     actor.send({ type: 'PREVIEW_END' });
-    expect(banner(actor)).toBe('open');
+    expect(banner(actor)).toBe('revealed');
     vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
-    expect(banner(actor)).toBe('open');
+    expect(banner(actor)).toBe('revealed');
     expect(text(actor)).toBe('WORK');
   });
 
@@ -252,7 +252,7 @@ describe('Banner', () => {
     vi.advanceTimersByTime(300);
     actor.send({ type: 'PREVIEW', page: 'contact' });
     vi.advanceTimersByTime(300);
-    expect(banner(actor)).toBe('waiting'); // wait restarted, not closed yet
+    expect(banner(actor)).toBe('waiting'); // wait restarted, not Concealed yet
     vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
     expect(text(actor)).toBe('CONTACT');
   });

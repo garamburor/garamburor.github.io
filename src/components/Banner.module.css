@@ -26,8 +26,8 @@
   pointer-events: auto;
 }
 
-/* While the Banner is closing, both halves shrink to nothing */
-.closed .side {
+/* Conceal: both halves shrink to nothing (Reveal is the reverse) */
+.concealed .side {
   max-width: 0;
 }
 
