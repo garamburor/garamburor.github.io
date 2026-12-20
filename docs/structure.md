@@ -194,6 +194,12 @@ back plays it in reverse. Distances are in screen heights, ×0.7 in portrait:
   (mandatory, never skipping a Step) to each Step once it is fully revealed, so
   the snap point is the Hold. The snap glide's speed is the browser's own.
 - A fully concealed Step ignores clicks, hovers and Tab.
+- Every piece of text (Steps 1 and 3, each table row) scrambles as it comes
+  into view, on the Page Enter for Step 1 and on each scroll back into view:
+  four 55 ms rounds of random letters of the same case, then the real letters
+  settle in from left to right over four more. The random letters are drawn
+  over the real text, which keeps its layout, so nothing changes size. Skipped
+  with reduced motion.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 

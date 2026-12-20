@@ -13,6 +13,7 @@ import {
   staggered,
   trackKeyframes,
 } from './about/scrollAnimations';
+import { scramble } from './about/scramble';
 import { TextStep } from './about/TextStep';
 import { buildTrack, isVisible, nextHold, stepSpan, type StepSpan } from './about/timeline';
 import type { PageProps } from './types';
@@ -58,6 +59,25 @@ export default function AboutPage(props: PageProps) {
     const length = TRACK.length;
     const reveal = (step: StepSpan) => [step.revealStart, step.holdStart] as [number, number];
     const conceal = (step: StepSpan) => [step.concealStart, step.end] as [number, number];
+
+    // Each text element and the stretch of track where it is at least partly
+    // shown: whenever the scroll brings it back into view, its letters scramble.
+    const texts: {
+      element: Element;
+      from: number;
+      to: number;
+      shown: boolean;
+      stop?: () => void;
+    }[] = [
+      { element: intro.current, from: -Infinity, to: STEP_1.end, shown: false },
+      ...rows.map((row, i) => ({
+        element: row,
+        from: staggered(reveal(STEP_2), rows.length, i)[0],
+        to: staggered(conceal(STEP_2), rows.length, i, true)[1],
+        shown: false,
+      })),
+      { element: interests.current, from: STEP_3.revealStart, to: STEP_3.end, shown: false },
+    ];
 
     const stops = [
       scrollLink(
@@ -111,11 +131,19 @@ export default function AboutPage(props: PageProps) {
       });
       button.inert = nextHold(TRACK, position) === null;
       setPortraitRunning(position > PORTRAIT.revealStart);
+      texts.forEach((text) => {
+        const shown = position > text.from && position < text.to;
+        if (shown && !text.shown) text.stop = scramble(text.element);
+        text.shown = shown;
+      });
     };
     follow(progressOf(container));
     stops.push(scroll(follow, { container }));
 
-    return () => stops.forEach((stop) => stop());
+    return () => {
+      stops.forEach((stop) => stop());
+      texts.forEach((text) => text.stop?.());
+    };
   }, []);
 
   // The Scroll cue's glide: slower than the browser's own smooth scroll, and

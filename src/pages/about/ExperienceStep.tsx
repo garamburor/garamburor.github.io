@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import { content } from '../../content';
 import styles from './About.module.css';
+import { ScrambleText } from './ScrambleText';
 
 /** Step 2: the experience table. Its rows' Reveal and Conceal follow the scroll (see AboutPage). */
 export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {
@@ -12,7 +13,9 @@ export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {
     <table ref={ref} className={styles.table}>
       <thead>
         <tr>
-          <th>{heading}</th>
+          <th>
+            <ScrambleText text={heading} />
+          </th>
           <th> </th>
         </tr>
       </thead>
@@ -20,28 +23,34 @@ export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {
         {jobs.map((job) => [
           <Rule key={`${job.company}-rule`} />,
           <tr key={`${job.company}-main`} className={styles.jobMain}>
-            <td className={styles.jobTitle}>{job.title}</td>
-            <td className={styles.jobDate}>{job.dates}</td>
+            <td className={styles.jobTitle}>
+              <ScrambleText text={job.title} />
+            </td>
+            <td className={styles.jobDate}>
+              <ScrambleText text={job.dates} />
+            </td>
           </tr>,
           <tr key={`${job.company}-detail`} className={styles.jobDetail}>
             <td className={styles.jobTitle}>
               <a href={job.companyUrl} {...external}>
-                {job.company}
+                <ScrambleText text={job.company} />
               </a>
             </td>
-            <td className={styles.jobDate}>{job.location}</td>
+            <td className={styles.jobDate}>
+              <ScrambleText text={job.location} />
+            </td>
           </tr>,
         ])}
         <Rule />
         <tr className={styles.jobMain}>
           <td className={styles.jobTitle}>
             <a className={styles.jobRef} href={resume.url} {...external}>
-              {resume.label}
+              <ScrambleText text={resume.label} />
             </a>
           </td>
           <td className={styles.jobDate}>
             <a className={styles.jobRef} href={linkedin.url} {...external}>
-              {linkedin.label}
+              <ScrambleText text={linkedin.label} />
             </a>
           </td>
         </tr>
