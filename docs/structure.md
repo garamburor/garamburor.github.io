@@ -174,7 +174,7 @@ stateDiagram-v2
 | Page      | Exit                                         | Enter                                      |
 | --------- | -------------------------------------------- | ------------------------------------------ |
 | Work      | instant (as Legacy)                          | instant (as Legacy)                        |
-| About     | visible Step and Scroll cue fade out, 300 ms | Step 1 text and Scroll cue fade in, 300 ms |
+| About     | visible Step and Scroll cue fade out, 300 ms | Step 1 text and Scroll cue fade in, 440 ms |
 | Contact   | content fades out, 300 ms                    | content fades in, 300 ms                   |
 | Photo     | instant (as Legacy)                          | instant (as Legacy)                        |
 | Not Found | none                                         | none                                       |
@@ -197,7 +197,8 @@ back plays it in reverse. Distances are in screen heights, ×0.7 in portrait:
 - Every piece of text (Steps 1 and 3, each table row) scrambles as it comes
   into view, on the Page Enter for Step 1 and on each scroll back into view:
   four 55 ms rounds of random letters of the same case, then the real letters
-  settle in from left to right over four more. The random letters are drawn
+  settle in from left to right over four more (440 ms in all, as long as the
+  Enter fade). The random letters are drawn
   over the real text, which keeps its layout, so nothing changes size. Skipped
   with reduced motion.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the

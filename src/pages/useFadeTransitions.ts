@@ -12,7 +12,11 @@ const FADE = { duration: 0.3, ease: 'easeIn' } as const;
  * Children should start with `opacity: 0` in CSS so nothing flashes before the
  * Enter starts.
  */
-export function useFadeTransitions({ phase, onEnterDone, onExitDone }: PageProps) {
+export function useFadeTransitions(
+  { phase, onEnterDone, onExitDone }: PageProps,
+  /** Length of the Enter fade in seconds, if not the Legacy 300 ms. */
+  enterSeconds: number = FADE.duration,
+) {
   const [scope, animate] = useAnimate<HTMLElement>();
 
   useEffect(() => {
@@ -21,7 +25,8 @@ export function useFadeTransitions({ phase, onEnterDone, onExitDone }: PageProps
     const children = Array.from(scope.current.children);
     const entering = phase === 'entering';
 
-    animate(children, { opacity: entering ? [0, 1] : [1, 0] }, FADE).then(() => {
+    const options = entering ? { ...FADE, duration: enterSeconds } : FADE;
+    animate(children, { opacity: entering ? [0, 1] : [1, 0] }, options).then(() => {
       if (cancelled) return;
       if (entering) onEnterDone();
       else onExitDone();
@@ -31,7 +36,7 @@ export function useFadeTransitions({ phase, onEnterDone, onExitDone }: PageProps
     return () => {
       cancelled = true;
     };
-  }, [phase, animate, scope, onEnterDone, onExitDone]);
+  }, [phase, animate, scope, onEnterDone, onExitDone, enterSeconds]);
 
   return scope;
 }

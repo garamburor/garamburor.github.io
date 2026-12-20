@@ -13,7 +13,7 @@ import {
   staggered,
   trackKeyframes,
 } from './about/scrollAnimations';
-import { scramble } from './about/scramble';
+import { scramble, SCRAMBLE_SECONDS } from './about/scramble';
 import { TextStep } from './about/TextStep';
 import { buildTrack, isVisible, nextHold, stepSpan, type StepSpan } from './about/timeline';
 import type { PageProps } from './types';
@@ -34,10 +34,12 @@ const GLIDE_SECONDS = 1.2;
  * snaps to each Step once it is fully revealed (see docs/structure.md, section 5).
  *
  * The Page's Enter and Exit are timed fades of the whole stage: Step 1 and the
- * Scroll cue fade in on Enter, and whatever is visible fades out on Exit.
+ * Scroll cue fade in on Enter (as long as the scramble), and whatever is
+ * visible fades out on Exit (300 ms).
  */
 export default function AboutPage(props: PageProps) {
-  const stage = useFadeTransitions(props);
+  // Step 1's fade in lasts exactly as long as its scramble.
+  const stage = useFadeTransitions(props, SCRAMBLE_SECONDS);
   const column = useRef<HTMLDivElement>(null);
   const intro = useRef<HTMLParagraphElement>(null);
   const table = useRef<HTMLTableElement>(null);

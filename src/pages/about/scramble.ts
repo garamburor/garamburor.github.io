@@ -14,6 +14,8 @@ export const ROUND_MS = 55;
 export const SCRAMBLED_ROUNDS = 4;
 /** Rounds over which the real letters settle in, left to right. */
 export const SETTLE_ROUNDS = 4;
+/** How long the whole scramble lasts, from the first random letter to the last real one, in seconds. */
+export const SCRAMBLE_SECONDS = ((SCRAMBLED_ROUNDS + SETTLE_ROUNDS) * ROUND_MS) / 1000;
 
 /** Marks each letter span written by `ScrambleText`. */
 export const CHAR_ATTRIBUTE = 'data-char';
@@ -58,8 +60,9 @@ export function scramble(root: Element): () => void {
   let round = 0;
   const tick = () => {
     chars.forEach((span, i) => {
-      // The round from which this letter shows its own glyph.
-      const settlesAt = SCRAMBLED_ROUNDS + Math.floor((i / chars.length) * SETTLE_ROUNDS);
+      // The round from which this letter shows its own glyph; the last one
+      // settles on the final round, SCRAMBLE_SECONDS after the start.
+      const settlesAt = SCRAMBLED_ROUNDS + 1 + Math.floor((i / chars.length) * SETTLE_ROUNDS);
       if (round >= settlesAt) span.removeAttribute(GLYPH_ATTRIBUTE);
       else span.setAttribute(GLYPH_ATTRIBUTE, randomLike(span.textContent ?? '') ?? '');
     });
