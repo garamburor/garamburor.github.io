@@ -1,11 +1,11 @@
 /**
- * The timed Reveals and Conceals of About's text (Steps 1 to 3). The scroll
- * only decides when they start; once started they play on a timer that lasts
- * exactly as long as the scramble (see scramble.ts), with linear opacity.
+ * The timed Reveals and Conceals of About's Steps. The scroll only decides
+ * which Step should show (see sequencer.ts); each Reveal or Conceal then plays
+ * on a timer that lasts exactly as long as the scramble (see scramble.ts),
+ * with linear opacity.
  */
 import { animate, type AnimationPlaybackControls } from 'motion';
 import { scramble, SCRAMBLE_SECONDS } from './scramble';
-import type { ScrollKeyframes } from './scrollAnimations';
 
 /** How long each element's Reveal or Conceal takes, in seconds. */
 export const TEXT_SECONDS = SCRAMBLE_SECONDS;
@@ -15,7 +15,7 @@ const GROUP_SECONDS = 2 * TEXT_SECONDS;
 /** One element that Reveals and Conceals, with the frames it plays. */
 export interface TimedPart {
   element: Element;
-  frames: ScrollKeyframes;
+  frames: Keyframes;
   /** Scramble its letters on Reveal. */
   scrambles: boolean;
 }
@@ -27,6 +27,56 @@ export interface TimedGroup {
 }
 
 type State = Record<string, string | number>;
+/** At least the start and end state. */
+type States = [State, State, ...State[]];
+
+export interface Keyframes {
+  /** From concealed to revealed. Each state lists every animated property. */
+  reveal: States;
+  /** From revealed to concealed. */
+  conceal: States;
+}
+
+/** Steps 1 and 3 and the Portrait: a plain fade. */
+export const FADE_FRAMES: Keyframes = {
+  reveal: [{ opacity: 0 }, { opacity: 1 }],
+  conceal: [{ opacity: 1 }, { opacity: 0 }],
+};
+
+/** Step 2's table rows: each row rises and fades in, its opacity changing at a steady rate. */
+export const ROW_FRAMES: Keyframes = {
+  reveal: [
+    { transform: 'translateY(10dvh)', opacity: 0 },
+    { transform: 'translateY(0dvh)', opacity: 1 / 3 },
+    { transform: 'translateY(0dvh)', opacity: 2 / 3 },
+    { transform: 'translateY(0dvh)', opacity: 1 },
+  ],
+  conceal: [
+    { transform: 'translateY(0dvh)', opacity: 1 },
+    { transform: 'translateY(0dvh)', opacity: 2 / 3 },
+    { transform: 'translateY(-5dvh)', opacity: 1 / 3 },
+    { transform: 'translateY(-10dvh)', opacity: 0 },
+  ],
+};
+
+/**
+ * The line above a job: moves and fades with its row, and is drawn from left
+ * to right on Reveal (Legacy timing: 0%, 0%, 1%, 100%).
+ */
+export const RULE_FRAMES: Keyframes = {
+  reveal: [
+    { transform: 'translateY(10dvh) scaleX(0)', opacity: 0 },
+    { transform: 'translateY(0dvh) scaleX(0)', opacity: 1 / 3 },
+    { transform: 'translateY(0dvh) scaleX(0.01)', opacity: 2 / 3 },
+    { transform: 'translateY(0dvh) scaleX(1)', opacity: 1 },
+  ],
+  conceal: [
+    { transform: 'translateY(0dvh) scaleX(1)', opacity: 1 },
+    { transform: 'translateY(0dvh) scaleX(0.5)', opacity: 2 / 3 },
+    { transform: 'translateY(-5dvh) scaleX(0.01)', opacity: 1 / 3 },
+    { transform: 'translateY(-10dvh) scaleX(0)', opacity: 0 },
+  ],
+};
 
 function keyframesOf(states: State[]) {
   const keyframes: Record<string, (string | number | null)[]> = {};
@@ -40,8 +90,9 @@ function keyframesOf(states: State[]) {
 
 /**
  * Controls one group: `show()` plays its Reveal (and scramble), `hide()` its
- * Conceal (last slot first), `set()` jumps to the revealed state without
- * animating (the scramble still plays). Returns a `stop` that cancels everything.
+ * Conceal (last slot first); both return how long they take, in seconds.
+ * `set()` jumps to the revealed state without animating (the scramble still
+ * plays), and `stop()` cancels everything.
  */
 export function timedGroup({ slots }: TimedGroup) {
   let animations: AnimationPlaybackControls[] = [];
@@ -59,6 +110,8 @@ export function timedGroup({ slots }: TimedGroup) {
 
   // The slots start evenly spread so the last one ends GROUP_SECONDS in.
   const gap = slots.length > 1 ? (GROUP_SECONDS - TEXT_SECONDS) / (slots.length - 1) : 0;
+
+  const total = TEXT_SECONDS + gap * (slots.length - 1);
 
   const play = (revealing: boolean) => {
     stop();
@@ -78,6 +131,7 @@ export function timedGroup({ slots }: TimedGroup) {
           timers.push(setTimeout(() => scrambles.push(scramble(element)), delay * 1000));
       });
     });
+    return total;
   };
 
   const set = () => {

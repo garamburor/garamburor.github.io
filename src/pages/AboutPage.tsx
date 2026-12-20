@@ -6,32 +6,20 @@ import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
 import { SCRAMBLE_SECONDS } from './about/scramble';
+import { sequencer } from './about/sequencer';
 import {
   FADE_FRAMES,
   ROW_FRAMES,
   RULE_FRAMES,
-  scrollLink,
-  trackKeyframes,
-} from './about/scrollAnimations';
-import { timedGroup } from './about/timedReveals';
+  TEXT_SECONDS,
+  timedGroup,
+} from './about/timedReveals';
 import { TextStep } from './about/TextStep';
-import {
-  buildTrack,
-  CONCEAL,
-  isVisible,
-  nextHold,
-  REVEAL,
-  stepSpan,
-  type StepSpan,
-} from './about/timeline';
+import { buildTrack, nearestStep, nextHold } from './about/timeline';
 import type { PageProps } from './types';
 import { useFadeTransitions } from './useFadeTransitions';
 
 const TRACK = buildTrack(4);
-const STEP_1 = stepSpan(TRACK, 0);
-const STEP_2 = stepSpan(TRACK, 1);
-const STEP_3 = stepSpan(TRACK, 2);
-const PORTRAIT = stepSpan(TRACK, 3);
 
 /** Step 1's fade in on Enter lasts exactly as long as its scramble, with linear opacity. */
 const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
@@ -41,8 +29,9 @@ const GLIDE_SECONDS = 1.2;
 
 /**
  * About: four Steps pinned on screen, over an invisible scroll track. Scrolling
- * doesn't move the Steps; it plays their Reveals and Conceals, and the scroll
- * snaps to each Step once it is fully revealed (see docs/structure.md, section 5).
+ * doesn't move the Steps; it picks which one should show (the one whose Hold is
+ * nearest), and the shown Step Conceals on a timer before that one Reveals.
+ * The scroll snaps to each Hold (see docs/structure.md, section 5).
  *
  * The Page's Enter and Exit are timed fades of the whole stage: Step 1 and the
  * Scroll cue fade in on Enter (as long as the scramble), and whatever is
@@ -68,88 +57,76 @@ export default function AboutPage(props: PageProps) {
     if (!container || !intro.current || !interests.current || !portrait.current || !cue.current)
       return;
 
-    const length = TRACK.length;
-    const reveal = (step: StepSpan) => [step.revealStart, step.holdStart] as [number, number];
-
-    // Text (Steps 1 to 3) plays timed Reveals and Conceals (see timedReveals.ts).
-    // Each is shown while the scroll is within half a transition of its Hold,
-    // so one Conceals as the next Reveals.
-    const near = (step: StepSpan, position: number) =>
-      position > step.holdStart - REVEAL / 2 && position < step.holdStart + CONCEAL / 2;
-    const texts = [
-      {
-        group: timedGroup({
-          slots: [[{ element: intro.current, frames: FADE_FRAMES, scrambles: true }]],
+    const last = TRACK.steps.length - 1;
+    // Every Step's timed Reveal and Conceal (see timedReveals.ts).
+    const groups = [
+      timedGroup({ slots: [[{ element: intro.current, frames: FADE_FRAMES, scrambles: true }]] }),
+      timedGroup({
+        slots: rows.map((row) => {
+          const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
+          return [
+            { element: row, frames: ROW_FRAMES, scrambles: true },
+            ...(rule ? [{ element: rule, frames: RULE_FRAMES, scrambles: false }] : []),
+          ];
         }),
-        // Step 1 starts revealed by the Page Enter.
-        isShown: (position: number) => position < STEP_1.holdStart + CONCEAL / 2,
-        shown: false,
-      },
-      {
-        group: timedGroup({
-          slots: rows.map((row) => {
-            const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
-            return [
-              { element: row, frames: ROW_FRAMES, scrambles: true },
-              ...(rule ? [{ element: rule, frames: RULE_FRAMES, scrambles: false }] : []),
-            ];
-          }),
-        }),
-        isShown: (position: number) => near(STEP_2, position),
-        shown: false,
-      },
-      {
-        group: timedGroup({
-          slots: [[{ element: interests.current, frames: FADE_FRAMES, scrambles: true }]],
-        }),
-        isShown: (position: number) => near(STEP_3, position),
-        shown: false,
-      },
+      }),
+      timedGroup({
+        slots: [[{ element: interests.current, frames: FADE_FRAMES, scrambles: true }]],
+      }),
+      timedGroup({
+        slots: [[{ element: portrait.current, frames: FADE_FRAMES, scrambles: false }]],
+      }),
     ];
 
-    const stops = [
-      scrollLink(
-        portrait.current,
-        container,
-        trackKeyframes(FADE_FRAMES, length, reveal(PORTRAIT), null),
-      ),
-      // The Scroll cue fades out in step with the Portrait's Reveal.
-      scrollLink(
-        cue.current,
-        container,
-        trackKeyframes(FADE_FRAMES, length, null, reveal(PORTRAIT)),
-      ),
-      ...texts.map(({ group }) => group.stop),
-    ];
-
-    // Fully concealed Steps (and the faded-out cue) ignore clicks, hovers and Tab.
+    // The Scroll cue fades out as the Portrait Reveals, and back in as it Conceals.
     const button = cue.current;
-    const follow = (progress: number) => {
-      const position = progress * length;
-      TRACK.steps.forEach((step, i) => {
-        const section = sections[i];
-        if (section)
-          section.inert = !isVisible(step, position, i === 0, i === TRACK.steps.length - 1);
-      });
-      button.inert = nextHold(TRACK, position) === null;
-      setPortraitRunning(position > PORTRAIT.revealStart);
-      texts.forEach((text) => {
-        const shown = text.isShown(position);
-        if (shown !== text.shown) {
-          if (!shown) text.group.hide();
-          else if (initial) text.group.set();
-          else text.group.show();
-        }
-        text.shown = shown;
-      });
+    let cueFade: AnimationPlaybackControls | undefined;
+    const fadeCue = (opacity: number) => {
+      cueFade?.stop();
+      cueFade = animate(button, { opacity }, { duration: TEXT_SECONDS, ease: 'linear' });
     };
-    // On arrival, the Page Enter fades in whatever is shown; no Reveal of its own.
-    let initial = true;
-    follow(progressOf(container));
-    initial = false;
-    stops.push(scroll(follow, { container }));
 
-    return () => stops.forEach((stop) => stop());
+    // A concealed Step ignores clicks, hovers and Tab.
+    const setInert = (shown: number | null) =>
+      sections.forEach((section, i) => {
+        section.inert = i !== shown;
+      });
+
+    // On arrival Step 1 is shown at once; the Page Enter fades it in.
+    groups[0]?.set();
+    setInert(0);
+    const steps = sequencer(groups, 0, {
+      onReveal: (i) => {
+        setInert(i);
+        if (i === last) {
+          setPortraitRunning(true);
+          fadeCue(0);
+        }
+      },
+      onConceal: (i) => {
+        setInert(null);
+        if (i === last) fadeCue(1);
+      },
+      onConcealed: (i) => {
+        if (i === last) setPortraitRunning(false);
+      },
+    });
+
+    // The scroll only decides which Step should show.
+    const follow = (progress: number) => {
+      const position = progress * TRACK.length;
+      button.inert = nextHold(TRACK, position) === null;
+      steps.goTo(nearestStep(TRACK, position));
+    };
+    follow(progressOf(container));
+    const stopScroll = scroll(follow, { container });
+
+    return () => {
+      stopScroll();
+      steps.stop();
+      cueFade?.stop();
+      groups.forEach((group) => group.stop());
+    };
   }, []);
 
   // The Scroll cue's glide: slower than the browser's own smooth scroll, and

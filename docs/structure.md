@@ -179,24 +179,22 @@ stateDiagram-v2
 | Photo     | instant (as Legacy)                          | instant (as Legacy)                               |
 | Not Found | none                                         | none                                              |
 
-About's Steps (scrolling inside the Page, no Navigation). The Portrait's Reveal
-and the Scroll cue follow the scroll position exactly (Motion `scroll()`). The
-text (Steps 1 to 3) is timed instead: a Step's text Reveals once the scroll is
-within half a transition (0.25 screens) of its Hold and Conceals once it leaves,
-each element over 440 ms with linear opacity (Step 2's rows staggered over
-880 ms in all, last row first on Conceal). Scrolling back plays them in
-reverse. Distances are in screen heights, ×0.7 in portrait:
+About's Steps (scrolling inside the Page, no Navigation). The scroll only
+decides which Step should show: the one whose Hold is nearest. Every Reveal and
+Conceal is then timed, 440 ms with linear opacity (Step 2's rows staggered over
+880 ms in all, last row first on Conceal), and the shown Step Conceals
+completely before the next one Reveals, so two Steps never show at once. A
+Reveal still playing when the visitor scrolls away turns straight into a
+Conceal. Distances are in screen heights, ×0.7 in portrait:
 
 | Step           | Reveal (0.5)                                          | Hold (0) | Conceal (0.5)                          |
 | -------------- | ----------------------------------------------------- | -------- | -------------------------------------- |
 | 1 (text)       | none: revealed by the Page Enter                      | yes      | paragraph fades out                    |
 | 2 (experience) | rows rise, fade in and draw their top line, staggered | yes      | rows rise and fade out, last row first |
 | 3 (text)       | paragraph fades in                                    | yes      | paragraph fades out                    |
-| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none     | none                                   |
+| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none     | Portrait fades out, sketch stops       |
 
-- Each Reveal starts where the previous Conceal ends. The scroll snaps
-  (mandatory, never skipping a Step) to each Step once it is fully revealed, so
-  the snap point is the Hold. The snap glide's speed is the browser's own.
+- The scroll snaps (mandatory, never skipping a Step) to each Step's Hold. The snap glide's speed is the browser's own.
 - A fully concealed Step ignores clicks, hovers and Tab.
 - Every piece of text (Steps 1 and 3, each table row) scrambles as it comes
   into view, on the Page Enter for Step 1 and on each scroll back into view:
@@ -206,7 +204,7 @@ reverse. Distances are in screen heights, ×0.7 in portrait:
   real text, which keeps its layout, so nothing changes size. Skipped with
   reduced motion.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
-  Portrait's Reveal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
+  Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 
 ## 6. Content file (`content.ts`)
 
