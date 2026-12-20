@@ -40,6 +40,8 @@
   height: 100dvh;
   width: 100dvw;
   overflow: hidden;
+  /* Above the track, which comes later and would otherwise catch every click */
+  z-index: 1;
 }
 
 /* Faded in on the Page's Enter and out on its Exit */

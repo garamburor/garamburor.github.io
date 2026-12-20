@@ -171,17 +171,21 @@ stateDiagram-v2
 
 ## 5. Exit and Enter per Page
 
-| Page      | Exit                                         | Enter                                      |
-| --------- | -------------------------------------------- | ------------------------------------------ |
-| Work      | instant (as Legacy)                          | instant (as Legacy)                        |
-| About     | visible Step and Scroll cue fade out, 300 ms | Step 1 text and Scroll cue fade in, 440 ms |
-| Contact   | content fades out, 300 ms                    | content fades in, 300 ms                   |
-| Photo     | instant (as Legacy)                          | instant (as Legacy)                        |
-| Not Found | none                                         | none                                       |
+| Page      | Exit                                         | Enter                                             |
+| --------- | -------------------------------------------- | ------------------------------------------------- |
+| Work      | instant (as Legacy)                          | instant (as Legacy)                               |
+| About     | visible Step and Scroll cue fade out, 300 ms | Step 1 text and Scroll cue fade in, 440 ms linear |
+| Contact   | content fades out, 300 ms                    | content fades in, 300 ms                          |
+| Photo     | instant (as Legacy)                          | instant (as Legacy)                               |
+| Not Found | none                                         | none                                              |
 
-About's Steps (scrolling inside the Page, no Navigation). Every Reveal and
-Conceal follows the scroll position exactly (Motion `scroll()`), and scrolling
-back plays it in reverse. Distances are in screen heights, ×0.7 in portrait:
+About's Steps (scrolling inside the Page, no Navigation). The Portrait's Reveal
+and the Scroll cue follow the scroll position exactly (Motion `scroll()`). The
+text (Steps 1 to 3) is timed instead: a Step's text Reveals once the scroll is
+within half a transition (0.25 screens) of its Hold and Conceals once it leaves,
+each element over 440 ms with linear opacity (Step 2's rows staggered over
+880 ms in all, last row first on Conceal). Scrolling back plays them in
+reverse. Distances are in screen heights, ×0.7 in portrait:
 
 | Step           | Reveal (0.5)                                          | Hold (0) | Conceal (0.5)                          |
 | -------------- | ----------------------------------------------------- | -------- | -------------------------------------- |
@@ -198,9 +202,9 @@ back plays it in reverse. Distances are in screen heights, ×0.7 in portrait:
   into view, on the Page Enter for Step 1 and on each scroll back into view:
   four 55 ms rounds of random letters of the same case, then the real letters
   settle in from left to right over four more (440 ms in all, as long as the
-  Enter fade). The random letters are drawn
-  over the real text, which keeps its layout, so nothing changes size. Skipped
-  with reduced motion.
+  Enter fade and each text's Reveal). The random letters are drawn over the
+  real text, which keeps its layout, so nothing changes size. Skipped with
+  reduced motion.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 

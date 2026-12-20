@@ -81,18 +81,18 @@ export const FADE_FRAMES: ScrollKeyframes = {
   conceal: [{ opacity: 1 }, { opacity: 0 }],
 };
 
-/** Step 2's table rows, unchanged from the Legacy site: each row rises and fades in. */
+/** Step 2's table rows: each row rises and fades in, its opacity changing at a steady rate. */
 export const ROW_FRAMES: ScrollKeyframes = {
   reveal: [
     { transform: 'translateY(10dvh)', opacity: 0 },
-    { transform: 'translateY(0dvh)', opacity: 0.5 },
-    { transform: 'translateY(0dvh)', opacity: 0.6 },
+    { transform: 'translateY(0dvh)', opacity: 1 / 3 },
+    { transform: 'translateY(0dvh)', opacity: 2 / 3 },
     { transform: 'translateY(0dvh)', opacity: 1 },
   ],
   conceal: [
     { transform: 'translateY(0dvh)', opacity: 1 },
-    { transform: 'translateY(0dvh)', opacity: 0.6 },
-    { transform: 'translateY(-5dvh)', opacity: 0.5 },
+    { transform: 'translateY(0dvh)', opacity: 2 / 3 },
+    { transform: 'translateY(-5dvh)', opacity: 1 / 3 },
     { transform: 'translateY(-10dvh)', opacity: 0 },
   ],
 };
@@ -104,14 +104,14 @@ export const ROW_FRAMES: ScrollKeyframes = {
 export const RULE_FRAMES: ScrollKeyframes = {
   reveal: [
     { transform: 'translateY(10dvh) scaleX(0)', opacity: 0 },
-    { transform: 'translateY(0dvh) scaleX(0)', opacity: 0.5 },
-    { transform: 'translateY(0dvh) scaleX(0.01)', opacity: 0.6 },
+    { transform: 'translateY(0dvh) scaleX(0)', opacity: 1 / 3 },
+    { transform: 'translateY(0dvh) scaleX(0.01)', opacity: 2 / 3 },
     { transform: 'translateY(0dvh) scaleX(1)', opacity: 1 },
   ],
   conceal: [
     { transform: 'translateY(0dvh) scaleX(1)', opacity: 1 },
-    { transform: 'translateY(0dvh) scaleX(0.5)', opacity: 0.6 },
-    { transform: 'translateY(-5dvh) scaleX(0.01)', opacity: 0.5 },
+    { transform: 'translateY(0dvh) scaleX(0.5)', opacity: 2 / 3 },
+    { transform: 'translateY(-5dvh) scaleX(0.01)', opacity: 1 / 3 },
     { transform: 'translateY(-10dvh) scaleX(0)', opacity: 0 },
   ],
 };

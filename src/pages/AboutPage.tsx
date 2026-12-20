@@ -5,17 +5,25 @@ import styles from './about/About.module.css';
 import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
+import { SCRAMBLE_SECONDS } from './about/scramble';
 import {
   FADE_FRAMES,
   ROW_FRAMES,
   RULE_FRAMES,
   scrollLink,
-  staggered,
   trackKeyframes,
 } from './about/scrollAnimations';
-import { scramble, SCRAMBLE_SECONDS } from './about/scramble';
+import { timedGroup } from './about/timedReveals';
 import { TextStep } from './about/TextStep';
-import { buildTrack, isVisible, nextHold, stepSpan, type StepSpan } from './about/timeline';
+import {
+  buildTrack,
+  CONCEAL,
+  isVisible,
+  nextHold,
+  REVEAL,
+  stepSpan,
+  type StepSpan,
+} from './about/timeline';
 import type { PageProps } from './types';
 import { useFadeTransitions } from './useFadeTransitions';
 
@@ -24,6 +32,9 @@ const STEP_1 = stepSpan(TRACK, 0);
 const STEP_2 = stepSpan(TRACK, 1);
 const STEP_3 = stepSpan(TRACK, 2);
 const PORTRAIT = stepSpan(TRACK, 3);
+
+/** Step 1's fade in on Enter lasts exactly as long as its scramble, with linear opacity. */
+const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
 
 /** How long the Scroll cue's glide to the next Hold takes, in seconds. */
 const GLIDE_SECONDS = 1.2;
@@ -38,8 +49,7 @@ const GLIDE_SECONDS = 1.2;
  * visible fades out on Exit (300 ms).
  */
 export default function AboutPage(props: PageProps) {
-  // Step 1's fade in lasts exactly as long as its scramble.
-  const stage = useFadeTransitions(props, SCRAMBLE_SECONDS);
+  const stage = useFadeTransitions(props, ENTER);
   const column = useRef<HTMLDivElement>(null);
   const intro = useRef<HTMLParagraphElement>(null);
   const table = useRef<HTMLTableElement>(null);
@@ -60,55 +70,44 @@ export default function AboutPage(props: PageProps) {
 
     const length = TRACK.length;
     const reveal = (step: StepSpan) => [step.revealStart, step.holdStart] as [number, number];
-    const conceal = (step: StepSpan) => [step.concealStart, step.end] as [number, number];
 
-    // Each text element and the stretch of track where it is at least partly
-    // shown: whenever the scroll brings it back into view, its letters scramble.
-    const texts: {
-      element: Element;
-      from: number;
-      to: number;
-      shown: boolean;
-      stop?: () => void;
-    }[] = [
-      { element: intro.current, from: -Infinity, to: STEP_1.end, shown: false },
-      ...rows.map((row, i) => ({
-        element: row,
-        from: staggered(reveal(STEP_2), rows.length, i)[0],
-        to: staggered(conceal(STEP_2), rows.length, i, true)[1],
+    // Text (Steps 1 to 3) plays timed Reveals and Conceals (see timedReveals.ts).
+    // Each is shown while the scroll is within half a transition of its Hold,
+    // so one Conceals as the next Reveals.
+    const near = (step: StepSpan, position: number) =>
+      position > step.holdStart - REVEAL / 2 && position < step.holdStart + CONCEAL / 2;
+    const texts = [
+      {
+        group: timedGroup({
+          slots: [[{ element: intro.current, frames: FADE_FRAMES, scrambles: true }]],
+        }),
+        // Step 1 starts revealed by the Page Enter.
+        isShown: (position: number) => position < STEP_1.holdStart + CONCEAL / 2,
         shown: false,
-      })),
-      { element: interests.current, from: STEP_3.revealStart, to: STEP_3.end, shown: false },
+      },
+      {
+        group: timedGroup({
+          slots: rows.map((row) => {
+            const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
+            return [
+              { element: row, frames: ROW_FRAMES, scrambles: true },
+              ...(rule ? [{ element: rule, frames: RULE_FRAMES, scrambles: false }] : []),
+            ];
+          }),
+        }),
+        isShown: (position: number) => near(STEP_2, position),
+        shown: false,
+      },
+      {
+        group: timedGroup({
+          slots: [[{ element: interests.current, frames: FADE_FRAMES, scrambles: true }]],
+        }),
+        isShown: (position: number) => near(STEP_3, position),
+        shown: false,
+      },
     ];
 
     const stops = [
-      scrollLink(
-        intro.current,
-        container,
-        trackKeyframes(FADE_FRAMES, length, null, conceal(STEP_1)),
-      ),
-      ...rows.flatMap((row, i) => {
-        const revealAt = staggered(reveal(STEP_2), rows.length, i);
-        const concealAt = staggered(conceal(STEP_2), rows.length, i, true);
-        const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
-        return [
-          scrollLink(row, container, trackKeyframes(ROW_FRAMES, length, revealAt, concealAt)),
-          ...(rule
-            ? [
-                scrollLink(
-                  rule,
-                  container,
-                  trackKeyframes(RULE_FRAMES, length, revealAt, concealAt),
-                ),
-              ]
-            : []),
-        ];
-      }),
-      scrollLink(
-        interests.current,
-        container,
-        trackKeyframes(FADE_FRAMES, length, reveal(STEP_3), conceal(STEP_3)),
-      ),
       scrollLink(
         portrait.current,
         container,
@@ -120,6 +119,7 @@ export default function AboutPage(props: PageProps) {
         container,
         trackKeyframes(FADE_FRAMES, length, null, reveal(PORTRAIT)),
       ),
+      ...texts.map(({ group }) => group.stop),
     ];
 
     // Fully concealed Steps (and the faded-out cue) ignore clicks, hovers and Tab.
@@ -134,18 +134,22 @@ export default function AboutPage(props: PageProps) {
       button.inert = nextHold(TRACK, position) === null;
       setPortraitRunning(position > PORTRAIT.revealStart);
       texts.forEach((text) => {
-        const shown = position > text.from && position < text.to;
-        if (shown && !text.shown) text.stop = scramble(text.element);
+        const shown = text.isShown(position);
+        if (shown !== text.shown) {
+          if (!shown) text.group.hide();
+          else if (initial) text.group.set();
+          else text.group.show();
+        }
         text.shown = shown;
       });
     };
+    // On arrival, the Page Enter fades in whatever is shown; no Reveal of its own.
+    let initial = true;
     follow(progressOf(container));
+    initial = false;
     stops.push(scroll(follow, { container }));
 
-    return () => {
-      stops.forEach((stop) => stop());
-      texts.forEach((text) => text.stop?.());
-    };
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   // The Scroll cue's glide: slower than the browser's own smooth scroll, and

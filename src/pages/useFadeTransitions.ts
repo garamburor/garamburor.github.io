@@ -14,8 +14,8 @@ const FADE = { duration: 0.3, ease: 'easeIn' } as const;
  */
 export function useFadeTransitions(
   { phase, onEnterDone, onExitDone }: PageProps,
-  /** Length of the Enter fade in seconds, if not the Legacy 300 ms. */
-  enterSeconds: number = FADE.duration,
+  /** The Enter fade's timing, if not the Legacy one. */
+  enter: { duration: number; ease: 'easeIn' | 'linear' } = FADE,
 ) {
   const [scope, animate] = useAnimate<HTMLElement>();
 
@@ -25,7 +25,7 @@ export function useFadeTransitions(
     const children = Array.from(scope.current.children);
     const entering = phase === 'entering';
 
-    const options = entering ? { ...FADE, duration: enterSeconds } : FADE;
+    const options = entering ? enter : FADE;
     animate(children, { opacity: entering ? [0, 1] : [1, 0] }, options).then(() => {
       if (cancelled) return;
       if (entering) onEnterDone();
@@ -36,7 +36,7 @@ export function useFadeTransitions(
     return () => {
       cancelled = true;
     };
-  }, [phase, animate, scope, onEnterDone, onExitDone, enterSeconds]);
+  }, [phase, animate, scope, onEnterDone, onExitDone, enter]);
 
   return scope;
 }
