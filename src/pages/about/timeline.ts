@@ -8,7 +8,7 @@
 
 /** Scroll distance of a Step's Reveal, Hold and Conceal, in screens. */
 export const REVEAL = 0.5;
-export const HOLD = 0.25;
+export const HOLD = 0; // the scroll snaps there instead
 export const CONCEAL = 0.5;
 
 /** One Step's place on the track, in screens from the top. */

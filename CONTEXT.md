@@ -62,7 +62,7 @@ _Avoid_: Step In, show, fade in, open, intro
 **Conceal**: The animation that makes an element disappear; the reverse of a Reveal.
 _Avoid_: Step Out, hide, fade out, close, outro
 
-**Hold**: The stretch of scrolling on About during which a Step stays fully revealed and still.
+**Hold**: The point on About's scroll, snapped to, where a Step is fully revealed and still.
 _Avoid_: pause, gap, dwell, rest
 
 **Scroll cue**: The small down-pointing chevron at the bottom of About that tells the visitor there is more to scroll.

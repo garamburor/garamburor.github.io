@@ -4,7 +4,7 @@
  * The column is the only thing on the site that scrolls. It holds the stage,
  * pinned to the screen, and an empty track below it whose height is the scroll
  * distance. Scrolling plays the Steps' Reveals and Conceals instead of moving
- * them (see AboutPage.tsx). No snapping: the scroll is free.
+ * them (see AboutPage.tsx). It snaps to each Step, one per gesture.
  */
 .column {
   /* Scroll distance per screen of the track: one number per orientation */
@@ -14,6 +14,7 @@
   width: 100dvw;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
   /* Hide the scrollbar: Firefox, then Chrome/Safari below */
   scrollbar-width: none;
 
@@ -56,7 +57,19 @@
 
 /* The scroll distance: --about-length screens (set by AboutPage) × the scale */
 .track {
+  position: relative;
   height: calc(var(--about-length) * var(--about-scale) * 100dvh);
+}
+
+/* A snap point --about-at screens down the track; never skipped */
+.snap {
+  position: absolute;
+  /* The track starts one screen down, below the stage */
+  top: calc(var(--about-at) * var(--about-scale) * 100dvh - 100dvh);
+  width: 1px;
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 /* The Scroll cue: a thin chevron, bottom centre, that bobs gently */

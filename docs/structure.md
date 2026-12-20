@@ -39,10 +39,11 @@ Status: **confirmed** (18 Dec 2026).
 ```
 
 The Nav and Banner live in a fixed layer that never scrolls. Only About's
-column scrolls, freely and without snapping. Its Steps sit in a stage pinned to
-the screen with `position: sticky` (the only sticky element, inside the only
-scroll container, so none of the Legacy nesting), above an empty scroll track.
-Scrolling plays the Steps' Reveals and Conceals instead of moving them.
+column scrolls, and it is the only scroll-snap container. Its Steps sit in a
+stage pinned to the screen with `position: sticky` (the only sticky element,
+with no nested snap containers, so none of the Legacy nesting), above an empty
+scroll track with one snap point per Step. Scrolling plays the Steps' Reveals
+and Conceals instead of moving them.
 
 ## 3. Component tree
 
@@ -182,18 +183,19 @@ About's Steps (scrolling inside the Page, no Navigation). Every Reveal and
 Conceal follows the scroll position exactly (Motion `scroll()`), and scrolling
 back plays it in reverse. Distances are in screen heights, ×0.7 in portrait:
 
-| Step           | Reveal (0.5)                                          | Hold (0.25) | Conceal (0.5)                          |
-| -------------- | ----------------------------------------------------- | ----------- | -------------------------------------- |
-| 1 (text)       | none: revealed by the Page Enter                      | yes         | paragraph fades out                    |
-| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes         | rows rise and fade out, last row first |
-| 3 (text)       | paragraph fades in                                    | yes         | paragraph fades out                    |
-| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none        | none                                   |
+| Step           | Reveal (0.5)                                          | Hold (0) | Conceal (0.5)                          |
+| -------------- | ----------------------------------------------------- | -------- | -------------------------------------- |
+| 1 (text)       | none: revealed by the Page Enter                      | yes      | paragraph fades out                    |
+| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes      | rows rise and fade out, last row first |
+| 3 (text)       | paragraph fades in                                    | yes      | paragraph fades out                    |
+| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none     | none                                   |
 
-- Each Reveal starts where the previous Conceal ends. The scroll is free, so
-  stopping halfway leaves a Step half revealed.
+- Each Reveal starts where the previous Conceal ends. The scroll snaps
+  (mandatory, never skipping a Step) to each Step once it is fully revealed, so
+  the snap point is the Hold. The snap glide's speed is the browser's own.
 - A fully concealed Step ignores clicks, hovers and Tab.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
-  Portrait's Reveal. A click glides to the start of the next Step's Hold.
+  Portrait's Reveal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 
 ## 6. Content file (`content.ts`)
 
@@ -219,8 +221,8 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 | Banner out of sync with the Page                        | Banner region: one wanted text, one timer chain           |
 | Listeners pile up on each visit to Work                 | React effect cleanups, `P5Sketch`                         |
 | New AudioContext per visit, broken Safari fallback      | Audio created once per mount, closed on unmount           |
-| About skips Steps, differs per OS                       | Scroll-driven Steps with Holds, no scroll-snap            |
-| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, one scroll container, no snap containers     |
+| About skips Steps, differs per OS                       | Native scroll-snap with `scroll-snap-stop: always`        |
+| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, single snap container                        |
 | Unknown URLs show an empty Work                         | Not Found Page                                            |
 | Font flash                                              | Self-hosted fonts, `font-display: block` (Stage 1)        |
 

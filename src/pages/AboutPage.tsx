@@ -29,8 +29,8 @@ const GLIDE_SECONDS = 1.2;
 
 /**
  * About: four Steps pinned on screen, over an invisible scroll track. Scrolling
- * doesn't move the Steps; it plays their Reveals and Conceals, with a Hold
- * between them where the Step stays still (see docs/structure.md, section 5).
+ * doesn't move the Steps; it plays their Reveals and Conceals, and the scroll
+ * snaps to each Step once it is fully revealed (see docs/structure.md, section 5).
  *
  * The Page's Enter and Exit are timed fades of the whole stage: Step 1 and the
  * Scroll cue fade in on Enter, and whatever is visible fades out on Exit.
@@ -130,6 +130,8 @@ export default function AboutPage(props: PageProps) {
     const next = nextHold(TRACK, from);
     if (next === null) return;
     glide.current?.animation.stop();
+    // Mandatory snapping would pull every scripted step back to a snap point.
+    container.style.scrollSnapType = 'none';
     const range = container.scrollHeight - container.clientHeight;
     const animation = animate(container.scrollTop, (next / TRACK.length) * range, {
       duration: GLIDE_SECONDS,
@@ -139,6 +141,7 @@ export default function AboutPage(props: PageProps) {
       },
       onComplete: () => {
         glide.current = null;
+        container.style.scrollSnapType = '';
       },
     });
     glide.current = { animation, target: next };
@@ -147,9 +150,12 @@ export default function AboutPage(props: PageProps) {
   useEffect(() => {
     const container = column.current;
     if (!container) return;
+    // Snapping comes back on, so the scroll settles on the nearest Step.
     const stopGlide = () => {
-      glide.current?.animation.stop();
+      if (!glide.current) return;
+      glide.current.animation.stop();
       glide.current = null;
+      container.style.scrollSnapType = '';
     };
     const events = ['wheel', 'touchstart', 'keydown'] as const;
     events.forEach((type) => container.addEventListener(type, stopGlide, { passive: true }));
@@ -182,7 +188,16 @@ export default function AboutPage(props: PageProps) {
           <ScrollCue ref={cue} onClick={goToNextHold} />
         </div>
       </section>
-      <div className={styles.track} aria-hidden="true" />
+      <div className={styles.track} aria-hidden="true">
+        {/* One snap point per Step, where it is fully revealed */}
+        {TRACK.steps.map((step, i) => (
+          <div
+            key={i}
+            className={styles.snap}
+            style={{ '--about-at': step.holdStart } as CSSProperties}
+          />
+        ))}
+      </div>
     </div>
   );
 }
