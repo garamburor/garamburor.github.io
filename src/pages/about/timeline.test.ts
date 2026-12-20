@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrack, isVisible, nextHold, stepSpan } from './timeline';
+import { buildTrack, nearestStep, nextHold } from './timeline';
 
 describe('About scroll track', () => {
   const track = buildTrack(4);
@@ -22,15 +22,11 @@ describe('About scroll track', () => {
     expect(nextHold(track, 3)).toBeNull();
   });
 
-  it('a fully concealed Step is not visible', () => {
-    const first = stepSpan(track, 0);
-    const second = stepSpan(track, 1);
-    const last = stepSpan(track, 3);
-    expect(isVisible(first, 0, true, false)).toBe(true);
-    expect(isVisible(first, 0.5, true, false)).toBe(false);
-    expect(isVisible(second, 0.5, false, false)).toBe(false);
-    expect(isVisible(second, 0.6, false, false)).toBe(true);
-    expect(isVisible(last, 2.5, false, true)).toBe(false);
-    expect(isVisible(last, 3, false, true)).toBe(true);
+  it('the Step to show is the one whose Hold is nearest', () => {
+    expect(nearestStep(track, 0)).toBe(0);
+    expect(nearestStep(track, 0.49)).toBe(0);
+    expect(nearestStep(track, 0.51)).toBe(1);
+    expect(nearestStep(track, 2.6)).toBe(3);
+    expect(nearestStep(track, 3)).toBe(3);
   });
 });

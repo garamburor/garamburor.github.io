@@ -67,9 +67,12 @@ export function nextHold(track: Track, position: number): number | null {
   return next ? next.holdStart : null;
 }
 
-/** True while any part of the Step is revealed at `position`. */
-export function isVisible(step: StepSpan, position: number, first: boolean, last: boolean) {
-  const afterStart = first ? true : position > step.revealStart;
-  const beforeEnd = last ? true : position < step.end;
-  return afterStart && beforeEnd;
+/** The Step whose Hold is nearest `position` (in screens): the one that should show. */
+export function nearestStep(track: Track, position: number): number {
+  let nearest = 0;
+  track.steps.forEach((step, i) => {
+    const best = track.steps[nearest]?.holdStart ?? 0;
+    if (Math.abs(step.holdStart - position) < Math.abs(best - position)) nearest = i;
+  });
+  return nearest;
 }

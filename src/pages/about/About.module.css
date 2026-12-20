@@ -40,6 +40,8 @@
   height: 100dvh;
   width: 100dvw;
   overflow: hidden;
+  /* Above the track, which comes later and would otherwise catch every click */
+  z-index: 1;
 }
 
 /* Faded in on the Page's Enter and out on its Exit */
@@ -275,4 +277,27 @@
   .table tr {
     font-size: 6dvh;
   }
+}
+
+/*
+ * The scrambled-letter Reveal (see scramble.ts): a scrambled letter keeps its
+ * real glyph in the layout but hides it, and draws the random one on top,
+ * centred in the same slot, so the text never changes size or rewraps.
+ */
+.char {
+  position: relative;
+}
+
+.char[data-glyph] {
+  -webkit-text-fill-color: transparent;
+}
+
+.char[data-glyph]::after {
+  content: attr(data-glyph);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  -webkit-text-fill-color: currentColor;
+  pointer-events: none;
 }
