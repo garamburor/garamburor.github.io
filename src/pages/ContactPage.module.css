@@ -9,7 +9,8 @@
   font-weight: 400;
   font-style: normal;
   font-family: 'Montserrat';
-  color: var(--tx-color);
+  /* Its own Theme's colour: the shared one can switch early, during a Navigation to Work */
+  color: var(--contact-tx-color);
   background-color: var(--bg-color);
   transition: background-color var(--tau) ease-in-out;
 }

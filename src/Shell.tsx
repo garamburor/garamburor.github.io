@@ -16,11 +16,14 @@ const phases: Record<string, PagePhase> = {
   exiting: 'exiting',
 };
 
-/** Switches the active Theme by pointing --bg-color/--tx-color at the Page's pair. */
-function applyTheme(page: PageId) {
-  const root = document.documentElement.style;
-  root.setProperty('--bg-color', `var(--${page}-bg-color)`);
-  root.setProperty('--tx-color', `var(--${page}-tx-color)`);
+/** Switches the active Theme's background by pointing --bg-color at the Page's colour. */
+function applyBackground(page: PageId) {
+  document.documentElement.style.setProperty('--bg-color', `var(--${page}-bg-color)`);
+}
+
+/** Switches the active Theme's text colour by pointing --tx-color at the Page's colour. */
+function applyTextColor(page: PageId) {
+  document.documentElement.style.setProperty('--tx-color', `var(--${page}-tx-color)`);
 }
 
 /**
@@ -60,9 +63,21 @@ export function Shell() {
     if (navigation === 'showing') preloader.preloadRest();
   }, [preloader, navigation]);
 
-  // Theme and tab title follow the current Page.
+  // The Theme and tab title follow the current Page, with two exceptions for Work:
+  // - Going into Work, the background waits for Work's Enter to finish, so its
+  //   squares play over the previous background. (Leaving any Page, the
+  //   background already waits for the Exit to finish.)
+  // - Going into or out of Work, the text colour switches at the click, without
+  //   waiting for Work's Enter or Exit.
+  const holdBackground = current === 'work' && mounted === 'work' && navigation === 'entering';
   useEffect(() => {
-    applyTheme(current);
+    if (!holdBackground) applyBackground(current);
+  }, [current, holdBackground]);
+  const textPage = current === 'work' || target === 'work' ? target : current;
+  useEffect(() => {
+    applyTextColor(textPage);
+  }, [textPage]);
+  useEffect(() => {
     document.title = tabTitle(current);
   }, [current]);
 
