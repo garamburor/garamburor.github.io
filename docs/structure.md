@@ -175,7 +175,7 @@ stateDiagram-v2
 | --------- | -------------------------------------------- | ------------------------------------------------- |
 | Work      | instant (as Legacy)                          | instant (as Legacy)                               |
 | About     | visible Step and Scroll cue fade out, 300 ms | Step 1 text and Scroll cue fade in, 440 ms linear |
-| Contact   | content fades out, 300 ms                    | content fades in, 300 ms                          |
+| Contact   | content fades out, 300 ms                    | content fades in, 440 ms linear, text scrambling  |
 | Photo     | instant (as Legacy)                          | instant (as Legacy)                               |
 | Not Found | none                                         | none                                              |
 
@@ -203,6 +203,8 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   Enter fade and each text's Reveal). The random letters are drawn over the
   real text, which keeps its layout, so nothing changes size. Skipped with
   reduced motion.
+- Contact's links and footer play the same scramble, each on its own, during
+  the Page Enter.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 

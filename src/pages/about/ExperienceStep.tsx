@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { content } from '../../content';
 import styles from './About.module.css';
-import { ScrambleText } from './ScrambleText';
+import { ScrambleText } from '../../components/scramble/ScrambleText';
 
 /** Step 2: the experience table. Its rows' Reveal and Conceal follow the scroll (see AboutPage). */
 export function ExperienceStep({ ref }: { ref: Ref<HTMLTableElement> }) {

@@ -5,7 +5,7 @@
  * with linear opacity.
  */
 import { animate, type AnimationPlaybackControls } from 'motion';
-import { scramble, SCRAMBLE_SECONDS } from './scramble';
+import { scramble, SCRAMBLE_SECONDS } from '../../components/scramble/scramble';
 
 /** How long each element's Reveal or Conceal takes, in seconds. */
 export const TEXT_SECONDS = SCRAMBLE_SECONDS;
