@@ -182,17 +182,18 @@ stateDiagram-v2
 About's Steps (scrolling inside the Page, no Navigation). The scroll only
 decides which Step should show: the one whose Hold is nearest. Every Reveal and
 Conceal is then timed, 440 ms with linear opacity (Step 2's rows staggered over
-880 ms in all, last row first on Conceal), and the shown Step Conceals
+880 ms in all; on Conceal their lines first shrink from right to left, top line
+first, over 440 ms, then the rows rise and fade, top row first, over 880 ms), and the shown Step Conceals
 completely before the next one Reveals, so two Steps never show at once. A
 Reveal still playing when the visitor scrolls away turns straight into a
 Conceal. Distances are in screen heights, ×0.7 in portrait:
 
-| Step           | Reveal (0.5)                                          | Hold (0) | Conceal (0.5)                          |
-| -------------- | ----------------------------------------------------- | -------- | -------------------------------------- |
-| 1 (text)       | none: revealed by the Page Enter                      | yes      | paragraph fades out                    |
-| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes      | rows rise and fade out, last row first |
-| 3 (text)       | paragraph fades in                                    | yes      | paragraph fades out                    |
-| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none     | Portrait fades out, sketch stops       |
+| Step           | Reveal (0.5)                                          | Hold (0) | Conceal (0.5)                                                          |
+| -------------- | ----------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| 1 (text)       | none: revealed by the Page Enter                      | yes      | paragraph fades out                                                    |
+| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes      | lines shrink right to left, then rows rise and fade out, top row first |
+| 3 (text)       | paragraph fades in                                    | yes      | paragraph fades out                                                    |
+| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none     | Portrait fades out, sketch stops                                       |
 
 - The scroll snaps (mandatory, never skipping a Step) to each Step's Hold. The snap glide's speed is the browser's own.
 - A fully concealed Step ignores clicks, hovers and Tab.

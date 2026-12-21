@@ -18,12 +18,19 @@ export interface TimedPart {
   frames: Keyframes;
   /** Scramble its letters on Reveal. */
   scrambles: boolean;
+  /**
+   * Its turn in the Conceal: every part of a lower phase finishes concealing
+   * before the next phase starts (Step 2: lines 0, rows 1). Default 0.
+   */
+  concealPhase?: number;
 }
 
 /** A group of parts shown and hidden together. */
 export interface TimedGroup {
   /** Parts in Reveal order; each slot starts a little after the one before. */
   slots: TimedPart[][];
+  /** The Conceal's slot order. Default: last slot first. */
+  concealOrder?: 'last-first' | 'first-first';
 }
 
 type State = Record<string, string | number>;
@@ -61,7 +68,8 @@ export const ROW_FRAMES: Keyframes = {
 
 /**
  * The line above a job: moves and fades with its row, and is drawn from left
- * to right on Reveal (Legacy timing: 0%, 0%, 1%, 100%).
+ * to right on Reveal (Legacy timing: 0%, 0%, 1%, 100%). On Conceal it stays
+ * put and shrinks back from right to left, before its row moves.
  */
 export const RULE_FRAMES: Keyframes = {
   reveal: [
@@ -72,9 +80,7 @@ export const RULE_FRAMES: Keyframes = {
   ],
   conceal: [
     { transform: 'translateY(0dvh) scaleX(1)', opacity: 1 },
-    { transform: 'translateY(0dvh) scaleX(0.5)', opacity: 2 / 3 },
-    { transform: 'translateY(-5dvh) scaleX(0.01)', opacity: 1 / 3 },
-    { transform: 'translateY(-10dvh) scaleX(0)', opacity: 0 },
+    { transform: 'translateY(0dvh) scaleX(0)', opacity: 1 },
   ],
 };
 
@@ -90,11 +96,11 @@ function keyframesOf(states: State[]) {
 
 /**
  * Controls one group: `show()` plays its Reveal (and scramble), `hide()` its
- * Conceal (last slot first); both return how long they take, in seconds.
+ * Conceal (by phase, in `concealOrder`); both return how long they take, in seconds.
  * `set()` jumps to the revealed state without animating (the scramble still
  * plays), and `stop()` cancels everything.
  */
-export function timedGroup({ slots }: TimedGroup) {
+export function timedGroup({ slots, concealOrder = 'last-first' }: TimedGroup) {
   let animations: AnimationPlaybackControls[] = [];
   let timers: ReturnType<typeof setTimeout>[] = [];
   let scrambles: (() => void)[] = [];
@@ -108,30 +114,62 @@ export function timedGroup({ slots }: TimedGroup) {
     scrambles = [];
   };
 
-  // The slots start evenly spread so the last one ends GROUP_SECONDS in.
-  const gap = slots.length > 1 ? (GROUP_SECONDS - TEXT_SECONDS) / (slots.length - 1) : 0;
-
-  const total = TEXT_SECONDS + gap * (slots.length - 1);
-
-  const play = (revealing: boolean) => {
-    stop();
-    slots.forEach((parts, i) => {
-      const delay = (revealing ? i : slots.length - 1 - i) * gap;
-      parts.forEach(({ element, frames, scrambles: scrambling }) => {
+  /**
+   * Plays `parts` (one list per slot, in play order), each for `duration`
+   * seconds, the slots starting evenly spread so the last one ends `span`
+   * seconds after `start`.
+   */
+  const playSlots = (
+    parts: TimedPart[][],
+    revealing: boolean,
+    start: number,
+    duration: number,
+    span: number,
+  ) => {
+    const gap = parts.length > 1 ? (span - duration) / (parts.length - 1) : 0;
+    parts.forEach((slot, i) => {
+      const delay = start + i * gap;
+      slot.forEach(({ element, frames, scrambles: scrambling }) => {
         const states = revealing ? frames.reveal : frames.conceal;
         animations.push(
           // Motion's types don't list `null` (the current value) as a keyframe.
-          animate(element, keyframesOf(states) as never, {
-            duration: TEXT_SECONDS,
-            delay,
-            ease: 'linear',
-          }),
+          animate(element, keyframesOf(states) as never, { duration, delay, ease: 'linear' }),
         );
         if (revealing && scrambling)
           timers.push(setTimeout(() => scrambles.push(scramble(element)), delay * 1000));
       });
     });
-    return total;
+  };
+
+  // One element takes TEXT_SECONDS; a staggered group, GROUP_SECONDS in all.
+  const spanOf = (count: number) => (count > 1 ? GROUP_SECONDS : TEXT_SECONDS);
+
+  const show = () => {
+    stop();
+    playSlots(slots, true, 0, TEXT_SECONDS, spanOf(slots.length));
+    return spanOf(slots.length);
+  };
+
+  // The Conceal plays phase by phase. The last phase has the Reveal's timing;
+  // each one before it takes TEXT_SECONDS in all (its parts half that each).
+  const hide = () => {
+    stop();
+    const ordered = concealOrder === 'last-first' ? [...slots].reverse() : slots;
+    const phases = [...new Set(slots.flat().map((part) => part.concealPhase ?? 0))].sort(
+      (a, b) => a - b,
+    );
+    let start = 0;
+    phases.forEach((phase, i) => {
+      const parts = ordered
+        .map((slot) => slot.filter((part) => (part.concealPhase ?? 0) === phase))
+        .filter((slot) => slot.length > 0);
+      const last = i === phases.length - 1;
+      const span = last ? spanOf(parts.length) : TEXT_SECONDS;
+      const duration = last ? TEXT_SECONDS : parts.length > 1 ? TEXT_SECONDS / 2 : TEXT_SECONDS;
+      playSlots(parts, false, start, duration, span);
+      start += span;
+    });
+    return start;
   };
 
   const set = () => {
@@ -145,5 +183,5 @@ export function timedGroup({ slots }: TimedGroup) {
     });
   };
 
-  return { show: () => play(true), hide: () => play(false), set, stop };
+  return { show, hide, set, stop };
 }
