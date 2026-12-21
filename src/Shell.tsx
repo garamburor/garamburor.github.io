@@ -63,16 +63,24 @@ export function Shell() {
     if (navigation === 'showing') preloader.preloadRest();
   }, [preloader, navigation]);
 
-  // The Theme and tab title follow the current Page, with two exceptions for Work:
+  // The Theme and tab title follow the current Page, with exceptions for Work:
   // - Going into Work, the background waits for Work's Enter to finish, so its
-  //   squares play over the previous background. (Leaving any Page, the
-  //   background already waits for the Exit to finish.)
+  //   squares play over the previous background (About's on a first visit,
+  //   the default in global.css).
+  // - Leaving Work, the background switches to the next Page's at the click:
+  //   Work's canvas covers it until its squares vanish and reveal it.
   // - Going into or out of Work, the text colour switches at the click, without
   //   waiting for Work's Enter or Exit.
-  const holdBackground = current === 'work' && mounted === 'work' && navigation === 'entering';
+  // Other Pages switch the background when their Exit has finished.
+  const backgroundPage =
+    current !== 'work' || navigation === 'showing'
+      ? current
+      : navigation === 'exiting'
+        ? target
+        : null; // Work is waiting or Entering: keep the background as it is
   useEffect(() => {
-    if (!holdBackground) applyBackground(current);
-  }, [current, holdBackground]);
+    if (backgroundPage) applyBackground(backgroundPage);
+  }, [backgroundPage]);
   const textPage = current === 'work' || target === 'work' ? target : current;
   useEffect(() => {
     applyTextColor(textPage);
