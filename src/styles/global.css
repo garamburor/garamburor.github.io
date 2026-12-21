@@ -19,8 +19,9 @@
   --404-bg-color: var(--contact-bg-color);
   --404-tx-color: var(--contact-tx-color);
 
-  /* Active Theme; switched by the app on each Navigation */
-  --bg-color: var(--work-bg-color);
+  /* Active Theme; switched by the app on each Navigation. The background
+     starts as About's: a first visit to Work plays its Enter over it. */
+  --bg-color: var(--about-bg-color);
   --tx-color: var(--work-tx-color);
 
   /* Base animation duration */
