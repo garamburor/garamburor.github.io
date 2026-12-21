@@ -21,7 +21,7 @@ const clamp01 = (value: number) => Math.max(0, Math.min(value, 1));
  * the audio.
  */
 export function ApcSynth() {
-  const holder = useRef<HTMLSpanElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState('');
   const { image, tooltip } = content.work.apc;
 
@@ -149,8 +149,10 @@ export function ApcSynth() {
 
   return (
     <div className={styles.apcWrap}>
-      <span ref={holder} className={styles.apc} dangerouslySetInnerHTML={{ __html: svg }} />
-      <div className={`${styles.tooltip} ${styles.apcTooltip}`}>{tooltip}</div>
+      <div className={styles.apcBox}>
+        <div ref={holder} className={styles.apc} dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className={`${styles.tooltip} ${styles.apcTooltip}`}>{tooltip}</div>
+      </div>
     </div>
   );
 }
