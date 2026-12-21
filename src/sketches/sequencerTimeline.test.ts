@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CANVAS_ENTER_MS,
+  LINES_END_MS,
+  LINES_START_MS,
+  SQUARES_MS,
+  lineProgress,
+  marginOpacity,
+  planSquares,
+  squareFade,
+} from './sequencerTimeline';
+
+describe('Sequencer Enter timeline', () => {
+  it('gives every cell its own moment, spread evenly over the squares phase', () => {
+    const { appearAt, order } = planSquares(100);
+    expect(new Set(order).size).toBe(100);
+    const times = [...appearAt].sort((a, b) => a - b);
+    expect(times[0]).toBe(0);
+    expect(times[99]).toBe(SQUARES_MS);
+    // Even spacing: one square every SQUARES_MS / 99 ms
+    times.forEach((t, i) => expect(t).toBeCloseTo((i / 99) * SQUARES_MS));
+    // The order follows the times
+    expect(appearAt[order[0]!]).toBe(0);
+  });
+
+  it('shows a square only once it appears, then fades it to the background', () => {
+    expect(squareFade(99, 100)).toBeNull();
+    expect(squareFade(100, 100)).toBe(0);
+    expect(squareFade(CANVAS_ENTER_MS, 100)).toBe(1);
+  });
+
+  it('draws the line at the top right corner first and every line by the end', () => {
+    const t = LINES_START_MS + 100;
+    expect(lineProgress(t, 0, 32)).toBeGreaterThan(0);
+    expect(lineProgress(t, 32, 32)).toBe(0);
+    expect(lineProgress(LINES_END_MS, 32, 32)).toBe(1);
+    expect(lineProgress(LINES_END_MS, 0, 32)).toBe(1);
+  });
+
+  it('fades the margin in after the grid is drawn', () => {
+    expect(marginOpacity(LINES_END_MS)).toBe(0);
+    expect(marginOpacity(CANVAS_ENTER_MS)).toBe(1);
+  });
+});

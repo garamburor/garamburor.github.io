@@ -171,13 +171,13 @@ stateDiagram-v2
 
 ## 5. Exit and Enter per Page
 
-| Page      | Exit                                         | Enter                                             |
-| --------- | -------------------------------------------- | ------------------------------------------------- |
-| Work      | instant (as Legacy)                          | instant (as Legacy)                               |
-| About     | visible Step and Scroll cue fade out, 300 ms | Step 1 text and Scroll cue fade in, 440 ms linear |
-| Contact   | content fades out, 300 ms                    | content fades in, 440 ms linear, text scrambling  |
-| Photo     | instant (as Legacy)                          | instant (as Legacy)                               |
-| Not Found | none                                         | none                                              |
+| Page      | Exit                                                   | Enter                                                                                                                                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work      | Enter in reverse, about 1.7 s; then the Theme switches | squares fill the Sequencer's cells in a random order (palette colours in turn) and settle to green while the grid draws from the top right corner; the margin turns green; then the Instax stack slides in from the left and the APC synth from the bottom (about 1.8 s). The Theme switches only when it ends. Instant with reduced motion |
+| About     | visible Step and Scroll cue fade out, 300 ms           | Step 1 text and Scroll cue fade in, 440 ms linear                                                                                                                                                                                                                                                                                           |
+| Contact   | content fades out, 300 ms                              | content fades in, 440 ms linear, text scrambling                                                                                                                                                                                                                                                                                            |
+| Photo     | instant (as Legacy)                                    | instant (as Legacy)                                                                                                                                                                                                                                                                                                                         |
+| Not Found | none                                                   | none                                                                                                                                                                                                                                                                                                                                        |
 
 About's Steps (scrolling inside the Page, no Navigation). The scroll only
 decides which Step should show: the one whose Hold is nearest. Every Reveal and

@@ -60,9 +60,14 @@ export function Shell() {
     if (navigation === 'showing') preloader.preloadRest();
   }, [preloader, navigation]);
 
-  // Theme and tab title follow the current Page.
+  // Theme and tab title follow the current Page. Going into Work, the Theme
+  // waits for Work's Enter to finish: its squares play over the previous Theme.
+  // (Leaving any Page, the Theme already waits for the Exit to finish.)
+  const holdTheme = current === 'work' && mounted === 'work' && navigation === 'entering';
   useEffect(() => {
-    applyTheme(current);
+    if (!holdTheme) applyTheme(current);
+  }, [current, holdTheme]);
+  useEffect(() => {
     document.title = tabTitle(current);
   }, [current]);
 
