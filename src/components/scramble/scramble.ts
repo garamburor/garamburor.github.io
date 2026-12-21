@@ -1,10 +1,10 @@
 /**
- * The scrambled-letter Reveal of About's text: for a few rounds every letter
+ * The scrambled-letter Reveal of text (About and Contact): for a few rounds every letter
  * shows a random one, then the real letters settle in from left to right.
  *
  * The text is laid out as usual the whole time; a scrambled letter only hides
  * its real glyph and draws a random one on top, centred in the same slot (see
- * `.char` in About.module.css). So the random letters are the same size as the
+ * `.char` in Scramble.module.css). So the random letters are the same size as the
  * text and nothing moves or rewraps while they change.
  */
 

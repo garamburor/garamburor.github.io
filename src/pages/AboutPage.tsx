@@ -5,7 +5,7 @@ import styles from './about/About.module.css';
 import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
-import { SCRAMBLE_SECONDS } from './about/scramble';
+import { SCRAMBLE_SECONDS } from '../components/scramble/scramble';
 import { sequencer } from './about/sequencer';
 import {
   FADE_FRAMES,

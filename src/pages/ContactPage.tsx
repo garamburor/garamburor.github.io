@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'react';
+import { scramble, SCRAMBLE_SECONDS } from '../components/scramble/scramble';
+import { ScrambleText } from '../components/scramble/ScrambleText';
 import { content } from '../content';
 import styles from './ContactPage.module.css';
 import type { PageProps } from './types';
@@ -6,8 +9,27 @@ import { useFadeTransitions } from './useFadeTransitions';
 /** Opens web links in a new tab; "mailto:" links open the mail app directly. */
 const opensNewTab = (url: string) => url.startsWith('http');
 
+/** The Enter fade lasts exactly as long as the scramble, with linear opacity (as About's). */
+const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
+
+/**
+ * Contact: the links and footer fade in on Enter while each one's letters
+ * scramble (the same Reveal as About's text), and fade out on Exit (300 ms).
+ */
 export default function ContactPage(props: PageProps) {
-  const scope = useFadeTransitions(props);
+  const scope = useFadeTransitions(props, ENTER);
+  const stops = useRef<(() => void)[]>([]);
+
+  // Each link and the footer scramble on their own, so each one's real letters
+  // settle in from its own left edge.
+  useEffect(() => {
+    if (props.phase !== 'entering' || !scope.current) return;
+    const texts = scope.current.querySelectorAll(`.${styles.link}, .${styles.footer}`);
+    stops.current = Array.from(texts, (text) => scramble(text));
+  }, [props.phase, scope]);
+
+  // Only a Page that disappears stops its scramble early; the Enter ending doesn't.
+  useEffect(() => () => stops.current.forEach((stop) => stop()), []);
 
   return (
     <section ref={scope} className={styles.contact}>
@@ -17,15 +39,16 @@ export default function ContactPage(props: PageProps) {
           <div key={label} className={styles.link}>
             <a
               href={url}
+              aria-label={label}
               {...(opensNewTab(url) && { target: '_blank', rel: 'noopener noreferrer' })}
             >
-              {label}
+              <ScrambleText text={label} />
             </a>
           </div>
         ))}
       </div>
       <footer className={styles.footer}>
-        <span>{content.site.footer}</span>
+        <ScrambleText text={content.site.footer} />
       </footer>
     </section>
   );
