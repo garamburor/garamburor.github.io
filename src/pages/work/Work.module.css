@@ -6,8 +6,10 @@
   height: 100dvh;
   width: 100dvw;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(4, 1fr);
+  /* Landscape: 3 x 3 blocks. The Instax stack sits in row 2, column 1 and
+     the APC synth in row 3, column 2, each centred in its block. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   overflow: hidden;
   font-size: 1dvw;
   font-weight: 400;
@@ -38,41 +40,53 @@
 
 /* ---- Instax stack ---- */
 
+/* The block the stack is fitted into */
 .photos {
   z-index: 2;
   position: relative;
-  grid-row: 2 / span 3;
+  grid-row: 2;
   grid-column: 1;
-  width: 25dvw;
-  height: 50dvh;
+  container-type: size;
+  display: grid;
+  place-items: center;
   pointer-events: none;
   transition: opacity var(--tau);
-  overflow: visible;
 }
 
-.photos:hover {
+/* The three frames, tooltip included, scaled as one to fit inside the block
+   at their own aspect ratio. Its box holds the frames' rotated corners, so
+   none of them gets cut off. Sizes inside are % of this box. */
+.stack {
+  --stack-ratio: 1.0653;
+  --stack-width: min(90cqw, 90cqh * var(--stack-ratio));
+  position: relative;
+  width: var(--stack-width);
+  aspect-ratio: var(--stack-ratio);
+  font-size: calc(var(--stack-width) * 0.05);
+}
+
+.stack:hover {
   cursor: pointer;
 }
 
 .photos .tooltip {
   display: block;
   position: absolute;
-  bottom: 5%;
+  bottom: 0;
   left: 5%;
-  right: 5%;
-  padding: 5%;
-  min-width: 50%;
   max-width: 70%;
+  padding: 3% 5%;
 }
 
-.photos:hover .tooltip {
+.stack:hover .tooltip {
   opacity: 0.9;
 }
 
+/* A print is 2:3; its rotation is about its centre */
 .instax {
   position: absolute;
-  width: 10dvw;
-  height: 15dvw;
+  width: 51.1%;
+  height: 81.65%;
   background-color: #e6e3de;
   box-shadow: inset 0px 0px 0.5px 0.5px #dad8d3;
   pointer-events: auto;
@@ -88,42 +102,59 @@
 }
 
 .frame1 {
-  top: 15%;
-  left: 40%;
+  top: 12.7%;
+  left: 46.29%;
   transform: rotate(4deg);
 }
 
 .frame2 {
-  top: 15%;
-  left: 25%;
+  top: 12.7%;
+  left: 27.13%;
   transform: rotate(-15deg);
 }
 
 .frame3 {
-  top: 10%;
-  left: 10%;
+  top: 5.08%;
+  left: 7.97%;
   transform: rotate(-13deg);
 }
 
 /* ---- APC synth ---- */
 
+/* The block the APC synth is fitted into */
 .apcWrap {
   position: relative;
   z-index: 2;
-  grid-row: 4;
-  grid-column: 2 / span 3;
-  width: 33.33dvw;
-  height: 33.33dvh;
+  grid-row: 3;
+  grid-column: 2;
+  container-type: size;
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
 
-/* Stays inline like the Legacy <apc-elm>, so the SVG's 85% size and the
-   tooltip's offsets work out the same. (Legacy also had rotate(8deg) here,
-   which never showed: transforms don't apply to inline elements.) */
-.apc {
+/* The circuit at the SVG's own aspect ratio (its viewBox), as large as fits */
+.apcBox {
+  --apc-ratio: 1.4677;
+  --apc-width: min(90cqw, 90cqh * var(--apc-ratio));
   position: relative;
-  left: 22%;
-  pointer-events: all;
+  width: var(--apc-width);
+  aspect-ratio: var(--apc-ratio);
+  font-size: calc(var(--apc-width) * 0.035);
+}
+
+.apc {
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+/* Fill the box: overrides the SVG file's own 85% size */
+.apc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .apc :global(#knob1),
@@ -134,51 +165,33 @@
 }
 
 .apcTooltip {
-  position: relative;
-  width: 70%;
-  left: 30%;
-  bottom: 80%;
-  height: 30%;
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  width: 90%;
+  padding: 3% 5%;
+  box-sizing: border-box;
   text-align: center;
-  align-content: center;
 }
 
-.apcWrap:hover .apcTooltip {
+.apcBox:hover .apcTooltip {
   opacity: 0.9;
 }
 
-/* ---- Portrait ---- */
+/* ---- Portrait: 3 x 1 blocks, the Instax stack in row 2, the APC synth in row 3 ---- */
 @media screen and (max-aspect-ratio: 1/1) {
   .work {
-    font-size: 3dvw;
-    grid-template-columns: repeat(1, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-  }
-
-  .instax {
-    width: 15dvh;
-    height: 22.5dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
   }
 
   .photos {
-    height: 33.33dvh;
-    width: 100dvw;
-    grid-row: 2 / 3;
+    grid-row: 2;
     grid-column: 1;
-    overflow: hidden;
-    justify-content: center;
-  }
-
-  .photos .tooltip {
-    border-radius: 1dvh;
-    min-width: 50%;
-    max-width: 80%;
   }
 
   .apcWrap {
-    grid-row: 3 / 3;
+    grid-row: 3;
     grid-column: 1;
-    width: 100dvw;
-    height: 33.33dvh;
   }
 }

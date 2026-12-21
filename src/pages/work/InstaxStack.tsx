@@ -16,14 +16,16 @@ export function InstaxStack() {
   const open = () => navigate('/photo');
 
   return (
-    <div className={styles.photos} onPointerEnter={() => preloader.request('photo')}>
-      {instax.map((src, i) => (
-        <div key={src} className={`${styles.instax} ${FRAMES[i]}`} onClick={open}>
-          <img className={styles.photo} src={src} alt="" />
+    <div className={styles.photos}>
+      <div className={styles.stack} onPointerEnter={() => preloader.request('photo')}>
+        {instax.map((src, i) => (
+          <div key={src} className={`${styles.instax} ${FRAMES[i]}`} onClick={open}>
+            <img className={styles.photo} src={src} alt="" />
+          </div>
+        ))}
+        <div className={styles.tooltip} onClick={open}>
+          {photoTooltip}
         </div>
-      ))}
-      <div className={styles.tooltip} onClick={open}>
-        {photoTooltip}
       </div>
     </div>
   );
