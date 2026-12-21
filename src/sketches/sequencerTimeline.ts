@@ -5,8 +5,8 @@
  *
  * 1. Squares pop into the cells one at a time, in a random order, spread
  *    evenly over `SQUARES_MS`, each in the next colour of the palette.
- * 2. Each square holds its colour for `SQUARE_HOLD_MS`, then fades to its
- *    settled colour (the Work background) over `SQUARE_FADE_MS`.
+ * 2. Each square holds its colour for `SQUARE_HOLD_MS`, then switches at
+ *    once to its settled colour (the Work background); no fading.
  * 3. Meanwhile the white grid lines draw themselves from the top right
  *    corner: horizontal lines grow right to left, vertical lines top to
  *    bottom, each starting later the further it is from that corner.
@@ -15,8 +15,7 @@
  */
 
 export const SQUARES_MS = 650;
-export const SQUARE_HOLD_MS = 120;
-export const SQUARE_FADE_MS = 220;
+export const SQUARE_HOLD_MS = 200;
 export const LINES_START_MS = 150;
 export const LINES_MS = 900;
 /** How long one line takes to draw; the rest of `LINES_MS` staggers them. */
@@ -24,10 +23,7 @@ export const LINE_MS = 450;
 export const MARGIN_MS = 250;
 
 export const LINES_END_MS = LINES_START_MS + LINES_MS;
-export const CANVAS_ENTER_MS = Math.max(
-  LINES_END_MS + MARGIN_MS,
-  SQUARES_MS + SQUARE_HOLD_MS + SQUARE_FADE_MS,
-);
+export const CANVAS_ENTER_MS = Math.max(LINES_END_MS + MARGIN_MS, SQUARES_MS + SQUARE_HOLD_MS);
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
@@ -51,12 +47,12 @@ export function planSquares(count: number, random: () => number = Math.random) {
 }
 
 /**
- * A square's state at time `t`: null before it appears, otherwise how far it
- * has faded from its palette colour (0) to its settled colour (1).
+ * A square's state at time `t`: null before it appears, then 'palette' while
+ * it shows its palette colour, then 'settled' (the switch is instant).
  */
-export function squareFade(t: number, appearAt: number): number | null {
+export function squareState(t: number, appearAt: number): 'palette' | 'settled' | null {
   if (t < appearAt) return null;
-  return clamp01((t - appearAt - SQUARE_HOLD_MS) / SQUARE_FADE_MS);
+  return t < appearAt + SQUARE_HOLD_MS ? 'palette' : 'settled';
 }
 
 /**

@@ -3,11 +3,12 @@ import {
   CANVAS_ENTER_MS,
   LINES_END_MS,
   LINES_START_MS,
+  SQUARE_HOLD_MS,
   SQUARES_MS,
   lineProgress,
   marginOpacity,
   planSquares,
-  squareFade,
+  squareState,
 } from './sequencerTimeline';
 
 describe('Sequencer Enter timeline', () => {
@@ -23,10 +24,11 @@ describe('Sequencer Enter timeline', () => {
     expect(appearAt[order[0]!]).toBe(0);
   });
 
-  it('shows a square only once it appears, then fades it to the background', () => {
-    expect(squareFade(99, 100)).toBeNull();
-    expect(squareFade(100, 100)).toBe(0);
-    expect(squareFade(CANVAS_ENTER_MS, 100)).toBe(1);
+  it('shows a square only once it appears, then switches it to the background at once', () => {
+    expect(squareState(99, 100)).toBeNull();
+    expect(squareState(100, 100)).toBe('palette');
+    expect(squareState(100 + SQUARE_HOLD_MS - 1, 100)).toBe('palette');
+    expect(squareState(100 + SQUARE_HOLD_MS, 100)).toBe('settled');
   });
 
   it('draws the line at the top right corner first and every line by the end', () => {

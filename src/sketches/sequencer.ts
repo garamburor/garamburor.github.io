@@ -15,7 +15,7 @@ import {
   lineProgress,
   marginOpacity,
   planSquares,
-  squareFade,
+  squareState,
 } from './sequencerTimeline';
 
 /** p5 runs these when `remove()` is called (not in @types/p5). */
@@ -218,10 +218,10 @@ function sequencer(
     for (let i = 0; i < rows; i++) {
       for (let j = 0; j < cols; j++) {
         const cell = i * cols + j;
-        const fade = squareFade(t, anim.appearAt[cell] ?? 0);
-        if (fade === null) continue;
+        const state = squareState(t, anim.appearAt[cell] ?? 0);
+        if (state === null) continue;
         const settled = (anim.direction === 'exit' && cellColor[i]?.[j]) || background;
-        p.fill(p.lerpColor(anim.squareColor[cell]!, settled, fade));
+        p.fill(state === 'palette' ? anim.squareColor[cell]! : settled);
         p.rect(xOffset + j * squareSize, yOffset + i * squareSize, squareSize, squareSize);
       }
     }
