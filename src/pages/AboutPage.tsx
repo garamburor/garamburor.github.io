@@ -61,14 +61,19 @@ export default function AboutPage(props: PageProps) {
     // Every Step's timed Reveal and Conceal (see timedReveals.ts).
     const groups = [
       timedGroup({ slots: [[{ element: intro.current, frames: FADE_FRAMES, scrambles: true }]] }),
+      // On Conceal the lines shrink away first, then the rows rise, top row
+      // first, so no row ever rises into one still showing.
       timedGroup({
         slots: rows.map((row) => {
           const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
           return [
-            { element: row, frames: ROW_FRAMES, scrambles: true },
-            ...(rule ? [{ element: rule, frames: RULE_FRAMES, scrambles: false }] : []),
+            { element: row, frames: ROW_FRAMES, scrambles: true, concealPhase: 1 },
+            ...(rule
+              ? [{ element: rule, frames: RULE_FRAMES, scrambles: false, concealPhase: 0 }]
+              : []),
           ];
         }),
+        concealOrder: 'first-first',
       }),
       timedGroup({
         slots: [[{ element: interests.current, frames: FADE_FRAMES, scrambles: true }]],
