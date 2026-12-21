@@ -6,7 +6,6 @@ import {
   SQUARE_HOLD_MS,
   SQUARES_MS,
   lineProgress,
-  marginOpacity,
   planSquares,
   squareState,
 } from './sequencerTimeline';
@@ -39,8 +38,8 @@ describe('Sequencer Enter timeline', () => {
     expect(lineProgress(LINES_END_MS, 0, 32)).toBe(1);
   });
 
-  it('fades the margin in after the grid is drawn', () => {
-    expect(marginOpacity(LINES_END_MS)).toBe(0);
-    expect(marginOpacity(CANVAS_ENTER_MS)).toBe(1);
+  it('has every square settled and every line drawn by the end', () => {
+    expect(squareState(CANVAS_ENTER_MS, SQUARES_MS)).toBe('settled');
+    expect(lineProgress(CANVAS_ENTER_MS, 32, 32)).toBe(1);
   });
 });

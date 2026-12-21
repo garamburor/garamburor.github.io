@@ -10,13 +10,7 @@
  * sequencerTimeline.ts). Presses are ignored while either is playing.
  */
 import type p5 from 'p5';
-import {
-  CANVAS_ENTER_MS,
-  lineProgress,
-  marginOpacity,
-  planSquares,
-  squareState,
-} from './sequencerTimeline';
+import { CANVAS_ENTER_MS, lineProgress, planSquares, squareState } from './sequencerTimeline';
 
 /** p5 runs these when `remove()` is called (not in @types/p5). */
 type WithRegister = p5 & { registerMethod(name: 'remove', fn: () => void): void };
@@ -184,11 +178,27 @@ function sequencer(
     p.loop();
   }
 
+  /**
+   * The squares' lattice: the grid's cells, plus the partial cells beyond the
+   * grid's edges that cover the margin up to the window's edges.
+   */
+  function lattice() {
+    const extraCols = Math.ceil(xOffset / squareSize);
+    const extraRows = Math.ceil(yOffset / squareSize);
+    return {
+      firstRow: -extraRows,
+      firstCol: -extraCols,
+      rowCount: rows + 2 * extraRows,
+      colCount: cols + 2 * extraCols,
+    };
+  }
+
   /** Picks the squares' order and colours for the current layout. */
   function planAnimation(anim: Animation) {
-    const { appearAt, order } = planSquares(rows * cols);
+    const { rowCount, colCount } = lattice();
+    const { appearAt, order } = planSquares(rowCount * colCount);
     anim.appearAt = appearAt;
-    anim.squareColor = new Array<p5.Color>(rows * cols);
+    anim.squareColor = new Array<p5.Color>(rowCount * colCount);
     // Colours in turn, in the order the squares appear (as when pressing notes)
     order.forEach((cell, rank) => {
       anim.squareColor[cell] = colors[rank % colors.length]!;
@@ -200,26 +210,16 @@ function sequencer(
     p.clear();
     const background = p.color(...BACKGROUND);
 
-    // Margin around the grid
-    const margin = marginOpacity(t);
-    if (margin > 0) {
-      background.setAlpha(255 * margin);
-      p.noStroke();
-      p.fill(background);
-      p.rect(0, 0, p.width, yOffset);
-      p.rect(0, yOffset + gridHeight, p.width, p.height - yOffset - gridHeight);
-      p.rect(0, yOffset, xOffset, gridHeight);
-      p.rect(xOffset + gridWidth, yOffset, p.width - xOffset - gridWidth, gridHeight);
-      background.setAlpha(255);
-    }
-
-    // Squares
+    // Squares, including the partial ones in the margin (cut off by the window)
+    const { firstRow, firstCol, rowCount, colCount } = lattice();
     p.noStroke();
-    for (let i = 0; i < rows; i++) {
-      for (let j = 0; j < cols; j++) {
-        const cell = i * cols + j;
+    for (let r = 0; r < rowCount; r++) {
+      for (let c = 0; c < colCount; c++) {
+        const cell = r * colCount + c;
         const state = squareState(t, anim.appearAt[cell] ?? 0);
         if (state === null) continue;
+        const i = r + firstRow;
+        const j = c + firstCol;
         const settled = (anim.direction === 'exit' && cellColor[i]?.[j]) || background;
         p.fill(state === 'palette' ? anim.squareColor[cell]! : settled);
         p.rect(xOffset + j * squareSize, yOffset + i * squareSize, squareSize, squareSize);
