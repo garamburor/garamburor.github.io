@@ -6,8 +6,8 @@
   height: 100dvh;
   width: 100dvw;
   display: grid;
-  /* Landscape: 3 x 3 blocks. The Instax stack sits in row 2, column 1 and
-     the APC synth in row 3, column 2, each centred in its block. */
+  /* Landscape: 3 x 3 blocks. The Instax stack sits in row 2, column 1,
+     the TP-7 in row 2, column 3 and the APC synth in row 3, column 2, each centred in its block. */
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   overflow: hidden;
@@ -178,20 +178,225 @@
   opacity: 0.9;
 }
 
-/* ---- Portrait: 3 x 1 blocks, the Instax stack in row 2, the APC synth in row 3 ---- */
+/* ---- TP-7 ---- */
+
+/* The block the TP-7 is fitted into */
+.tp7Wrap {
+  position: relative;
+  z-index: 2;
+  grid-row: 2;
+  grid-column: 3;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* The TP-7 at the SVG's own aspect ratio (its viewBox), as large as fits */
+.tp7Box {
+  --tp7-ratio: 0.71169;
+  --tp7-width: min(90cqw, 90cqh * var(--tp7-ratio));
+  position: relative;
+  width: var(--tp7-width);
+  aspect-ratio: var(--tp7-ratio);
+  font-size: calc(var(--tp7-width) * 0.07);
+}
+
+.tp7 {
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Fill the box: overrides the SVG file's own 90% size */
+.tp7 svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Only the wheel and the buttons' press areas react, not the drawing around them */
+.tp7 svg * {
+  pointer-events: none;
+}
+
+.tp7 svg .tp7Button,
+.tp7 svg .tp7Volume,
+.tp7 svg :global(#wheel),
+.tp7 svg :global(#wheel) * {
+  pointer-events: all;
+}
+
+.tp7Button {
+  fill: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tp7Volume {
+  fill: transparent;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.tp7Button:active {
+  fill: rgb(77 77 77 / 0.2);
+}
+
+.tp7Button:focus:not(:focus-visible),
+.tp7Volume:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.tp7 :global(#wheel) {
+  cursor: grab;
+  touch-action: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tp7 :global(#wheel):active {
+  cursor: grabbing;
+}
+
+.screenOn {
+  fill: #0f0e12 !important;
+}
+
+/* As the APC synth's LED: steady while recording, blinking while armed */
+.ledOn,
+.ledArmed {
+  fill: red !important;
+  fill-opacity: 1 !important;
+  filter: drop-shadow(0px 0px 4px red);
+}
+
+.ledArmed {
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+    filter: none;
+  }
+}
+
+.tp7Text {
+  fill: var(--work-tx-color);
+  font-family: 'Lexend';
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+/* Outside the device: below it, where the grid's last block is empty. It lets
+   presses through to the Sequencer. */
+.tp7Tooltip {
+  position: absolute;
+  top: calc(100% + 0.8em);
+  left: 50%;
+  width: 150%;
+  padding: 0.7em 1em;
+  box-sizing: border-box;
+  translate: -50% 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.tp7Box:hover .tp7Tooltip {
+  opacity: 0.9;
+}
+
+/* ---- Row 2's columns ---- */
+
+/* Landscape: the Instax stack and TP-7 sit straight in the grid */
+.columns {
+  display: contents;
+}
+
+.chevron {
+  display: none;
+}
+
+/* ---- Portrait: 3 x 1 blocks. Row 2 scrolls sideways, one element at a time;
+   the APC synth is in row 3 ---- */
 @media screen and (max-aspect-ratio: 1/1) {
   .work {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(3, minmax(0, 1fr));
   }
 
-  .photos {
+  .columns {
+    display: block;
+    position: relative;
+    z-index: 2;
     grid-row: 2;
     grid-column: 1;
+    pointer-events: none;
+  }
+
+  /* Every column fills the row, moved by its distance from the visible one
+     (`translate`, as the Enter and Exit use `transform`) */
+  .columns > * {
+    position: absolute;
+    inset: 0;
+    translate: calc(var(--column, 0) * 100%) 0;
+    visibility: var(--column-visibility, visible);
+    /* Sideways swipes are the row's */
+    touch-action: pan-y pinch-zoom;
+  }
+
+  /* Above it, as the APC synth is below */
+  .tp7Tooltip {
+    top: auto;
+    bottom: calc(100% + 0.8em);
   }
 
   .apcWrap {
     grid-row: 3;
     grid-column: 1;
+  }
+
+  .chevron {
+    display: block;
+    z-index: 3;
+    grid-row: 2;
+    grid-column: 1;
+    align-self: center;
+    padding: 24px 12px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--work-tx-color);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--tau),
+      visibility var(--tau);
+  }
+
+  .chevron[data-shown='true'] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .chevronPrevious {
+    justify-self: start;
+  }
+
+  .chevronNext {
+    justify-self: end;
+  }
+
+  .chevron svg {
+    display: block;
+    width: 12px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2px;
   }
 }

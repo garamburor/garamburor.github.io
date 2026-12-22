@@ -19,6 +19,12 @@ export interface Job {
   location: string;
 }
 
+/** A song for the TP-7: put the file in public/media/songs/ and its address in `url`. */
+export interface Song {
+  title: string;
+  url: string;
+}
+
 export const content = {
   site: {
     footer: 'Hecho con amor © 2026',
@@ -75,6 +81,18 @@ export const content = {
     apc: {
       image: '/media/apc.svg',
       tooltip: "I specialize in VA models so, here's a simple one!🎛 The LED turns it on/off.",
+    },
+    tp7: {
+      image: '/media/AP-7.svg',
+      tooltip: 'I also make music as Too Tired.🥱 Press play to listen, or record this page!',
+      /** In track order. Recordings made on the site come after these. */
+      songs: [
+        { title: 'Komorebi (木漏れ日)', url: '/media/songs/komorebi.mp3' },
+        { title: 'Acere (feat. Mizu Asobi)', url: '/media/songs/acere.mp3' },
+        { title: 'Querencia', url: '/media/songs/querencia.mp3' },
+        { title: 'Gökotta', url: '/media/songs/gokotta.mp3' },
+        { title: 'Night Drive (feat. David Riaño)', url: '/media/songs/night-drive.mp3' },
+      ] satisfies Song[],
     },
   },
 

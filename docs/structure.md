@@ -55,10 +55,13 @@ App
       ├─ Banner                  split text + Motif
       │  └─ P5Sketch(motif)
       └─ PageArea                shows the displayed Page, runs its Exit/Enter
-         ├─ WorkPage             three siblings, layered:
+         ├─ WorkPage             four siblings, layered:
          │  ├─ Sequencer         P5Sketch(sequencer): grid filling the Page; silent
          │  │                    until a square is pressed, which starts the audio
-         │  ├─ InstaxStack       3 photos + tooltip, click → Photo
+         │  ├─ Columns           row 2: plain blocks in landscape, an endless sideways
+         │  │  │                 row in portrait, with chevrons
+         │  │  ├─ InstaxStack    3 photos + tooltip, click → Photo
+         │  │  └─ Tp7            SVG recorder: plays songs, records the Page
          │  └─ ApcSynth          SVG knobs + LED + tooltip, AudioWorklet
          ├─ AboutPage
          │  └─ column            free-scrolling column: pinned stage + empty track
@@ -117,7 +120,8 @@ stateDiagram-v2
   straight away; otherwise the Page area stays empty in the new Theme until
   the target is Ready, or for at most 3 s, then the Page Enters anyway (any
   image still missing appears when it arrives).
-- Leaving Work unmounts the Sequencer and APC synth, which stops all audio.
+- Leaving Work unmounts the Sequencer, APC synth and TP-7 and closes the audio
+  they share. Recordings stay in memory until the site is closed.
 - About always mounts fresh, so it always opens on Step 1.
 
 ### 4c. Preloader
@@ -129,7 +133,7 @@ loaded:
 
 | Page      | Ready when loaded                                               |
 | --------- | --------------------------------------------------------------- |
-| Work      | code, Instax stack photos (3), APC synth SVG                    |
+| Work      | code, Instax stack photos (3), APC synth and TP-7 SVGs          |
 | About     | code (Step 1 is text); the Portrait image loads while scrolling |
 | Contact   | code                                                            |
 | Photo     | code; the Carousel loads its own 15 photos after it mounts      |
@@ -171,13 +175,13 @@ stateDiagram-v2
 
 ## 5. Exit and Enter per Page
 
-| Page      | Exit                                                                                                                                                   | Enter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Work      | Enter in reverse, about 1.5 s. The background switches to the next Page's at the click, hidden under the canvas until the squares vanish and reveal it | squares fill the Sequencer's cells in a random order (palette colours in turn), each switching to green at once 200 ms later, while the grid draws from the top right corner, and the margin beyond the grid is covered the same way by squares the window cuts off; then the Instax stack slides in from the left and the APC synth from the bottom (about 1.6 s). The background switches only when it ends (on a first visit it starts as About's); the Banner and Nav text colour switches at the click, going into or out of Work. Instant with reduced motion |
-| About     | visible Step and Scroll cue fade out, 300 ms                                                                                                           | Step 1 text and Scroll cue fade in, 440 ms linear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Contact   | content fades out, 300 ms                                                                                                                              | content fades in, 440 ms linear, text scrambling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Photo     | instant (as Legacy)                                                                                                                                    | instant (as Legacy)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Not Found | none                                                                                                                                                   | none                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Page      | Exit                                                                                                                                                   | Enter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work      | Enter in reverse, about 1.5 s. The background switches to the next Page's at the click, hidden under the canvas until the squares vanish and reveal it | squares fill the Sequencer's cells in a random order (palette colours in turn), each switching to green at once 200 ms later, while the grid draws from the top right corner, and the margin beyond the grid is covered the same way by squares the window cuts off; then the Instax stack slides in from the left, the TP-7 from the right and the APC synth from the bottom (about 1.6 s). The background switches only when it ends (on a first visit it starts as About's); the Banner and Nav text colour switches at the click, going into or out of Work. Instant with reduced motion |
+| About     | visible Step and Scroll cue fade out, 300 ms                                                                                                           | Step 1 text and Scroll cue fade in, 440 ms linear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Contact   | content fades out, 300 ms                                                                                                                              | content fades in, 440 ms linear, text scrambling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Photo     | instant (as Legacy)                                                                                                                                    | instant (as Legacy)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Not Found | none                                                                                                                                                   | none                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 About's Steps (scrolling inside the Page, no Navigation). The scroll only
 decides which Step should show: the one whose Hold is nearest. Every Reveal and
@@ -209,11 +213,41 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 
+### The TP-7
+
+- **On / off**: the screen turns it on without playing, and off again, which
+  stops playing and saves a Recording in progress. Play also turns it
+  on, playing, and record turns it on, armed. Turned on, a track is at its start. Leaving Work turns it off.
+- **Tooltip**: below the device in landscape, above it in portrait, never over it.
+- **Play** plays forwards; again while playing turns the tape around. At either
+  end it stops; play then starts over.
+- **Stop** pauses; again goes back to the start. While recording, it ends the
+  Recording.
+- **Plus / minus** go to the next / previous track, around the ends.
+- **Wheel**: 33⅓ turns a minute with the tape. Dragging it scrubs, playing or
+  paused; letting go carries on.
+- **Screen**: the track's length while at its start, otherwise the position;
+  below it the track number and title, which scrolls if too long.
+- **VU meters**: left and right peak level, top 36 dB, orange for the last 6.
+- **Volume**: dragging the line across the VU meters up or down sets the TP-7's
+  volume only, from silence to full. The meters show the track's own level, before
+  the volume.
+- **Record** arms the TP-7 (the LED blinks) and disarms it. Play then starts the
+  Recording (the LED stays on). It takes what the Sequencer and APC synth play (not the TP-7) for 4
+  Sequencer loops, or until stop or record is pressed. The
+  Recording is added after the songs and selected. A hidden tab or leaving Work
+  ends it early.
+
+Portrait's row 2 scrolls by swiping an element, with a trackpad or with the
+chevrons. The squares around the elements stay the Sequencer's, and dragging
+the wheel of a TP-7 that is on scrubs instead.
+
 ## 6. Content file (`content.ts`)
 
 ```
 site        name ("Guillermo A. R."), footer ("Hecho con amor © 2026")
-work        instax photos (3 file names), photo tooltip, APC tooltip
+work        instax photos (3 file names), photo tooltip, APC tooltip,
+            TP-7 tooltip, TP-7 songs [title, file]
 about       step 1 text
             experience: jobs [title, company, company URL, dates, location],
                         resume link, LinkedIn link

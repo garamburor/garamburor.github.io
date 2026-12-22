@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import workletUrl from '../../audio/dpw-pulse.js?url&no-inline';
+import { loadWorklet, openAudio } from '../../audio/siteAudio';
 import { content } from '../../content';
 import styles from './Work.module.css';
 
@@ -17,8 +18,8 @@ const clamp01 = (value: number) => Math.max(0, Math.min(value, 1));
  * and whose two knobs set the pitch and the pulse width.
  *
  * Ported from Legacy js/apc.js. The SVG is loaded as text and put in the page
- * so its parts (LED, knobs) can be styled and listened to. Leaving Work closes
- * the audio.
+ * so its parts (LED, knobs) can be styled and listened to. It plays into the
+ * shared audio bus, so the TP-7 can record it.
  */
 export function ApcSynth() {
   const holder = useRef<HTMLDivElement>(null);
@@ -49,30 +50,33 @@ export function ApcSynth() {
     let held: SVGElement | null = null; // the knob being turned
     let pot1 = 0.5;
     let pot2 = 0.5;
-    let audioCtx: AudioContext | null = null;
     let pulse: AudioWorkletNode | null = null;
 
-    async function initAudio() {
-      const ctx = new AudioContext();
-      audioCtx = ctx;
-      await ctx.audioWorklet.addModule(workletUrl);
-      if (audioCtx !== ctx) return; // switched off while loading
+    async function startPulse() {
+      const { ctx, bus } = openAudio();
+      await loadWorklet(workletUrl);
+      // Switched off, or left Work, while loading
+      if (!on || pulse || ctx.state === 'closed') return;
       pulse = new AudioWorkletNode(ctx, 'dpw-pulse');
-      pulse.connect(ctx.destination);
+      pulse.connect(bus);
+    }
+
+    function stopPulse() {
+      pulse?.port.postMessage('stop');
+      pulse?.disconnect();
+      pulse = null;
     }
 
     function ledOn() {
       on = true;
-      if (!audioCtx) void initAudio();
+      startPulse().catch(() => undefined);
       led!.style.fill = 'red';
       led!.style.filter = 'blur(1px) drop-shadow(0px 0px 4px red)';
     }
 
     function ledOff() {
-      void audioCtx?.close();
-      audioCtx = null;
-      pulse = null;
       on = false;
+      stopPulse();
       led!.style.fill = 'var(--photo-tx-color)';
       led!.style.filter = 'none';
     }
@@ -114,7 +118,7 @@ export function ApcSynth() {
       else pot2 = param;
       // Rotation, minus the SVG's 180° offset and 8° tilt
       knob.style.transform = `rotate(${map(param, 0, 1, 35, 325) - 172}deg)`;
-      if (!pulse || !audioCtx) return;
+      if (!pulse) return;
 
       // Two 555 timers in series give the period and duty cycle
       const tauOn1 = pot2 * R1C1_LOG2;
@@ -123,7 +127,7 @@ export function ApcSynth() {
       const period = tau2 < tau1 ? tau1 : Math.floor(tau2 / tau1) * tau1 + tauOn1;
       const f = 1 / period;
       const d = Math.min(0.999, Math.max(1e-3, tau2 * f)); // avoid pure DC
-      const now = audioCtx.currentTime;
+      const now = pulse.context.currentTime;
       if (knob === knob1) pulse.parameters.get('f')?.setTargetAtTime(f, now, 0.01);
       else pulse.parameters.get('d')?.setTargetAtTime(d, now, 0.01);
     }
@@ -142,8 +146,8 @@ export function ApcSynth() {
       document.removeEventListener('pointermove', track);
       document.removeEventListener('pointerup', release);
       document.removeEventListener('pointercancel', release);
-      void audioCtx?.close();
-      audioCtx = null;
+      on = false;
+      stopPulse();
     };
   }, [svg]);
 

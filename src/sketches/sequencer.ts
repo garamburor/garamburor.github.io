@@ -3,13 +3,14 @@
  * squares toggles notes; the first press starts the clock and the sound, and
  * pressing the top-left square stops everything and clears the grid.
  *
- * Ported from Legacy js/sequencer.js. The behaviour is unchanged; the audio is
- * now also shut down when the sketch is removed (leaving Work).
+ * Ported from Legacy js/sequencer.js. The behaviour is unchanged; the sound
+ * goes to the shared audio bus, so the TP-7 can record it.
  *
  * The Sequencer also draws its part of Work's Enter and Exit (see
  * sequencerTimeline.ts). Presses are ignored while either is playing.
  */
 import type p5 from 'p5';
+import { openAudio, sequencerClock, type SiteAudio } from '../audio/siteAudio';
 import { CANVAS_ENTER_MS, lineProgress, planSquares, squareState } from './sequencerTimeline';
 
 /** p5 runs these when `remove()` is called (not in @types/p5). */
@@ -103,11 +104,11 @@ function sequencer(
   let colorCounter = 0;
 
   // Audio
-  const audioCtx = new AudioContext();
-  void audioCtx.suspend(); // silent until a square is pressed
+  let audio: SiteAudio | null = null; // null while stopped: silent until a square is pressed
   let oscillators: OscillatorNode[] = [];
   let envelopes: GainNode[] = [];
   const interval = 60 / BPM / 8; // step length in seconds
+  sequencerClock.stepSeconds = interval;
   let lastTime = 0;
   let currentStep = 0;
   let voiceCount = 0;
@@ -119,16 +120,16 @@ function sequencer(
     cellColor = Array.from({ length: rows }, () => Array<p5.Color | null>(cols).fill(null));
   }
 
-  function initSynth() {
+  function initSynth({ ctx, bus }: SiteAudio) {
     oscillators = [];
     envelopes = [];
     for (let i = 0; i < VOICES; i++) {
-      const osc = audioCtx.createOscillator();
+      const osc = ctx.createOscillator();
       osc.type = 'triangle';
-      const env = audioCtx.createGain();
-      env.gain.setValueAtTime(1e-9, audioCtx.currentTime); // start silent
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(1e-9, ctx.currentTime); // start silent
       osc.connect(env);
-      env.connect(audioCtx.destination);
+      env.connect(bus);
       osc.start();
       oscillators.push(osc);
       envelopes.push(env);
@@ -136,6 +137,8 @@ function sequencer(
   }
 
   function stopSynth() {
+    audio = null;
+    sequencerClock.running = false;
     cancelAnimationFrame(clock);
     for (const osc of oscillators) {
       try {
@@ -146,6 +149,8 @@ function sequencer(
       }
     }
     for (const env of envelopes) env.disconnect();
+    oscillators = [];
+    envelopes = [];
   }
 
   function drawGrid() {
@@ -167,9 +172,7 @@ function sequencer(
   function startAnimation(direction: Direction, resolve: () => void) {
     animation?.resolve(); // a newer request replaces an unfinished one
     if (direction === 'exit') {
-      // Silence, as when leaving Work
-      void audioCtx.suspend();
-      stopSynth();
+      stopSynth(); // silence, as when leaving Work
       isPressed = false;
     }
     hidden = false;
@@ -280,16 +283,18 @@ function sequencer(
 
   // Timing: called every frame while running
   function scheduler() {
-    const now = audioCtx.currentTime;
+    if (!audio) return;
+    const now = audio.ctx.currentTime;
     if (now - lastTime >= interval) {
       lastTime = now;
-      playStep();
+      playStep(now);
+      sequencerClock.stepsPlayed++;
       currentStep = (currentStep + 1) % cols;
     }
     clock = requestAnimationFrame(scheduler);
   }
 
-  function playStep() {
+  function playStep(t: number) {
     const middleNote = Math.floor(rows * 0.5);
     for (let i = 0; i < rows; i++) {
       if (!grid[i]?.[currentStep]) continue;
@@ -299,7 +304,6 @@ function sequencer(
       const osc = oscillators[voiceCount];
       const env = envelopes[voiceCount];
       if (osc && env) {
-        const t = audioCtx.currentTime;
         osc.frequency.setValueAtTime(freq, t);
         env.gain.exponentialRampToValueAtTime(1 / VOICES, t + 0.1); // attack, no clipping
         env.gain.exponentialRampToValueAtTime(1e-9, t + 0.8); // release
@@ -313,10 +317,10 @@ function sequencer(
     const winWidth = window.innerWidth;
     const winHeight = window.innerHeight;
     stopSynth();
-    void audioCtx.suspend();
     p.resizeCanvas(winWidth, winHeight);
     // 32 steps in landscape, 16 in portrait
     cols = window.matchMedia('(orientation: portrait)').matches ? 16 : 32;
+    sequencerClock.stepsPerLoop = cols;
     squareSize = (winWidth * 0.98) / cols;
     rows = Math.floor((winHeight * 0.98) / squareSize);
     gridHeight = rows * squareSize;
@@ -341,12 +345,13 @@ function sequencer(
 
     if (p.mouseButton === p.LEFT) {
       // Web audio needs a press to start
-      if (audioCtx.state === 'suspended') {
-        void audioCtx.resume();
+      if (!audio) {
+        audio = openAudio();
+        sequencerClock.running = true;
         currentStep = x - 3;
+        lastTime = audio.ctx.currentTime;
         scheduler();
-        lastTime = audioCtx.currentTime;
-        initSynth();
+        initSynth(audio);
         // Draw the stop button
         p.fill(171, 50, 24);
         p.rect(xOffset, yOffset, squareSize, squareSize);
@@ -371,7 +376,6 @@ function sequencer(
 
     // The top-left square stops and clears everything
     if (lock[0]?.[0]) {
-      void audioCtx.suspend();
       stopSynth();
       initializeGrid();
       drawGrid();
@@ -405,11 +409,10 @@ function sequencer(
 
   p.windowResized = layout;
 
-  // Leaving Work: stop the clock and release the audio
+  // Leaving Work: stop the clock and the sound
   (p as WithRegister).registerMethod('remove', () => {
     animation?.resolve();
     animation = null;
     stopSynth();
-    if (audioCtx.state !== 'closed') void audioCtx.close();
   });
 }
