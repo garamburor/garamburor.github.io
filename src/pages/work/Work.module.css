@@ -16,6 +16,12 @@
   font-style: normal;
   font-family: 'Montserrat';
   color: var(--photo-tx-color);
+  /* Things to play with, not to select: no text or image selection, long-press
+     menu or blue flash on touch screens */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* The Sequencer's canvas, under everything else */
@@ -133,6 +139,14 @@
   pointer-events: none;
 }
 
+/* Drags on the devices are never the browser's to scroll with, or it cancels
+   them midway. Set on these boxes, as browsers ignore it on parts of an SVG. */
+.stack,
+.apcBox,
+.tp7Box {
+  touch-action: none;
+}
+
 /* The circuit at the SVG's own aspect ratio (its viewBox), as large as fits */
 .apcBox {
   --apc-ratio: 1.4677;
@@ -161,7 +175,6 @@
 .apc :global(#knob2),
 .apc :global(#LED) {
   cursor: pointer;
-  touch-action: none;
 }
 
 .apcTooltip {
@@ -172,6 +185,8 @@
   padding: 3% 5%;
   box-sizing: border-box;
   text-align: center;
+  /* Presses go through to the circuit under it */
+  pointer-events: none;
 }
 
 .apcBox:hover .apcTooltip {
@@ -206,8 +221,6 @@
   width: 100%;
   height: 100%;
   pointer-events: auto;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 /* Fill the box: overrides the SVG file's own 90% size */
@@ -233,13 +246,11 @@
 .tp7Button {
   fill: transparent;
   cursor: pointer;
-  touch-action: manipulation;
 }
 
 .tp7Volume {
   fill: transparent;
   cursor: ns-resize;
-  touch-action: none;
 }
 
 .tp7Button:active {
@@ -253,7 +264,6 @@
 
 .tp7 :global(#wheel) {
   cursor: grab;
-  touch-action: none;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -345,8 +355,6 @@
     inset: 0;
     translate: calc(var(--column, 0) * 100%) 0;
     visibility: var(--column-visibility, visible);
-    /* Sideways swipes are the row's */
-    touch-action: pan-y pinch-zoom;
   }
 
   /* Above it, as the APC synth is below */

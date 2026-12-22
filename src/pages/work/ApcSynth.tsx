@@ -48,6 +48,7 @@ export function ApcSynth() {
 
     let on = false;
     let held: SVGElement | null = null; // the knob being turned
+    let lastParam: number | null = null; // where the held knob is, once turned
     let pot1 = 0.5;
     let pot2 = 0.5;
     let pulse: AudioWorkletNode | null = null;
@@ -90,6 +91,7 @@ export function ApcSynth() {
     const grab = (knob: SVGElement) => (event: PointerEvent) => {
       event.preventDefault();
       held = knob;
+      lastParam = null;
       if (!on) ledOn(); // turning a knob switches the circuit on
     };
     const grab1 = grab(knob1);
@@ -110,7 +112,11 @@ export function ApcSynth() {
       let param = clamp01(((angle + offset) % 360) / 360);
       param += map(dx, 0, window.innerWidth, 0, 1);
       param += map(dy, window.innerHeight, 0, 0, 0.1);
-      setParam(held, clamp01(param));
+      param = clamp01(param);
+      // Past the gap at the bottom the angle wraps around: stay at that end instead
+      if (lastParam !== null && Math.abs(param - lastParam) > 0.5) return;
+      lastParam = param;
+      setParam(held, param);
     };
 
     function setParam(knob: SVGElement, param: number) {
