@@ -7,7 +7,7 @@ import playerUrl from '../../audio/tp7-player.js?url&no-inline';
 import recorderUrl from '../../audio/tp7-recorder.js?url&no-inline';
 import { loadWorklet, openAudio, sequencerClock } from '../../audio/siteAudio';
 import { content } from '../../content';
-import { initialTransport, nextTransport, type TransportEvent } from './tp7Transport';
+import { initialTransport, nextTransport, volumeGain, type TransportEvent } from './tp7Transport';
 
 /** How far the wheel turns per second of audio: 33⅓ turns a minute, clockwise. */
 export const DEGREES_PER_SECOND = 200;
@@ -23,6 +23,9 @@ interface Recording {
 
 /** Kept in memory only: they survive Navigations and are gone when the site is closed. */
 const recordings: Recording[] = [];
+
+/** Height of the volume slider, 0 to 1; null until it is first moved or placed. */
+let volume: number | null = null;
 
 const songs = content.work.tp7.songs;
 const trackCount = () => songs.length + recordings.length;
@@ -43,6 +46,7 @@ export function createDeck() {
 
   // Tape
   let player: AudioWorkletNode | null = null;
+  let output: GainNode | null = null;
   let tapeId = 0; // changes with every load and jump, to ignore late reports
   let loaded = false;
   let failed = false;
@@ -77,7 +81,9 @@ export function createDeck() {
       numberOfInputs: 0,
       outputChannelCount: [2],
     });
-    player.connect(ctx.destination);
+    output = ctx.createGain();
+    output.gain.value = volumeGain(volume ?? 1);
+    player.connect(output).connect(ctx.destination);
     player.port.onmessage = ({ data }) => {
       if (data.id !== tapeId || !loaded) return;
       angle += (data.position - position) * DEGREES_PER_SECOND;
@@ -246,6 +252,17 @@ export function createDeck() {
       player?.port.postMessage({ type: 'scrub', position: null });
     },
 
+    /** Where the volume slider was left, if it was placed before. */
+    getVolume: () => volume,
+
+    /** Sets the volume of the TP-7 only, from the height of its slider (0 to 1). */
+    setVolume(height: number) {
+      volume = Math.max(0, Math.min(1, height));
+      if (!output) return;
+      // A short glide, so dragging makes no clicks
+      output.gain.setTargetAtTime(volumeGain(volume), output.context.currentTime, 0.015);
+    },
+
     /** Call on every frame; returns what to draw. */
     update(): Tp7View {
       const now = performance.now();
@@ -293,6 +310,7 @@ export function createDeck() {
       recorder?.port.postMessage('stop');
       player?.port.postMessage({ type: 'close' });
       player?.disconnect();
+      output?.disconnect();
       player = null;
     },
   };

@@ -227,6 +227,9 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
 - **Screen**: the track's length while at its start, otherwise the position;
   below it the track number and title, which scrolls if too long.
 - **VU meters**: left and right peak level, top 36 dB, orange for the last 6.
+- **Volume**: dragging the line across the VU meters up or down sets the TP-7's
+  volume only, from silence to full. The meters show the track's own level, before
+  the volume.
 - **Record** takes what the Sequencer and APC synth play (not the TP-7) for 4
   Sequencer loops, or until stop or record is pressed; the LED lights. The
   Recording is added after the songs and selected. A hidden tab or leaving Work

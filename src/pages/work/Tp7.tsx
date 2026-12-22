@@ -111,7 +111,8 @@ function createMeter(bar: SVGGraphicsElement, id: string) {
 /**
  * The TP-7: an SVG of the recorder. The screen, play and record buttons turn
  * it on; it plays the songs in `content.ts` and records the Sequencer and APC
- * synth. The wheel turns with the tape and can be dragged to scrub.
+ * synth. The wheel turns with the tape and can be dragged to scrub; the line
+ * across the VU meters sets the volume.
  *
  * As with the APC synth, the SVG is put in the page so its parts can be
  * listened to and moved. The sound is in tp7Deck.ts.
@@ -212,6 +213,76 @@ export function Tp7({ leaving }: { leaving: boolean }) {
     };
     wheel.addEventListener('pointerup', release, { signal });
     wheel.addEventListener('pointercancel', release, { signal });
+
+    // ---- Volume: the line across the VU meters, dragged up and down ----
+    const line = root.querySelector<SVGGraphicsElement>('#slider');
+    const track = root.querySelector<SVGGraphicsElement>('#vu1');
+    if (line && track) {
+      const travel = track.getBBox();
+      const lineBox = line.getBBox();
+      const drawnAt = (travel.y + travel.height - lineBox.y) / travel.height;
+      const margin = 4; // so the ends are easy to reach
+      const area = createSvg('rect', {
+        x: lineBox.x,
+        y: travel.y - margin,
+        width: lineBox.width,
+        height: travel.height + 2 * margin,
+        role: 'slider',
+        tabindex: 0,
+        'aria-label': 'Volume',
+        'aria-orientation': 'vertical',
+        'aria-valuemin': 0,
+        'aria-valuemax': 100,
+      });
+      area.classList.add(styles.tp7Volume!);
+      line.after(area);
+      pressAreas.push(area);
+
+      const setVolume = (height: number) => {
+        const volume = Math.max(0, Math.min(1, height));
+        deck.setVolume(volume);
+        line.setAttribute('transform', `translate(0 ${(drawnAt - volume) * travel.height})`);
+        area.setAttribute('aria-valuenow', String(Math.round(volume * 100)));
+      };
+      // Starts where the graphic draws it, or where it was left
+      setVolume(deck.getVolume() ?? drawnAt);
+
+      const follow = (event: PointerEvent) => {
+        const box = area.getBoundingClientRect();
+        const unit = box.height / (travel.height + 2 * margin); // px per SVG unit
+        setVolume((box.bottom - margin * unit - event.clientY) / (travel.height * unit));
+      };
+      area.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation(); // in portrait, not also a swipe of the row
+          area.setPointerCapture(event.pointerId);
+          follow(event);
+        },
+        { signal },
+      );
+      area.addEventListener(
+        'pointermove',
+        (event) => {
+          if (area.hasPointerCapture(event.pointerId)) follow(event);
+        },
+        { signal },
+      );
+      area.addEventListener(
+        'keydown',
+        (event) => {
+          const by = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[
+            event.key
+          ];
+          if (by === undefined) return;
+          event.preventDefault();
+          setVolume((deck.getVolume() ?? drawnAt) + by);
+        },
+        { signal },
+      );
+    }
 
     // Frames stop in a hidden tab, and with them the count of recorded loops
     document.addEventListener(

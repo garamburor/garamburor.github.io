@@ -58,6 +58,14 @@ export function formatTime(seconds: number): string {
   return `${two(Math.floor(whole / 60))}:${two(whole % 60)}`;
 }
 
+/**
+ * The gain for a height of the volume slider (0 to 1). Squared, as loudness
+ * isn't heard linearly: the top is full volume, the bottom silence.
+ */
+export function volumeGain(height: number): number {
+  return Math.max(0, Math.min(1, height)) ** 2;
+}
+
 /** How far up a VU meter a level reaches (1 is full scale): the top 36 dB, evenly spread. */
 export function meterHeight(level: number): number {
   if (level <= 0) return 0;

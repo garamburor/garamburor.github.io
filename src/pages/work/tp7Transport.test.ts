@@ -4,6 +4,7 @@ import {
   initialTransport,
   meterHeight,
   nextTransport,
+  volumeGain,
   type Transport,
   type TransportEvent,
 } from './tp7Transport';
@@ -62,6 +63,13 @@ describe('TP-7 display', () => {
   it('shows minutes and seconds', () => {
     expect(formatTime(0)).toBe('00:00');
     expect(formatTime(187.9)).toBe('03:07');
+  });
+
+  it('goes from silence to full volume', () => {
+    expect(volumeGain(0)).toBe(0);
+    expect(volumeGain(0.5)).toBe(0.25);
+    expect(volumeGain(1)).toBe(1);
+    expect(volumeGain(1.2)).toBe(1);
   });
 
   it('fills the VU meter over the top 36 dB', () => {

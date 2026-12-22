@@ -216,6 +216,7 @@
 }
 
 .tp7 svg .tp7Button,
+.tp7 svg .tp7Volume,
 .tp7 svg :global(#wheel),
 .tp7 svg :global(#wheel) * {
   pointer-events: all;
@@ -227,11 +228,18 @@
   touch-action: manipulation;
 }
 
+.tp7Volume {
+  fill: transparent;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
 .tp7Button:active {
   fill: rgb(77 77 77 / 0.2);
 }
 
-.tp7Button:focus:not(:focus-visible) {
+.tp7Button:focus:not(:focus-visible),
+.tp7Volume:focus:not(:focus-visible) {
   outline: none;
 }
 
