@@ -23,7 +23,7 @@ export const pageLoaders: Record<PageId, () => Promise<PageModule>> = {
 
 /** Files under public/ that must be loaded before the Page Enters. Filled in as Pages are ported. */
 export const arrivalMedia: Record<PageId, string[]> = {
-  work: [...content.work.instax, content.work.apc.image],
+  work: [...content.work.instax, content.work.apc.image, content.work.tp7.image],
   about: [],
   contact: [],
   photo: [],

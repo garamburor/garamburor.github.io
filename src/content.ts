@@ -19,6 +19,12 @@ export interface Job {
   location: string;
 }
 
+/** A song for the TP-7: put the file in public/media/ and its address in `url`. */
+export interface Song {
+  title: string;
+  url: string;
+}
+
 export const content = {
   site: {
     footer: 'Hecho con amor © 2026',
@@ -75,6 +81,11 @@ export const content = {
     apc: {
       image: '/media/apc.svg',
       tooltip: "I specialize in VA models so, here's a simple one!🎛 The LED turns it on/off.",
+    },
+    tp7: {
+      image: '/media/AP-7.svg',
+      /** In track order. Recordings made on the site come after these. */
+      songs: [] as Song[],
     },
   },
 

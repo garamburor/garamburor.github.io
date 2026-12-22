@@ -41,6 +41,12 @@ _Avoid_: grid, seq
 **APC synth**: The interactive synthesizer on the Work Page, drawn as a circuit with two knobs and an LED that switches its sound on and off.
 _Avoid_: APC, synth, device
 
+**TP-7**: The interactive tape recorder on the Work Page that plays songs and Recordings and records the Sequencer and APC synth.
+_Avoid_: player, AP-7, APS, audio player
+
+**Recording**: A track made with the TP-7 on the site, kept only until the site is closed.
+_Avoid_: take, sample, memo
+
 **Instax stack**: The three stacked photos on the Work Page, styled as instant-camera prints, that lead to the Photo Page.
 _Avoid_: photos, polaroids, frames
 

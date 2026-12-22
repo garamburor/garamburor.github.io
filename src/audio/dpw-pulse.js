@@ -3,7 +3,7 @@
  * with a touch of pink noise and a DC blocker. It runs on the audio thread as
  * an AudioWorklet; ApcSynth loads it with `audioWorklet.addModule()`.
  *
- * Moved unchanged from the string inside Legacy js/apc.js. It stays plain
+ * Moved from the string inside Legacy js/apc.js; only the way to stop it is new. It stays plain
  * JavaScript because it runs outside the page, where browser types don't apply.
  */
 /* global AudioWorkletProcessor, registerProcessor, sampleRate */
@@ -18,6 +18,11 @@ class DPWPulseProcessor extends AudioWorkletProcessor {
 
   constructor() {
     super();
+    // Any message ends the oscillator, so the browser can release it
+    this.stopped = false;
+    this.port.onmessage = () => {
+      this.stopped = true;
+    };
     this.phase = 0;
     this.prevParabola = 0;
     // Added a bit of padding to the buffer length for safe multi-tap lookback
@@ -143,7 +148,7 @@ class DPWPulseProcessor extends AudioWorkletProcessor {
       output[ch].set(monoBuffer);
     }
 
-    return true;
+    return !this.stopped;
   }
 }
 
