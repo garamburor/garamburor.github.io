@@ -215,8 +215,10 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
 
 ### The TP-7
 
-- **On**: the screen turns it on without playing; play and record turn it on and
-  start. It turns off when leaving Work.
+- **On / off**: the screen turns it on without playing, and off again, which
+  stops playing and saves a Recording in progress. Play also turns it
+  on, playing, and record turns it on, armed. Turned on, a track is at its start. Leaving Work turns it off.
+- **Tooltip**: below the device in landscape, above it in portrait, never over it.
 - **Play** plays forwards; again while playing turns the tape around. At either
   end it stops; play then starts over.
 - **Stop** pauses; again goes back to the start. While recording, it ends the
@@ -230,8 +232,9 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
 - **Volume**: dragging the line across the VU meters up or down sets the TP-7's
   volume only, from silence to full. The meters show the track's own level, before
   the volume.
-- **Record** takes what the Sequencer and APC synth play (not the TP-7) for 4
-  Sequencer loops, or until stop or record is pressed; the LED lights. The
+- **Record** arms the TP-7 (the LED blinks) and disarms it. Play then starts the
+  Recording (the LED stays on). It takes what the Sequencer and APC synth play (not the TP-7) for 4
+  Sequencer loops, or until stop or record is pressed. The
   Recording is added after the songs and selected. A hidden tab or leaving Work
   ends it early.
 
@@ -244,7 +247,7 @@ the wheel of a TP-7 that is on scrubs instead.
 ```
 site        name ("Guillermo A. R."), footer ("Hecho con amor © 2026")
 work        instax photos (3 file names), photo tooltip, APC tooltip,
-            TP-7 songs [title, file]
+            TP-7 tooltip, TP-7 songs [title, file]
 about       step 1 text
             experience: jobs [title, company, company URL, dates, location],
                         resume link, LinkedIn link

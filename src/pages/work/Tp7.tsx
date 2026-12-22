@@ -6,10 +6,10 @@ import styles from './Work.module.css';
 
 /** The parts of the SVG that can be pressed, by id. */
 const BUTTONS: Record<string, { name: string; event: TransportEvent }> = {
-  screen: { name: 'Turn on the TP-7', event: { type: 'screen' } },
-  play: { name: 'Play, or play in reverse', event: { type: 'play' } },
+  screen: { name: 'Turn the TP-7 on or off', event: { type: 'screen' } },
+  play: { name: 'Play, play in reverse, or record if armed', event: { type: 'play' } },
   stop: { name: 'Stop, or back to the start', event: { type: 'stop' } },
-  rec: { name: 'Record the page', event: { type: 'record' } },
+  rec: { name: 'Arm or disarm recording', event: { type: 'record' } },
   back: { name: 'Previous track', event: { type: 'skip', by: -1 } },
   frwrd: { name: 'Next track', event: { type: 'skip', by: 1 } },
 };
@@ -109,8 +109,8 @@ function createMeter(bar: SVGGraphicsElement, id: string) {
 }
 
 /**
- * The TP-7: an SVG of the recorder. The screen, play and record buttons turn
- * it on; it plays the songs in `content.ts` and records the Sequencer and APC
+ * The TP-7: an SVG of the recorder. The screen turns it on and
+ * off, and the play and record buttons turn it on too; it plays the songs in `content.ts` and records the Sequencer and APC
  * synth. The wheel turns with the tape and can be dragged to scrub; the line
  * across the VU meters sets the volume.
  *
@@ -121,7 +121,7 @@ export function Tp7({ leaving }: { leaving: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const deckRef = useRef<ReturnType<typeof createDeck> | null>(null);
   const [svg, setSvg] = useState('');
-  const { image } = content.work.tp7;
+  const { image, tooltip } = content.work.tp7;
 
   // Load the SVG (already Preloaded with the Page, so this comes from the cache).
   useEffect(() => {
@@ -320,6 +320,7 @@ export function Tp7({ leaving }: { leaving: boolean }) {
       const on = mode !== 'off';
       screen.classList.toggle(styles.screenOn!, on);
       led?.classList.toggle(styles.ledOn!, mode === 'recording');
+      led?.classList.toggle(styles.ledArmed!, mode === 'armed');
       time.show(!on ? '' : seconds === null ? '--:--' : formatTime(seconds));
       label.show(on ? line : '');
       wheel.style.transform = `rotate(${angle % 360}deg)`;
@@ -346,7 +347,10 @@ export function Tp7({ leaving }: { leaving: boolean }) {
 
   return (
     <div className={styles.tp7Wrap}>
-      <div ref={holder} className={styles.tp7} dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className={styles.tp7Box}>
+        <div ref={holder} className={styles.tp7} dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className={`${styles.tooltip} ${styles.tp7Tooltip}`}>{tooltip}</div>
+      </div>
     </div>
   );
 }

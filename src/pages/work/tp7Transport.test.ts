@@ -17,9 +17,16 @@ describe('TP-7 buttons', () => {
     expect(run([{ type: 'screen' }]).mode).toBe('stopped');
   });
 
-  it('turns on and starts from the play and record buttons', () => {
+  it('turns off when the screen is pressed again, whatever it is doing', () => {
+    expect(run([{ type: 'screen' }, { type: 'screen' }]).mode).toBe('off');
+    expect(run([{ type: 'play' }, { type: 'screen' }]).mode).toBe('off');
+    const off = run([{ type: 'record' }, { type: 'play' }, { type: 'screen' }]);
+    expect(run([{ type: 'recorded', track: 3 }], 4, off)).toMatchObject({ mode: 'off', track: 3 });
+  });
+
+  it('turns on from the play button, playing, and from the record button, armed', () => {
     expect(run([{ type: 'play' }])).toMatchObject({ mode: 'playing', direction: 1 });
-    expect(run([{ type: 'record' }]).mode).toBe('recording');
+    expect(run([{ type: 'record' }]).mode).toBe('armed');
   });
 
   it('ignores the other buttons while off', () => {
@@ -49,8 +56,22 @@ describe('TP-7 buttons', () => {
     expect(run([{ type: 'play' }], 0).mode).toBe('stopped');
   });
 
+  it('arms and disarms with record, and starts recording with play', () => {
+    expect(run([{ type: 'record' }, { type: 'record' }]).mode).toBe('stopped');
+    expect(run([{ type: 'record' }, { type: 'stop' }]).mode).toBe('stopped');
+    expect(run([{ type: 'play' }, { type: 'record' }]).mode).toBe('armed');
+    expect(run([{ type: 'record' }, { type: 'play' }]).mode).toBe('recording');
+    expect(run([{ type: 'record' }, { type: 'play' }], 0).mode).toBe('recording');
+    expect(run([{ type: 'record' }, { type: 'play' }, { type: 'record' }]).mode).toBe('stopped');
+  });
+
   it('neither plays nor skips while recording, then selects the recording', () => {
-    const recording = run([{ type: 'record' }, { type: 'play' }, { type: 'skip', by: 1 }]);
+    const recording = run([
+      { type: 'record' },
+      { type: 'play' },
+      { type: 'play' },
+      { type: 'skip', by: 1 },
+    ]);
     expect(recording).toMatchObject({ mode: 'recording', track: 0 });
     expect(run([{ type: 'stop' }, { type: 'recorded', track: 3 }], 4, recording)).toMatchObject({
       mode: 'stopped',

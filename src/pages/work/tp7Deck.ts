@@ -7,7 +7,13 @@ import playerUrl from '../../audio/tp7-player.js?url&no-inline';
 import recorderUrl from '../../audio/tp7-recorder.js?url&no-inline';
 import { loadWorklet, openAudio, sequencerClock } from '../../audio/siteAudio';
 import { content } from '../../content';
-import { initialTransport, nextTransport, volumeGain, type TransportEvent } from './tp7Transport';
+import {
+  initialTransport,
+  nextTransport,
+  volumeGain,
+  type Transport,
+  type TransportEvent,
+} from './tp7Transport';
 
 /** How far the wheel turns per second of audio: 33⅓ turns a minute, clockwise. */
 export const DEGREES_PER_SECOND = 200;
@@ -31,7 +37,7 @@ const songs = content.work.tp7.songs;
 const trackCount = () => songs.length + recordings.length;
 
 export interface Tp7View {
-  mode: 'off' | 'stopped' | 'playing' | 'recording';
+  mode: Transport['mode'];
   time: number | null;
   label: string;
   /** Wheel angle in degrees */
@@ -218,7 +224,8 @@ export function createDeck() {
     const turnedOn = before.mode === 'off' && transport.mode !== 'off';
     const retry = event.type === 'play' && failed;
     if (turnedOn || retry || event.type === 'skip' || event.type === 'recorded') {
-      if (transport !== before || retry) void load();
+      // While off there is nothing to load: turning it on does that
+      if (transport.mode !== 'off' && (transport !== before || retry)) void load();
     } else if (event.type === 'stop' && before.mode === 'stopped') {
       rewind();
     } else if (event.type === 'play' && before.mode === 'stopped' && duration !== null) {
@@ -286,8 +293,8 @@ export function createDeck() {
       const number = (n: number) => String(n).padStart(2, '0');
       let time: number | null;
       let label: string;
-      if (mode === 'recording') {
-        time = recordedFrames / openAudio().ctx.sampleRate;
+      if (mode === 'recording' || mode === 'armed') {
+        time = mode === 'armed' ? 0 : recordedFrames / openAudio().ctx.sampleRate;
         label = `${number(trackCount() + 1)} REC ${recordings.length + 1}`;
       } else {
         const title = songs[track]?.title ?? recordings[track - songs.length]?.title;
@@ -301,7 +308,7 @@ export function createDeck() {
 
     /** Stops playing, and keeps what was recorded so far. */
     pause() {
-      if (transport.mode === 'playing' || transport.mode === 'recording') send({ type: 'stop' });
+      if (transport.mode !== 'off' && transport.mode !== 'stopped') send({ type: 'stop' });
     },
 
     close() {

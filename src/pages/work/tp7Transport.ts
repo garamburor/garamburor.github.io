@@ -4,7 +4,8 @@
  * tp7Deck.ts and Tp7.tsx).
  */
 export interface Transport {
-  mode: 'off' | 'stopped' | 'playing' | 'recording';
+  /** Armed: record was pressed, and play will start the recording */
+  mode: 'off' | 'stopped' | 'playing' | 'armed' | 'recording';
   /** 1 plays forwards, -1 backwards */
   direction: 1 | -1;
   /** Position in the track list, from 0 */
@@ -30,9 +31,10 @@ export function nextTransport(
   const { mode, direction, track } = state;
   switch (event.type) {
     case 'screen':
-      return mode === 'off' ? { ...state, mode: 'stopped' } : state;
+      return { ...state, mode: mode === 'off' ? 'stopped' : 'off' };
     case 'play':
       if (mode === 'recording') return state;
+      if (mode === 'armed') return { ...state, mode: 'recording' };
       if (trackCount === 0) return { ...state, mode: 'stopped' };
       // Play again while playing turns the tape around
       if (mode === 'playing') return { ...state, direction: direction === 1 ? -1 : 1 };
@@ -40,14 +42,16 @@ export function nextTransport(
     case 'stop':
       return mode === 'off' ? state : { ...state, mode: 'stopped' };
     case 'record':
-      return { ...state, mode: mode === 'recording' ? 'stopped' : 'recording' };
+      // Arms and disarms; while recording, it ends the recording
+      return { ...state, mode: mode === 'armed' || mode === 'recording' ? 'stopped' : 'armed' };
     case 'skip':
-      if (mode === 'off' || mode === 'recording' || trackCount === 0) return state;
+      if ((mode !== 'stopped' && mode !== 'playing') || trackCount === 0) return state;
       return { mode, direction: 1, track: (track + event.by + trackCount) % trackCount };
     case 'ended':
       return mode === 'playing' ? { ...state, mode: 'stopped' } : state;
     case 'recorded':
-      return { mode: 'stopped', direction: 1, track: event.track };
+      // Turned off mid-recording: it stays off, with the recording ready for later
+      return { mode: mode === 'off' ? 'off' : 'stopped', direction: 1, track: event.track };
   }
 }
 

@@ -84,6 +84,7 @@ export const content = {
     },
     tp7: {
       image: '/media/AP-7.svg',
+      tooltip: 'I also make music as Too Tired.🥱 Press play to listen, or record this page!',
       /** In track order. Recordings made on the site come after these. */
       songs: [
         { title: 'Komorebi (木漏れ日)', url: '/media/songs/komorebi.mp3' },

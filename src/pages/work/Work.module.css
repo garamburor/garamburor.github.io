@@ -193,10 +193,18 @@
 }
 
 /* The TP-7 at the SVG's own aspect ratio (its viewBox), as large as fits */
-.tp7 {
+.tp7Box {
   --tp7-ratio: 0.71169;
-  width: min(90cqw, 90cqh * var(--tp7-ratio));
+  --tp7-width: min(90cqw, 90cqh * var(--tp7-ratio));
+  position: relative;
+  width: var(--tp7-width);
   aspect-ratio: var(--tp7-ratio);
+  font-size: calc(var(--tp7-width) * 0.07);
+}
+
+.tp7 {
+  width: 100%;
+  height: 100%;
   pointer-events: auto;
   user-select: none;
   -webkit-user-select: none;
@@ -258,11 +266,23 @@
   fill: #0f0e12 !important;
 }
 
-/* As the APC synth's LED */
-.ledOn {
+/* As the APC synth's LED: steady while recording, blinking while armed */
+.ledOn,
+.ledArmed {
   fill: red !important;
   fill-opacity: 1 !important;
   filter: drop-shadow(0px 0px 4px red);
+}
+
+.ledArmed {
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+    filter: none;
+  }
 }
 
 .tp7Text {
@@ -270,6 +290,24 @@
   font-family: 'Lexend';
   font-variant-numeric: tabular-nums;
   white-space: pre;
+}
+
+/* Outside the device: below it, where the grid's last block is empty. It lets
+   presses through to the Sequencer. */
+.tp7Tooltip {
+  position: absolute;
+  top: calc(100% + 0.8em);
+  left: 50%;
+  width: 150%;
+  padding: 0.7em 1em;
+  box-sizing: border-box;
+  translate: -50% 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.tp7Box:hover .tp7Tooltip {
+  opacity: 0.9;
 }
 
 /* ---- Row 2's columns ---- */
@@ -309,6 +347,12 @@
     visibility: var(--column-visibility, visible);
     /* Sideways swipes are the row's */
     touch-action: pan-y pinch-zoom;
+  }
+
+  /* Above it, as the APC synth is below */
+  .tp7Tooltip {
+    top: auto;
+    bottom: calc(100% + 0.8em);
   }
 
   .apcWrap {
