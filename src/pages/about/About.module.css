@@ -209,31 +209,59 @@
   opacity: 0; /* until the scroll animations take over */
 }
 
-.sketch {
+/*
+ * The Portrait's box, shared by the text and the photo: 60% of the window's
+ * height, or less if that would be wider than the window. It is a size
+ * container, so the text inside is measured in shares of the box.
+ */
+.frame {
+  --ratio: 0.667; /* width / height; PortraitStep sets the photo's own */
+
+  position: absolute;
+  top: 33dvh;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  height: min(60dvh, 94.6dvw / var(--ratio));
+  width: calc(min(60dvh, 94.6dvw / var(--ratio)) * var(--ratio));
+  container-type: size;
+}
+
+/* The rows and their characters split the box evenly: that is the grid */
+.ascii {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: sans-serif;
+  font-size: 2cqh; /* 80% of a row (there are 40) */
+  line-height: 1;
+  /* Keep iPhones from enlarging the text in landscape */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-.sketch :global(canvas) {
-  z-index: 20;
-  pointer-events: auto;
+.asciiRow {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
 }
 
-.frame {
-  position: absolute;
-  width: 100%;
-  height: 59.8dvh;
-  top: 33dvh;
+/* One character, centred in its cell whatever its width */
+.asciiRow span {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 40;
 }
 
 /* The real photo, revealed on hover */
 .photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  object-fit: contain;
   opacity: 0;
   transition: opacity var(--tau);
 }
