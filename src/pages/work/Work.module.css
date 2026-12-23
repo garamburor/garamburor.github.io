@@ -11,6 +11,9 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   overflow: hidden;
+  /* One millimetre on this desk: every element is drawn at its real size times
+     this, so they keep their true proportions to each other (docs/structure.md) */
+  --mm: min(0.4dvh, 0.25dvw);
   font-size: 1dvw;
   font-weight: 400;
   font-style: normal;
@@ -46,29 +49,24 @@
 
 /* ---- Instax stack ---- */
 
-/* The block the stack is fitted into */
+/* The block the stack is centred in */
 .photos {
   z-index: 2;
   position: relative;
   grid-row: 2;
   grid-column: 1;
-  container-type: size;
   display: grid;
   place-items: center;
   pointer-events: none;
   transition: opacity var(--tau);
 }
 
-/* The three frames, tooltip included, scaled as one to fit inside the block
-   at their own aspect ratio. Its box holds the frames' rotated corners, so
-   none of them gets cut off. Sizes inside are % of this box. */
+/* The three frames, tooltip included. Its box holds the frames' rotated corners. */
 .stack {
-  --stack-ratio: 1.0653;
-  --stack-width: min(90cqw, 90cqh * var(--stack-ratio));
   position: relative;
-  width: var(--stack-width);
-  aspect-ratio: var(--stack-ratio);
-  font-size: calc(var(--stack-width) * 0.05);
+  width: calc(106 * var(--mm));
+  height: calc(105 * var(--mm));
+  font-size: calc(4 * var(--mm));
 }
 
 .stack:hover {
@@ -88,11 +86,12 @@
   opacity: 0.9;
 }
 
-/* A print is 2:3; its rotation is about its centre */
+/* An Instax Mini print: 54 x 86 mm, its image 46 x 62 mm. Its rotation is
+   about its centre. */
 .instax {
   position: absolute;
-  width: 51.1%;
-  height: 81.65%;
+  width: calc(54 * var(--mm));
+  height: calc(86 * var(--mm));
   background-color: #e6e3de;
   box-shadow: inset 0px 0px 0.5px 0.5px #dad8d3;
   pointer-events: auto;
@@ -100,40 +99,39 @@
 
 .photo {
   position: relative;
-  width: 85%;
-  height: 72%;
-  top: 7%;
-  left: 7.5%;
+  width: calc(46 * var(--mm));
+  height: calc(62 * var(--mm));
+  top: calc(6 * var(--mm));
+  left: calc(4 * var(--mm));
   object-fit: cover;
 }
 
 .frame1 {
-  top: 12.7%;
-  left: 46.29%;
+  top: calc(13.2 * var(--mm));
+  left: calc(48.5 * var(--mm));
   transform: rotate(4deg);
 }
 
 .frame2 {
-  top: 12.7%;
-  left: 27.13%;
+  top: calc(13.2 * var(--mm));
+  left: calc(28.5 * var(--mm));
   transform: rotate(-15deg);
 }
 
 .frame3 {
-  top: 5.08%;
-  left: 7.97%;
+  top: calc(5.2 * var(--mm));
+  left: calc(9.3 * var(--mm));
   transform: rotate(-13deg);
 }
 
 /* ---- APC synth ---- */
 
-/* The block the APC synth is fitted into */
+/* The block the APC synth is centred in */
 .apcWrap {
   position: relative;
   z-index: 2;
   grid-row: 3;
   grid-column: 2;
-  container-type: size;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -147,17 +145,19 @@
   touch-action: none;
 }
 
-/* The circuit at the SVG's own aspect ratio (its viewBox), as large as fits */
+/* The circuit, on a half-size breadboard of 82.6 x 55 mm. The SVG (its viewBox)
+   is as wide as the board; its height includes the knobs' overhang. */
 .apcBox {
-  --apc-ratio: 1.4677;
-  --apc-width: min(90cqw, 90cqh * var(--apc-ratio));
   position: relative;
-  width: var(--apc-width);
-  aspect-ratio: var(--apc-ratio);
-  font-size: calc(var(--apc-width) * 0.035);
+  width: calc(82.6 * var(--mm));
+  aspect-ratio: 1.4677;
+  font-size: calc(3.7 * var(--mm));
 }
 
+/* Tilted inside its box, so the tooltip stays straight. The knobs take the
+   tilt into account (tilt.ts). */
 .apc {
+  rotate: -3deg;
   width: 100%;
   height: 100%;
   pointer-events: auto;
@@ -175,6 +175,13 @@
 .apc :global(#knob2),
 .apc :global(#LED) {
   cursor: pointer;
+}
+
+/* The LED is small on a phone: a see-through ring makes it easier to press */
+.apc :global(#LED) {
+  stroke: transparent;
+  stroke-width: 8px;
+  pointer-events: all;
 }
 
 .apcTooltip {
@@ -195,29 +202,30 @@
 
 /* ---- TP-7 ---- */
 
-/* The block the TP-7 is fitted into */
+/* The block the TP-7 is centred in */
 .tp7Wrap {
   position: relative;
   z-index: 2;
   grid-row: 2;
   grid-column: 3;
-  container-type: size;
   display: grid;
   place-items: center;
   pointer-events: none;
 }
 
-/* The TP-7 at the SVG's own aspect ratio (its viewBox), as large as fits */
+/* The TP-7, whose body is 68 x 96 mm. The SVG (its viewBox) is larger: it also
+   holds the rocker on the left and the plug on top. */
 .tp7Box {
-  --tp7-ratio: 0.71169;
-  --tp7-width: min(90cqw, 90cqh * var(--tp7-ratio));
   position: relative;
-  width: var(--tp7-width);
-  aspect-ratio: var(--tp7-ratio);
-  font-size: calc(var(--tp7-width) * 0.07);
+  width: calc(73.1 * var(--mm));
+  aspect-ratio: 0.71169;
+  font-size: calc(3.7 * var(--mm));
 }
 
+/* Tilted inside its box, so the tooltip stays straight. The volume takes the
+   tilt into account (tilt.ts). */
 .tp7 {
+  rotate: 4deg;
   width: 100%;
   height: 100%;
   pointer-events: auto;
@@ -306,7 +314,7 @@
    presses through to the Sequencer. */
 .tp7Tooltip {
   position: absolute;
-  top: calc(100% + 0.8em);
+  top: calc(100% + 1.2em);
   left: 50%;
   width: 150%;
   padding: 0.7em 1em;
@@ -337,6 +345,7 @@
   .work {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(3, minmax(0, 1fr));
+    --mm: min(0.355dvh, 0.8dvw);
   }
 
   .columns {
@@ -360,7 +369,7 @@
   /* Above it, as the APC synth is below */
   .tp7Tooltip {
     top: auto;
-    bottom: calc(100% + 0.8em);
+    bottom: calc(100% + 1.2em);
   }
 
   .apcWrap {

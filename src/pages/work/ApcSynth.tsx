@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import workletUrl from '../../audio/dpw-pulse.js?url&no-inline';
 import { loadWorklet, openAudio } from '../../audio/siteAudio';
 import { content } from '../../content';
+import { tiltOf } from './tilt';
 import styles from './Work.module.css';
 
 // Constants of the circuit (two 555 timers in series)
@@ -48,6 +49,7 @@ export function ApcSynth() {
 
     let on = false;
     let held: SVGElement | null = null; // the knob being turned
+    let tilt = 0; // of the whole circuit, in degrees
     let lastParam: number | null = null; // where the held knob is, once turned
     let pot1 = 0.5;
     let pot2 = 0.5;
@@ -91,6 +93,7 @@ export function ApcSynth() {
     const grab = (knob: SVGElement) => (event: PointerEvent) => {
       event.preventDefault();
       held = knob;
+      tilt = tiltOf(root!);
       lastParam = null;
       if (!on) ledOn(); // turning a knob switches the circuit on
     };
@@ -101,13 +104,13 @@ export function ApcSynth() {
       held = null;
     };
 
-    // The knob follows the pointer's angle around its centre.
+    // The knob follows the pointer's angle around its centre, as seen on the tilted circuit.
     const track = (event: PointerEvent) => {
       if (!held) return;
       const box = held.getBoundingClientRect();
       const dx = event.clientX - (box.x + box.width * 0.5);
       const dy = event.clientY - (box.y + box.height * 0.5);
-      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI - tilt;
       const offset = event.pointerType === 'touch' ? 262 : 258;
       let param = clamp01(((angle + offset) % 360) / 360);
       param += map(dx, 0, window.innerWidth, 0, 1);
