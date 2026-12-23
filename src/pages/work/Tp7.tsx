@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { content } from '../../content';
+import { tiltOf } from './tilt';
 import { createDeck, type Tp7View } from './tp7Deck';
 import { formatTime, meterHeight, type TransportEvent } from './tp7Transport';
 import styles from './Work.module.css';
@@ -248,9 +249,15 @@ export function Tp7({ leaving }: { leaving: boolean }) {
       setVolume(deck.getVolume() ?? drawnAt);
 
       const follow = (event: PointerEvent) => {
+        // Along the tilted device, from the middle of the meters: the centre of
+        // the bounding box is the same however much the device is tilted
         const box = area.getBoundingClientRect();
-        const unit = box.height / (travel.height + 2 * margin); // px per SVG unit
-        setVolume((box.bottom - margin * unit - event.clientY) / (travel.height * unit));
+        const dx = event.clientX - (box.x + box.width / 2);
+        const dy = event.clientY - (box.y + box.height / 2);
+        const tilt = (tiltOf(root) * Math.PI) / 180;
+        const down = dy * Math.cos(tilt) - dx * Math.sin(tilt);
+        const unit = root.clientWidth / area.ownerSVGElement!.viewBox.baseVal.width; // px per SVG unit
+        setVolume(0.5 - down / (travel.height * unit));
       };
       area.addEventListener(
         'pointerdown',

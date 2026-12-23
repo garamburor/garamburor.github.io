@@ -218,6 +218,23 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 
+### Sizes on Work
+
+The elements are drawn to one scale, from their real sizes. `--mm` in
+`Work.module.css` is that scale (one millimetre), set from the window's size
+once for landscape and once for portrait; change it to make everything larger
+or smaller together.
+
+| Element      | Real size                                 | Tilt           |
+| ------------ | ----------------------------------------- | -------------- |
+| Instax stack | Instax Mini: 54 × 86 mm, image 46 × 62 mm | 4°, -15°, -13° |
+| TP-7         | 68 × 96 mm, without the plug and rocker   | 4°             |
+| APC synth    | half-size breadboard: 82.6 × 55 mm        | -3°            |
+
+The elements are centred in their grid blocks and may be larger than them. The
+knobs and the volume read their device's tilt from the CSS (`tilt.ts`), so
+they follow the pointer at any tilt.
+
 ### The TP-7
 
 - **On / off**: the screen turns it on without playing, and off again, which
