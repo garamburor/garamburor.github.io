@@ -229,14 +229,21 @@
 
 /* Lines of text, measured in shares of the box's height */
 .ascii {
+  height: 100%;
   font-family: sans-serif;
   font-size: 2cqh;
-  line-height: 2.5cqh; /* 40 rows fill the box */
+  line-height: 2.5cqh;
   white-space: pre;
   cursor: text;
   /* Keep iPhones from enlarging the text in landscape */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* 40 rows fill the box. Their height is set because Safari rounds line-height
+   down to a whole pixel, which over 40 rows left the text shorter than the photo. */
+.ascii div {
+  height: 2.5%;
 }
 
 /* One character, centred in an equal share of its row. Inline, so that
