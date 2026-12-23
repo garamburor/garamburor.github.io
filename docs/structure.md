@@ -68,7 +68,7 @@ App
          │     ├─ Step 1  TextStep      intro paragraph
          │     ├─ Step 2  ExperienceStep jobs table + Resume / LinkedIn
          │     ├─ Step 3  TextStep      second paragraph
-         │     ├─ Step 4  PortraitStep  text laid out over the photo, runs from its Reveal on
+         │     ├─ Step 4  PortraitStep  P5Sketch(portrait), runs from its Reveal on
          │     └─ ScrollCue             chevron; click → next Hold
          ├─ ContactPage          LinkedIn / Mail / Github links + footer
          ├─ PhotoPage
@@ -197,7 +197,7 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
 | 1 (text)       | none: revealed by the Page Enter                      | yes      | paragraph fades out                                                    |
 | 2 (experience) | rows rise, fade in and draw their top line, staggered | yes      | lines shrink right to left, then rows rise and fade out, top row first |
 | 3 (text)       | paragraph fades in                                    | yes      | paragraph fades out                                                    |
-| 4 (portrait)   | Portrait fades in, starts moving; ends at the bottom  | none     | Portrait fades out, stops moving                                       |
+| 4 (portrait)   | Portrait fades in, sketch starts; ends at the bottom  | none     | Portrait fades out, sketch stops                                       |
 
 - The scroll snaps (mandatory, never skipping a Step) to each Step's Hold. The snap glide's speed is the browser's own.
 - A fully concealed Step ignores clicks, hovers and Tab.
@@ -210,10 +210,6 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   reduced motion.
 - Contact's links and footer play the same scramble, each on its own, during
   the Page Enter.
-- The Portrait is real text, one element per character in 40 rows, sharing one
-  box with the photo that shows on hover. The box is 60% of the window's height,
-  or less if that would be wider than the window. CSS sizes the grid and the
-  font from the box, so they resize with it. The characters change 5 times a second.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 
@@ -320,6 +316,8 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 ## 9. Future ideas (out of scope for the port)
 
 - Scrolling past About's last Step moves to the next Page.
+- Replace the p5.js Portrait with real text in the HTML, with the font size
+  adjusted so the text always matches the size of the photo.
 - Investigate why going from About to Contact takes much longer than any other
   Navigation.
 - A settings menu for the Sequencer: play / stop, BPM, scale and sound.
