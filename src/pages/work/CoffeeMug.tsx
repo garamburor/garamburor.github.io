@@ -3,14 +3,15 @@ import styles from './Work.module.css';
 
 /**
  * The Coffee mug: seen from above like everything else on Work, peeking in from
- * the window's top left corner, with a tooltip on hover.
+ * the window's top left corner, with a tooltip on hover. While `concealed` it
+ * is back outside that corner, clear of the Sequencer's stop square.
  *
  * Drawn in millimetres. The viewBox starts at the window's corner, so whatever
  * is left of or above 0 is outside the window.
  */
-export function CoffeeMug() {
+export function CoffeeMug({ concealed }: { concealed: boolean }) {
   return (
-    <div className={styles.mug}>
+    <div className={styles.mug} data-concealed={concealed}>
       <svg className={styles.mugDrawing} viewBox="0 0 43 72" aria-hidden="true">
         <g transform="translate(2 2)">
           {/* Handle, turned so that it stays inside the window */}

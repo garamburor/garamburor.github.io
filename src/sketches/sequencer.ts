@@ -1,8 +1,7 @@
 /**
  * The Sequencer: a grid filling the Work Page. Pressing (or dragging over)
  * squares toggles notes; the first press starts the clock and the sound, and
- * pressing the stop square (the first one of the top row that the Coffee mug
- * leaves visible) stops everything and clears the grid.
+ * pressing the top-left square stops everything and clears the grid.
  *
  * Ported from Legacy js/sequencer.js. The behaviour is unchanged; the sound
  * goes to the shared audio bus, so the TP-7 can record it.
@@ -38,15 +37,15 @@ export interface SequencerHandle {
 /**
  * Creates a Sequencer. With `startHidden`, the canvas stays empty until
  * `enter()` is called (otherwise the grid is drawn straight away).
- * `coveredWidth` tells how many pixels of the top row, from the window's left
- * edge, are hidden under something: the stop square goes right after them.
+ * `onRunning` is told when a press starts the Sequencer and when it is stopped
+ * (by the stop square or a resize), but not when the Exit stops it.
  */
 export function createSequencer({
   startHidden,
-  coveredWidth,
+  onRunning,
 }: {
   startHidden: boolean;
-  coveredWidth: () => number;
+  onRunning: (running: boolean) => void;
 }): SequencerHandle {
   // Animation requested before the sketch was set up, if any
   let pending: { direction: Direction; resolve: () => void } | null = null;
@@ -60,7 +59,7 @@ export function createSequencer({
 
   return {
     sketch: (p) =>
-      sequencer(p, startHidden, coveredWidth, (startFn) => {
+      sequencer(p, startHidden, onRunning, (startFn) => {
         start = startFn;
         if (pending) {
           startFn(pending.direction, pending.resolve);
@@ -87,7 +86,7 @@ interface Animation {
 function sequencer(
   p: p5,
   startHidden: boolean,
-  coveredWidth: () => number,
+  onRunning: (running: boolean) => void,
   onReady: (start: (direction: Direction, resolve: () => void) => void) => void,
 ) {
   // Grid size
@@ -98,7 +97,6 @@ function sequencer(
   let gridHeight = 0;
   let xOffset = 0;
   let yOffset = 0;
-  let stopCol = 0; // the stop square's column, in the top row
 
   // Sequencer button / UX logic
   let grid: boolean[][] = [];
@@ -327,6 +325,7 @@ function sequencer(
   function layout() {
     const winWidth = window.innerWidth;
     const winHeight = window.innerHeight;
+    if (audio) onRunning(false);
     stopSynth();
     p.resizeCanvas(winWidth, winHeight);
     // 32 steps in landscape, 16 in portrait
@@ -338,8 +337,6 @@ function sequencer(
     gridWidth = cols * squareSize;
     xOffset = (winWidth - gridWidth) * 0.5;
     yOffset = (winHeight - gridHeight) * 0.5;
-    const covered = Math.ceil((coveredWidth() - xOffset) / squareSize);
-    stopCol = Math.min(Math.max(covered, 0), cols - 1);
     initializeGrid();
     if (animation)
       planAnimation(animation); // carries on from the same point
@@ -361,14 +358,15 @@ function sequencer(
       if (!audio) {
         audio = openAudio();
         sequencerClock.running = true;
+        onRunning(true);
         currentStep = x - 3;
         lastTime = audio.ctx.currentTime;
         scheduler();
         initSynth(audio);
         // Draw the stop button
         p.fill(171, 50, 24);
-        p.rect(xOffset + stopCol * squareSize, yOffset, squareSize, squareSize);
-        if (cellColor[0]) cellColor[0][stopCol] = p.color(171, 50, 24);
+        p.rect(xOffset, yOffset, squareSize, squareSize);
+        if (cellColor[0]) cellColor[0][0] = p.color(171, 50, 24);
       }
 
       if (!locks[x]) {
@@ -387,9 +385,10 @@ function sequencer(
       }
     }
 
-    // The stop square stops and clears everything
-    if (lock[0]?.[stopCol]) {
+    // The top-left square stops and clears everything
+    if (lock[0]?.[0]) {
       stopSynth();
+      onRunning(false);
       initializeGrid();
       drawGrid();
     }

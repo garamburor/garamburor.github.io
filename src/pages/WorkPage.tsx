@@ -18,9 +18,6 @@ const SLIDE_OUT = { duration: 0.4, ease: 'easeIn' } as const;
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The Coffee mug's width in pixels, at rest (`offsetWidth` ignores the Enter's transform). */
-const mugWidth = () => document.querySelector<HTMLElement>(`.${styles.mug}`)?.offsetWidth ?? 0;
-
 /** The elements over the grid, and how far each must move to be just outside the window. */
 function measureOffstage(root: HTMLElement | null) {
   const photos = root?.querySelector<HTMLElement>(`.${styles.photos}`);
@@ -61,9 +58,13 @@ function measureOffstage(root: HTMLElement | null) {
 export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) {
   const [animated] = useState(() => !reducedMotion());
   const [scope, animate] = useAnimate<HTMLElement>();
+  const [sequencerRunning, setSequencerRunning] = useState(false);
   const [sequencer] = useState(() =>
-    createSequencer({ startHidden: animated, coveredWidth: mugWidth }),
+    createSequencer({ startHidden: animated, onRunning: setSequencerRunning }),
   );
+  // The Coffee mug is away while the Sequencer runs. It stays as it is once the Exit starts.
+  const [mugConcealed, setMugConcealed] = useState(false);
+  if (phase !== 'exiting' && mugConcealed !== sequencerRunning) setMugConcealed(sequencerRunning);
 
   // Leaving Work releases the audio everything here shares.
   useEffect(() => closeAudio, []);
@@ -129,7 +130,7 @@ export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) 
         <Tp7 leaving={phase === 'exiting'} />
       </Columns>
       <ApcSynth />
-      <CoffeeMug />
+      <CoffeeMug concealed={mugConcealed} />
     </section>
   );
 }
