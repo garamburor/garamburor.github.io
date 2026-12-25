@@ -235,8 +235,9 @@ or smaller together.
 
 The elements are centred in their grid blocks and may be larger than them, except
 the Coffee mug: the window's top left corner cuts it off. It never touches the
-Banner or the Nav, and its tooltip shows over the coffee for the same reason. The
-Sequencer's stop square is the first one of the top row to the mug's right. The
+Banner or the Nav, and its tooltip shows over the coffee for the same reason. While the
+Sequencer runs the mug slides out of the corner, where the stop square is, and it
+slides back once the Sequencer stops, but not during the Exit. The
 knobs and the volume read their device's tilt from the CSS (`tilt.ts`), so
 they follow the pointer at any tilt.
 

@@ -342,6 +342,20 @@
   height: calc(72 * var(--mm));
   font-size: calc(3.7 * var(--mm));
   pointer-events: none;
+  transition: translate var(--tau) ease-out;
+}
+
+/* Out of the corner while the Sequencer runs, as its stop square is there
+   (`translate`, as the Enter and Exit use `transform`) */
+.mug[data-concealed='true'] {
+  translate: -100% -100%;
+  transition-timing-function: ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mug {
+    transition: none;
+  }
 }
 
 .mugDrawing {
@@ -351,8 +365,8 @@
 }
 
 /* Only the mug itself reacts, not the empty corners of its box */
-.mugDrawing circle,
-.mugDrawing rect {
+.mug[data-concealed='false'] circle,
+.mug[data-concealed='false'] rect {
   pointer-events: auto;
 }
 
