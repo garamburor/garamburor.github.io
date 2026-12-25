@@ -328,6 +328,56 @@
   opacity: 0.9;
 }
 
+/* ---- Coffee mug ---- */
+
+/* In the window's top left corner, which cuts it off: this box is the part
+   inside the window (the SVG's viewBox, in mm). The mug is 80 mm wide. It stays
+   clear of the Banner, whichever Page it names, at every window size. */
+.mug {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: calc(43 * var(--mm));
+  height: calc(72 * var(--mm));
+  font-size: calc(3.7 * var(--mm));
+  pointer-events: none;
+}
+
+.mugDrawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Only the mug itself reacts, not the empty corners of its box */
+.mugDrawing circle,
+.mugDrawing rect {
+  pointer-events: auto;
+}
+
+.mugChina {
+  fill: var(--work-tx-color);
+  stroke: #d0c9bc;
+  stroke-width: 0.35;
+}
+
+/* Over the coffee, so it never reaches the Banner or the Nav */
+.mugTooltip {
+  position: absolute;
+  top: calc(5 * var(--mm));
+  left: calc(2 * var(--mm));
+  width: calc(33 * var(--mm));
+  padding: 0.6em 0.4em;
+  box-sizing: border-box;
+  text-align: center;
+  pointer-events: none;
+}
+
+.mug:hover .mugTooltip {
+  opacity: 0.9;
+}
+
 /* ---- Row 2's columns ---- */
 
 /* Landscape: the Instax stack and TP-7 sit straight in the grid */

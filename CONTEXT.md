@@ -50,6 +50,9 @@ _Avoid_: take, sample, memo
 **Instax stack**: The three stacked photos on the Work Page, styled as instant-camera prints, that lead to the Photo Page.
 _Avoid_: photos, polaroids, frames
 
+**Coffee mug**: The mug of coffee peeking in from the top left corner of the Work Page.
+_Avoid_: cup, coffee
+
 **Carousel**: The 3D cloud of photos on the Photo Page that turns by itself and can be dragged.
 _Avoid_: gallery, slideshow
 

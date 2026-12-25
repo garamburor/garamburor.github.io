@@ -78,6 +78,7 @@ export const content = {
       '/media/photos/DSCF2415.avif',
     ],
     photoTooltip: "I'm often moving about with a digital camera.🏃🏻‍♂️",
+    mugTooltip: 'This website was fueled by ☕☕☕☕.',
     apc: {
       image: '/media/apc.svg',
       tooltip: "I specialize in VA models so, here's a simple one!🎛 The LED turns it on/off.",

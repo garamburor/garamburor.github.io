@@ -5,31 +5,38 @@ import { P5Sketch } from '../components/P5Sketch';
 import { createSequencer } from '../sketches/sequencer';
 import type { PageProps } from './types';
 import { ApcSynth } from './work/ApcSynth';
+import { CoffeeMug } from './work/CoffeeMug';
 import { Columns } from './work/Columns';
 import { InstaxStack } from './work/InstaxStack';
 import { Tp7 } from './work/Tp7';
 import styles from './work/Work.module.css';
 
-/** The Instax stack, APC synth and TP-7 slide in after the grid, and out before it. */
+/** The Instax stack, APC synth, TP-7 and Coffee mug slide in after the grid, and out before it. */
 const SLIDE_IN = { duration: 0.5, ease: 'easeOut' } as const;
 const SLIDE_OUT = { duration: 0.4, ease: 'easeIn' } as const;
 
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The Instax stack, APC synth and TP-7, and how far each must move to be just outside the window. */
+/** The Coffee mug's width in pixels, at rest (`offsetWidth` ignores the Enter's transform). */
+const mugWidth = () => document.querySelector<HTMLElement>(`.${styles.mug}`)?.offsetWidth ?? 0;
+
+/** The elements over the grid, and how far each must move to be just outside the window. */
 function measureOffstage(root: HTMLElement | null) {
   const photos = root?.querySelector<HTMLElement>(`.${styles.photos}`);
   const apc = root?.querySelector<HTMLElement>(`.${styles.apcWrap}`);
   const tp7 = root?.querySelector<HTMLElement>(`.${styles.tp7Wrap}`);
-  if (!photos || !apc || !tp7) return null;
+  const mug = root?.querySelector<HTMLElement>(`.${styles.mug}`);
+  if (!photos || !apc || !tp7 || !mug) return null;
   // Measured at rest (a Page about to Enter is already moved away)
   photos.style.transform = '';
   apc.style.transform = '';
   tp7.style.transform = '';
+  mug.style.transform = '';
   const photosBox = photos.getBoundingClientRect();
   const apcBox = apc.getBoundingClientRect();
   const tp7Box = tp7.getBoundingClientRect();
+  const mugBox = mug.getBoundingClientRect();
   // In portrait, the column of row 2 that isn't showing is outside already: it stays put
   const x = (box: DOMRect, distance: number) =>
     `translateX(${box.right <= 0 || box.left >= window.innerWidth ? 0 : distance}px)`;
@@ -37,22 +44,26 @@ function measureOffstage(root: HTMLElement | null) {
     { element: photos, away: x(photosBox, -photosBox.right) },
     { element: apc, away: `translateY(${window.innerHeight - apcBox.top}px)` },
     { element: tp7, away: x(tp7Box, window.innerWidth - tp7Box.left) },
+    { element: mug, away: `translate(${-mugBox.right}px, ${-mugBox.bottom}px)` },
   ];
 }
 
 /**
- * Work: the Sequencer fills the Page; the Instax stack, the APC synth and
- * the TP-7 sit on top of it.
+ * Work: the Sequencer fills the Page; the Instax stack, the APC synth, the
+ * TP-7 and the Coffee mug sit on top of it.
  *
  * Enter: squares fill the Sequencer's cells and settle to the background while
  * the grid draws itself from the top right corner, then the Instax stack
- * slides in from the left, the APC synth from the bottom and the TP-7 from the
- * right. Exit: the same in reverse. With reduced motion both are instant.
+ * slides in from the left, the APC synth from the bottom, the TP-7 from the
+ * right and the Coffee mug from the top left corner. Exit: the same in reverse.
+ * With reduced motion both are instant.
  */
 export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) {
   const [animated] = useState(() => !reducedMotion());
-  const [sequencer] = useState(() => createSequencer({ startHidden: animated }));
   const [scope, animate] = useAnimate<HTMLElement>();
+  const [sequencer] = useState(() =>
+    createSequencer({ startHidden: animated, coveredWidth: mugWidth }),
+  );
 
   // Leaving Work releases the audio everything here shares.
   useEffect(() => closeAudio, []);
@@ -118,6 +129,7 @@ export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) 
         <Tp7 leaving={phase === 'exiting'} />
       </Columns>
       <ApcSynth />
+      <CoffeeMug />
     </section>
   );
 }
