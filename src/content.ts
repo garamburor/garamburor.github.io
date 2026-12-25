@@ -88,11 +88,11 @@ export const content = {
       tooltip: 'I also make music as Too Tired.🥱 Press play to listen, or record this page!',
       /** In track order. Recordings made on the site come after these. */
       songs: [
+        { title: 'Gökotta', url: '/media/songs/gokotta.mp3' },
+        { title: 'Night Drive (feat. David Riaño)', url: '/media/songs/night-drive.mp3' },
         { title: 'Komorebi (木漏れ日)', url: '/media/songs/komorebi.mp3' },
         { title: 'Acere (feat. Mizu Asobi)', url: '/media/songs/acere.mp3' },
         { title: 'Querencia', url: '/media/songs/querencia.mp3' },
-        { title: 'Gökotta', url: '/media/songs/gokotta.mp3' },
-        { title: 'Night Drive (feat. David Riaño)', url: '/media/songs/night-drive.mp3' },
       ] satisfies Song[],
     },
   },
