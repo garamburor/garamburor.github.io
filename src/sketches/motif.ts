@@ -101,8 +101,8 @@ export function motif(p: p5) {
     p.translate(p.width * 0.5, p.height * 0.5);
     p.noFill();
     p.strokeWeight(2);
-    // Follows the active Theme's text colour
-    p.stroke(style.getPropertyValue('--tx-color').trim());
+    // The Banner's text colour, including while it changes from one Theme to the next
+    p.stroke(style.color);
     for (const wave of waves) {
       wave.display();
       wave.move();

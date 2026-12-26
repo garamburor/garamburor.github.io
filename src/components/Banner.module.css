@@ -16,6 +16,7 @@
   font-weight: 400;
   font-size: 18dvh;
   color: var(--tx-color);
+  transition: color var(--tx-duration) ease-in-out;
 }
 
 .side {

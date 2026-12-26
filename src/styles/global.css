@@ -23,6 +23,8 @@
      starts as About's: a first visit to Work plays its Enter over it. */
   --bg-color: var(--about-bg-color);
   --tx-color: var(--work-tx-color);
+  /* How long the Banner and Nav take to change text colour; set with --tx-color */
+  --tx-duration: 0ms;
 
   /* Base animation duration */
   --tau: 400ms;

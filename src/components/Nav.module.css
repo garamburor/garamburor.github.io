@@ -16,6 +16,7 @@
   font-weight: 600;
   font-size: 3dvh;
   color: var(--tx-color);
+  transition: color var(--tx-duration) ease-in-out;
 }
 
 .links {
@@ -31,7 +32,13 @@
   color: inherit;
   text-decoration: transparent wavy underline;
   -webkit-text-decoration: transparent wavy underline;
-  transition: all var(--tau);
+  /* Not `color`: it is inherited, and must follow .nav's own transition exactly */
+  transition-property:
+    font-size,
+    filter,
+    text-decoration-color,
+    -webkit-text-decoration-color;
+  transition-duration: var(--tau);
   pointer-events: auto; /* Re-enables pointer events for the links */
 }
 
@@ -39,8 +46,8 @@
 @media (hover: hover) {
   .link:hover {
     font-size: 3.05dvh;
-    text-decoration: var(--tx-color) wavy underline;
-    -webkit-text-decoration: var(--tx-color) wavy underline;
+    text-decoration: currentColor wavy underline;
+    -webkit-text-decoration: currentColor wavy underline;
   }
 }
 
