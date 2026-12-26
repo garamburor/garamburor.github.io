@@ -159,6 +159,7 @@ describe('Waiting for a Page that is not Ready', () => {
     expect(nav(actor)).toBe('waiting');
     expect(ctx(actor).current).toBe('photo');
     expect(ctx(actor).mounted).toBeNull();
+    expect(ctx(actor).previous).toBe('work');
 
     actor.send({ type: 'READY', page: 'photo' });
     expect(nav(actor)).toBe('entering');

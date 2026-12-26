@@ -1,3 +1,5 @@
+import type { PageId } from '../pages';
+
 /**
  * What every Page component receives from the Page area.
  *
@@ -9,6 +11,10 @@ export type PagePhase = 'entering' | 'shown' | 'exiting';
 
 export interface PageProps {
   phase: PagePhase;
+  /** Page this one was reached from, or null on a first visit. */
+  from: PageId | null;
+  /** Page the visitor is heading to: the next one during an Exit. */
+  to: PageId;
   onEnterDone: () => void;
   onExitDone: () => void;
 }

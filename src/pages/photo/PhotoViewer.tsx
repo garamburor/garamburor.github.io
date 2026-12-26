@@ -11,6 +11,10 @@ interface PhotoViewerProps {
   photo: Photo;
   /** Where the photo was on the screen when it was clicked. */
   from: DOMRect;
+  /** The colour of the square that was clicked, or null if it was already a photo. */
+  squareColor: string | null;
+  /** The Page is Exiting: close now. */
+  leaving: boolean;
   /** Where it goes back to. Asked when closing: the window may have been resized. */
   backTo: () => DOMRect;
   onClosed: () => void;
@@ -24,7 +28,14 @@ interface PhotoViewerProps {
  * The small copy zooms in at once. The full photo covers it as soon as it has
  * loaded, and is dropped on closing, so only one is ever in memory.
  */
-export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps) {
+export function PhotoViewer({
+  photo,
+  from,
+  squareColor,
+  leaving,
+  backTo,
+  onClosed,
+}: PhotoViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -80,6 +91,11 @@ export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps)
     zoom([transform, over(backTo())], [opacity, '0']).onfinish = onClosed;
   };
 
+  useEffect(() => {
+    if (leaving) close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the Exit starts
+  }, [leaving]);
+
   return (
     <dialog
       ref={dialog}
@@ -102,9 +118,15 @@ export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps)
       <div
         ref={frame}
         className={styles.frame}
-        style={{ '--ratio': photo.width / photo.height } as CSSProperties}
+        style={
+          {
+            '--ratio': photo.width / photo.height,
+            '--root': Math.sqrt(photo.width / photo.height),
+          } as CSSProperties
+        }
       >
         <img src={smallPhotoFile(photo)} alt={photo.alt} draggable={false} />
+        {squareColor && <div className={styles.opening} style={{ backgroundColor: squareColor }} />}
         {zoomed && loaded && (
           <img src={photoFile(photo)} className={styles.full} alt="" draggable={false} />
         )}

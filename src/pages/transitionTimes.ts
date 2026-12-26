@@ -4,6 +4,7 @@
  */
 import { reducedMotion, SCRAMBLE_SECONDS } from '../components/scramble/scramble';
 import type { PageId } from '../pages';
+import { PHOTO_EXIT_MS } from './photo/photoFlight';
 import { CANVAS_ENTER_MS } from '../sketches/sequencerTimeline';
 
 /** Work's elements slide in after its grid is drawn, and out before it goes. */
@@ -22,9 +23,10 @@ const WORK_EXIT_MS = WORK_SLIDE_OUT_MS + CANVAS_ENTER_MS;
 /**
  * How long the text colour takes to change from one Page's to another's.
  * Leaving Work it changes during Work's Exit; otherwise it goes with the new
- * Page's Enter. Work's Enter and Exit are instant with reduced motion.
+ * Page's Enter, and from Photo to Work with Photo's Exit too. Work's Enter and Exit are instant with reduced motion.
  */
 export function textColorMs(from: PageId, to: PageId, instantWork = reducedMotion()): number {
   if (instantWork && (from === 'work' || to === 'work')) return 0;
-  return from === 'work' ? WORK_EXIT_MS : ENTER_MS[to];
+  if (from === 'work') return WORK_EXIT_MS;
+  return from === 'photo' && to === 'work' ? PHOTO_EXIT_MS + ENTER_MS.work : ENTER_MS[to];
 }

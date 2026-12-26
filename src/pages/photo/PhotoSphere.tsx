@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { reducedMotion } from '../../components/scramble/scramble';
 import { smallPhotoFile, type Photo } from '../../content';
+import type { PageProps } from '../types';
 import styles from './Photo.module.css';
+import { flightProgress, PHOTO_ENTER_MS, PHOTO_EXIT_MS } from './photoFlight';
+import { cssColor, photoSquareColor, photoSquareRects, usesPhotoSquares } from './photoSquares';
 import { PhotoViewer } from './PhotoViewer';
-import { rotate } from './sphere';
+import { isOneStep, rotate } from './sphere';
 import { SphereMotion } from './sphereMotion';
 
 /** Scroll distance from one photo to the next, in px. One notch of a mouse wheel is about 100. */
@@ -28,6 +31,14 @@ const PHOTO_SIZE = { landscape: 0.27, portrait: 0.36 };
 const CAMERA = 2.9;
 /** Opacity of a photo at the very back. */
 const BACK_OPACITY = 0.3;
+/** The Photo squares flying to or from the sphere. */
+interface Flight {
+  direction: 'enter' | 'exit';
+  /** Since it started, in ms */
+  time: number;
+  onDone: () => void;
+}
+
 interface Press {
   id: number;
   kind: 'undecided' | 'turn' | 'scroll';
@@ -54,54 +65,105 @@ const smoothstep = (from: number, to: number, value: number) => {
  * - Dragging (or swiping sideways) turns the sphere freely.
  * - Clicking a photo opens it in the PhotoViewer.
  *
+ * The photo in Focus and those one step from it are shown; the others are coloured
+ * squares. Coming from Work, all of them start as the squares left of its
+ * Sequencer (photoSquares.ts) and fly to their places; going back to Work they
+ * turn into squares and fly to its grid. Any other Enter or Exit is instant.
+ *
  * It turns on its own from the start, and again once left alone for a while, but
  * not with reduced motion. The photos are plain <img>s that the browser's
  * compositor moves.
  */
-export function PhotoSphere({ photos }: { photos: Photo[] }) {
+export function PhotoSphere({
+  photos,
+  phase,
+  from,
+  to,
+  onEnterDone,
+  onExitDone,
+}: PageProps & { photos: Photo[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [motion] = useState(() => new SphereMotion(photos.length));
   const [focus, setFocus] = useState(0);
-  /** The photo open in the viewer, and where on the screen it was clicked. */
-  const [open, setOpen] = useState<{ index: number; from: DOMRect } | null>(null);
+  /** The photo open in the viewer, where on the screen it was clicked, and whether it was a square. */
+  const [open, setOpen] = useState<{ index: number; from: DOMRect; square: boolean } | null>(null);
   /** The sphere's radius on screen, in px. */
   const radius = useRef(1);
   /** Draws the sphere on every frame from now until it stops moving. */
   const wake = useRef(() => {});
+  /** The Photo squares' flight under way. After an Exit it stays, holding them on the grid. */
+  const flight = useRef<Flight | null>(
+    phase === 'entering' && usesPhotoSquares(from, 'photo') && !reducedMotion()
+      ? { direction: 'enter', time: 0, onDone: () => {} }
+      : null,
+  );
   /** Whether the press that is ending was a drag, whose click must not open a photo. */
   const dragged = useRef(false);
 
-  useEffect(() => {
+  // Before the first paint, so the squares never leave the screen
+  useLayoutEffect(() => {
     const element = stage.current!;
-    let size = 0;
+    let size = 1;
     let frame = 0;
     let last = 0;
 
     const draw = () => {
+      const flying = flight.current;
+      const rects = flying && photoSquareRects();
+      const inFocus = motion.focus;
       motion.positions.forEach((position, i) => {
         const button = buttons.current[i];
         if (!button) return;
         const [x, y, z] = rotate(motion.rotation, position);
         const depth = (CAMERA - 1) / (CAMERA - z); // 1 at the front, smaller behind
-        const scale = depth * (0.82 + 0.18 * smoothstep(0.75, 1, z));
+        let scale = depth * (0.82 + 0.18 * smoothstep(0.75, 1, z));
+        let right = x * radius.current * depth;
+        let down = -y * radius.current * depth;
+        let opacity = BACK_OPACITY + (1 - BACK_OPACITY) * smoothstep(-1, 0.7, z);
+        let square = i !== inFocus && !isOneStep(position, motion.positions[inFocus]!);
+
+        if (flying && rects) {
+          // Between its cell of the grid and its place on the sphere
+          const { left, top, size: side } = rects[i]!;
+          const there = flightProgress(flying.direction, flying.time, i, photos.length);
+          const mix = (cell: number, place: number) => cell + (place - cell) * there;
+          right = mix(left + side / 2 - element.clientWidth / 2, right);
+          down = mix(top + side / 2 - element.clientHeight / 2, down);
+          scale = mix(side / size, scale);
+          opacity = mix(1, opacity);
+          square ||= flying.direction === 'exit' || there < 0.9;
+        }
+
         button.style.transform =
-          `translate(-50%, -50%) translate3d(${(x * radius.current * depth).toFixed(2)}px, ${(-y * radius.current * depth).toFixed(2)}px, 0) ` +
+          `translate(-50%, -50%) translate3d(${right.toFixed(2)}px, ${down.toFixed(2)}px, 0) ` +
           `scale(${scale.toFixed(4)})`;
-        button.style.opacity = (BACK_OPACITY + (1 - BACK_OPACITY) * smoothstep(-1, 0.7, z)).toFixed(
-          3,
-        );
+        button.style.opacity = opacity.toFixed(3);
         button.style.zIndex = String(Math.round((z + 1) * 100));
+        if (square) button.dataset.square = '';
+        else delete button.dataset.square;
       });
-      setFocus(motion.focus);
+      setFocus(inFocus);
     };
 
     const tick = (now: number) => {
       // Long gaps (a hidden tab, a slow frame) don't make the sphere jump
-      const moving = motion.step(Math.min(50, now - last));
+      const ms = Math.min(50, now - last);
       last = now;
+      const moving = motion.step(ms);
+      const flying = flight.current;
+      if (flying) flying.time += ms;
       draw();
-      frame = moving ? requestAnimationFrame(tick) : 0;
+      let landed = false;
+      if (flying) {
+        landed = flying.time >= (flying.direction === 'enter' ? PHOTO_ENTER_MS : PHOTO_EXIT_MS);
+        if (landed && flying.direction === 'enter') flight.current = null;
+        if (landed) {
+          flying.onDone();
+          flying.onDone = () => {}; // an Exit's squares may be drawn again
+        }
+      }
+      frame = moving || (flying && !landed) ? requestAnimationFrame(tick) : 0;
     };
 
     wake.current = () => {
@@ -114,8 +176,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       }
     };
 
-    // Also runs once when it starts observing
-    const observer = new ResizeObserver(() => {
+    const resize = () => {
       const { clientWidth: width, clientHeight: height } = element;
       const shape = width > height ? 'landscape' : 'portrait';
       // A tablet in portrait is wide for its height, so it gets a share of the height instead
@@ -124,7 +185,9 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       size = side * PHOTO_SIZE[shape];
       element.style.setProperty('--size', `${size}px`);
       draw();
-    });
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
     observer.observe(element);
     wake.current(); // it starts out turning on its own
 
@@ -133,11 +196,36 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       cancelAnimationFrame(frame);
       wake.current = () => {};
     };
-  }, [motion]);
+  }, [motion, photos.length]);
+
+  // Enter and Exit. The Viewer closes before the Exit starts.
+  const exiting = phase === 'exiting';
+  const viewing = open !== null;
+  useEffect(() => {
+    if (phase === 'shown' || (exiting && viewing)) return;
+    const direction = exiting ? 'exit' : 'enter';
+    const onDone = exiting ? onExitDone : onEnterDone;
+    // An Enter right after an Exit to Work that was called off starts from the grid too
+    const flies = exiting ? usesPhotoSquares('photo', to) : flight.current !== null;
+    if (!flies || reducedMotion()) {
+      flight.current = null;
+      onDone();
+      return;
+    }
+    const flying: Flight = { direction, time: 0, onDone };
+    flight.current = flying;
+    wake.current();
+    // If the Page disappears or the phase changes on the way, don't report a stale "done"
+    return () => {
+      flying.onDone = () => {};
+    };
+    // `to` is read when the Exit starts: a later click doesn't restart it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, exiting, viewing, onEnterDone, onExitDone]);
 
   // Scrolling and dragging, anywhere on the window (the Banner floats over the sphere)
   useEffect(() => {
-    if (open) return;
+    if (open || phase !== 'shown') return;
     const element = stage.current!;
     let press: Press | null = null;
     let scrollEnd = 0;
@@ -250,6 +338,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
     return () => {
       clearTimeout(scrollEnd);
       clearTimeout(idle);
+      element.classList.remove(styles.dragging!);
       window.removeEventListener('wheel', onWheel);
       element.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
@@ -257,10 +346,16 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey);
     };
-  }, [motion, open]);
+  }, [motion, open, phase]);
 
   const openPhoto = (index: number) => {
-    setOpen({ index, from: buttons.current[index]!.getBoundingClientRect() });
+    if (phase !== 'shown') return;
+    const button = buttons.current[index]!;
+    setOpen({
+      index,
+      from: button.getBoundingClientRect(),
+      square: button.dataset.square !== undefined,
+    });
     // Bring it to the front behind the viewer, so scrolling carries on from it
     motion.focusOn(index);
     wake.current();
@@ -289,13 +384,20 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
             }}
             type="button"
             className={`${styles.photo} ${i === open?.index ? styles.opened : ''}`}
-            style={{ '--root': Math.sqrt(photo.width / photo.height) } as CSSProperties}
+            style={
+              {
+                '--root': Math.sqrt(photo.width / photo.height),
+                '--square-color': cssColor(photoSquareColor(i)),
+              } as CSSProperties
+            }
+            data-square="" // `draw` changes it from here on
             tabIndex={i === focus ? 0 : -1}
             onClick={(event) => {
               // A click from the keyboard has detail 0 and never ends a drag
               if (event.detail === 0 || !dragged.current) openPhoto(i);
             }}
           >
+            <span className={styles.square} />
             <img src={smallPhotoFile(photo)} alt={photo.alt} draggable={false} decoding="async" />
           </button>
         ))}
@@ -304,6 +406,8 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
         <PhotoViewer
           photo={photos[open.index]!}
           from={open.from}
+          squareColor={open.square ? cssColor(photoSquareColor(open.index)) : null}
+          leaving={exiting}
           backTo={focusRect}
           onClosed={() => {
             setOpen(null);

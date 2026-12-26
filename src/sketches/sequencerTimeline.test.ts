@@ -30,6 +30,11 @@ describe('Sequencer Enter timeline', () => {
     expect(squareState(100 + SQUARE_HOLD_MS, 100)).toBe('settled');
   });
 
+  it('keeps a Photo square from the start until it settles', () => {
+    expect(squareState(-1, 100, true)).toBe('palette');
+    expect(squareState(100 + SQUARE_HOLD_MS, 100, true)).toBe('settled');
+  });
+
   it('draws the line at the top right corner first and every line by the end', () => {
     const t = LINES_START_MS + 100;
     expect(lineProgress(t, 0, 32)).toBeGreaterThan(0);
