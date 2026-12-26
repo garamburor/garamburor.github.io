@@ -219,8 +219,9 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   reduced motion.
 - Contact's links and footer play the same scramble, each on its own, during
   the Page Enter. Hovering a link (not touching it) mixes up the order of
-  its own letters three times, 60 ms each, then puts them back; leaving the link
-  puts them back at once. Skipped with reduced motion.
+  its own letters three times, 90 ms each, then puts them back, while its
+  underline redraws from left to right and it grows by 5%; leaving the link puts
+  the letters back at once. Skipped with reduced motion.
 - The Portrait is real text, one element per character in 40 rows, sharing one
   box with the photo that shows on hover. The box is 60% of the window's height,
   or less if that would be wider than the window. CSS sizes the grid and the

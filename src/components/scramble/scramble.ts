@@ -21,9 +21,11 @@ export const SETTLE_ROUNDS = 4;
 export const SCRAMBLE_SECONDS = ((SCRAMBLED_ROUNDS + SETTLE_ROUNDS) * ROUND_MS) / 1000;
 
 /** Time each mixed-up order of a hovered link's letters shows, in milliseconds. */
-const SHUFFLE_MS = 60;
+const SHUFFLE_MS = 90;
 /** How many mixed-up orders show before the real one is back. */
 const SHUFFLES = 3;
+/** How long the whole shuffle lasts, in seconds. */
+export const SHUFFLE_SECONDS = (SHUFFLES * SHUFFLE_MS) / 1000;
 
 /** Marks each letter span written by `ScrambleText`. */
 export const CHAR_ATTRIBUTE = 'data-char';

@@ -1,5 +1,10 @@
-import { useEffect, useRef, type PointerEvent } from 'react';
-import { scramble, SCRAMBLE_SECONDS, shuffle } from '../components/scramble/scramble';
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
+import {
+  scramble,
+  SCRAMBLE_SECONDS,
+  shuffle,
+  SHUFFLE_SECONDS,
+} from '../components/scramble/scramble';
 import { ScrambleText } from '../components/scramble/ScrambleText';
 import { content } from '../content';
 import styles from './ContactPage.module.css';
@@ -12,10 +17,14 @@ const opensNewTab = (url: string) => url.startsWith('http');
 /** The Enter fade lasts exactly as long as the scramble, with linear opacity (as About's). */
 const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
 
+/** The underline of a hovered link redraws for exactly as long as its letters are mixed up. */
+const REDRAW = { '--redraw': `${SHUFFLE_SECONDS}s` } as CSSProperties;
+
 /**
  * Contact: the links and footer fade in on Enter while each one's letters
  * scramble (the same Reveal as About's text), and fade out on Exit (300 ms).
- * Hovering a link (not touching it) briefly mixes up its letters.
+ * Hovering a link (not touching it) briefly mixes up its letters while it
+ * grows a little and its underline redraws.
  */
 export default function ContactPage(props: PageProps) {
   const scope = useFadeTransitions(props, ENTER);
@@ -49,7 +58,7 @@ export default function ContactPage(props: PageProps) {
   return (
     <section ref={scope} className={styles.contact}>
       <div className={styles.blank} />
-      <div className={styles.info}>
+      <div className={styles.info} style={REDRAW}>
         {content.contact.links.map(({ label, url }) => (
           <div key={label} className={styles.link}>
             <a
