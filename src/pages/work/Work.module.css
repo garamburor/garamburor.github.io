@@ -14,6 +14,8 @@
   /* One millimetre on this desk: every element is drawn at its real size times
      this, so they keep their true proportions to each other (docs/structure.md) */
   --mm: min(0.4dvh, 0.25dvw);
+  /* How the elements grow on hover, and shrink back */
+  --grow: 250ms ease-out;
   font-size: 1dvw;
   font-weight: 400;
   font-style: normal;
@@ -45,6 +47,23 @@
   opacity: 0;
   transition: opacity var(--tau);
   pointer-events: auto;
+}
+
+/* Slightly larger while the mouse is over them (`scale`, as the Enter and Exit
+   use `transform`). The Coffee mug adds this to its own transition. */
+.stack,
+.apcBox,
+.tp7Box {
+  transition: scale var(--grow);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stack:hover,
+  .apcBox:hover,
+  .tp7Box:hover,
+  .mug:hover {
+    scale: 1.05;
+  }
 }
 
 /* ---- Instax stack ---- */
@@ -342,14 +361,18 @@
   height: calc(72 * var(--mm));
   font-size: calc(3.7 * var(--mm));
   pointer-events: none;
-  transition: translate var(--tau) ease-out;
+  /* Grows from the window's corner on hover, so it stays cut off by it */
+  transform-origin: 0 0;
+  transition:
+    translate var(--tau) ease-out,
+    scale var(--grow);
 }
 
 /* Out of the corner while the Sequencer runs, as its stop square is there
    (`translate`, as the Enter and Exit use `transform`) */
 .mug[data-concealed='true'] {
   translate: -100% -100%;
-  transition-timing-function: ease-in;
+  transition-timing-function: ease-in, ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

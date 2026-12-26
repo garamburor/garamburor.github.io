@@ -241,6 +241,9 @@ slides back once the Sequencer stops, but not during the Exit. The
 knobs and the volume read their device's tilt from the CSS (`tilt.ts`), so
 they follow the pointer at any tilt.
 
+While the mouse is over one of the four, it is 5% larger. Not on touch screens,
+nor with reduced motion.
+
 ### The TP-7
 
 - **On / off**: the screen turns it on without playing, and off again, which

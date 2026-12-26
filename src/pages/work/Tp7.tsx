@@ -256,7 +256,10 @@ export function Tp7({ leaving }: { leaving: boolean }) {
         const dy = event.clientY - (box.y + box.height / 2);
         const tilt = (tiltOf(root) * Math.PI) / 180;
         const down = dy * Math.cos(tilt) - dx * Math.sin(tilt);
-        const unit = root.clientWidth / area.ownerSVGElement!.viewBox.baseVal.width; // px per SVG unit
+        // px per SVG unit, on the device as seen: its box is larger while hovered
+        const device = root.parentElement!;
+        const width = device.getBoundingClientRect().width;
+        const unit = width / area.ownerSVGElement!.viewBox.baseVal.width;
         setVolume(0.5 - down / (travel.height * unit));
       };
       area.addEventListener(
