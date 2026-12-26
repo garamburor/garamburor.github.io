@@ -239,7 +239,7 @@ Two screens are the reference for how the site looks: a 14" MacBook Pro in
 fullscreen (1512 × 860) for landscape and a Pixel 9 Pro (427 × 876) for portrait.
 Every other window shows the same composition, scaled.
 
-- Text and widths are measured in `--u` (`global.css`), which is 1% of the
+- Text and widths (except the Banner in portrait, larger on tablets) are measured in `--u` (`global.css`), which is 1% of the
   window's width, or less in a window wider than the reference, so that they
   always fit its height too. Use it instead of `dvw`.
 - Positions down the screen are shares of the window's height (`dvh`).
