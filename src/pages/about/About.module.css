@@ -90,7 +90,7 @@
 
 .chevron {
   display: block;
-  width: max(3dvw, 24px);
+  width: max(3 * var(--u), 24px);
   overflow: visible;
   fill: none;
   stroke: currentColor;
@@ -114,24 +114,30 @@
   }
 }
 
-/* Steps 1 and 3 */
+/* Every Step starts at the same height, --step-top, just below the Banner */
+.step {
+  --step-top: 33dvh;
+}
+
+/* Steps 1 and 3: both paragraphs fill the same area, from its top. In
+   landscape it is as wide as Step 2's table. */
 .text {
-  display: flex;
-  text-align: justify;
-  font-size: 3dvw;
-  max-width: 70dvw;
-  height: 100dvh;
-  justify-content: center;
-  align-items: center;
+  position: absolute;
+  top: var(--step-top);
+  left: 0;
+  right: 0;
+  width: calc(66 * var(--u));
   margin: 0 auto;
+  text-align: justify;
+  font-size: calc(3 * var(--u));
   opacity: 0; /* until the scroll animations take over */
 }
 
 /* Step 2 */
 .table {
   position: relative;
-  top: 33dvh;
-  width: 66dvw;
+  top: var(--step-top);
+  width: calc(66 * var(--u));
   padding-inline: 1.5dvh;
   margin-left: auto;
   margin-right: auto;
@@ -140,13 +146,13 @@
 }
 
 .table tr {
-  font-size: 2.5dvw;
+  font-size: calc(2.5 * var(--u));
   opacity: 0; /* until the scroll animations take over */
 }
 
 .table th {
   font-family: 'Gilda Display';
-  font-size: 4dvw;
+  font-size: calc(4 * var(--u));
   font-weight: normal;
   text-align: left;
 }
@@ -218,7 +224,7 @@
   --ratio: 0.667; /* width / height; PortraitStep sets the photo's own */
 
   position: absolute;
-  top: 33dvh;
+  top: var(--step-top);
   left: 0;
   right: 0;
   margin-inline: auto;
@@ -235,9 +241,6 @@
   line-height: 2.5cqh;
   white-space: pre;
   cursor: text;
-  /* Keep iPhones from enlarging the text in landscape */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 
 /* 40 rows fill the box. Their height is set because Safari rounds line-height
@@ -282,8 +285,8 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  padding: 1dvw;
-  font-size: 1dvw;
+  padding: var(--u);
+  font-size: max(8.5px, var(--u));
   white-space: nowrap; /* else the scramble can leave it wrapped in Chrome */
   opacity: 0.6;
 }
@@ -294,38 +297,25 @@
   .column {
     --about-scale: 0.7;
   }
+  .chevron {
+    width: max(5.6 * var(--u), 24px);
+  }
   .text {
-    font-size: 5dvw;
+    width: calc(70 * var(--u));
+    font-size: calc(5 * var(--u));
   }
   .table {
-    width: 94.6dvw;
-    padding-inline: 2.7dvw;
+    width: calc(94.6 * var(--u));
+    padding-inline: calc(2.7 * var(--u));
   }
   .table th {
-    font-size: 6dvw;
+    font-size: calc(6 * var(--u));
   }
   .table tr {
-    font-size: 4.5dvw;
+    font-size: calc(4.5 * var(--u));
   }
   .credit {
-    padding: 1dvh 2dvw;
-    font-size: 2dvw;
-  }
-}
-
-/* DIMENSIONS FOR ULTRAWIDE */
-@media (min-aspect-ratio: 2/1) {
-  .text {
-    font-size: 7dvh;
-  }
-  .table {
-    width: 70dvw;
-    padding-inline: 1dvh;
-  }
-  .table th {
-    font-size: 8dvh;
-  }
-  .table tr {
-    font-size: 6dvh;
+    padding: 1dvh calc(2 * var(--u));
+    font-size: max(8.5px, 2 * var(--u));
   }
 }

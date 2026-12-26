@@ -233,6 +233,21 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 
+### Sizes
+
+Two screens are the reference for how the site looks: a 14" MacBook Pro in
+fullscreen (1512 × 860) for landscape and a Pixel 9 Pro (427 × 876) for portrait.
+Every other window shows the same composition, scaled.
+
+- Text and widths are measured in `--u` (`global.css`), which is 1% of the
+  window's width, or less in a window wider than the reference, so that they
+  always fit its height too. Use it instead of `dvw`.
+- Positions down the screen are shares of the window's height (`dvh`).
+- The nav is never smaller than 14 px, the Pixel's size. The tooltips' text is
+  never smaller than 13 px in portrait and 12 px in landscape.
+- About's four Steps all start 33% down the screen. Steps 1 and 3 share one area,
+  in landscape as wide as the table. The Scroll cue has the bottom of the screen to itself.
+
 ### Sizes on Work
 
 The elements are drawn to one scale, from their real sizes. `--mm` in
@@ -364,8 +379,6 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 - Investigate why going from About to Contact takes much longer than any other
   Navigation.
 - A settings menu for the Sequencer: play / stop, BPM, scale and sound.
-- Brainstorm, then implement, a cleaner way to set the layout and size of
-  elements, especially on the Work Page.
 - Better tooltips on touch screens: a short tap shows the tooltip, and a second
   tap or a long press opens the Page. A hidden tooltip must not block clicks
   on the elements under it.
