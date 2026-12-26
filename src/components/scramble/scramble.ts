@@ -5,7 +5,8 @@
  * The text is laid out as usual the whole time; a scrambled letter only hides
  * its real glyph and draws a random one on top, centred in the same slot (see
  * `.char` in Scramble.module.css). So the random letters are the same size as the
- * text and nothing moves or rewraps while they change.
+ * text and nothing moves or rewraps while they change. Contact's links also play
+ * it when hovered.
  */
 
 /** Time between two rounds of random letters, in milliseconds. */

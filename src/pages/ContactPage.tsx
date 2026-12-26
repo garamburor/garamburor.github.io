@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type PointerEvent } from 'react';
 import { scramble, SCRAMBLE_SECONDS } from '../components/scramble/scramble';
 import { ScrambleText } from '../components/scramble/ScrambleText';
 import { content } from '../content';
@@ -15,21 +15,32 @@ const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
 /**
  * Contact: the links and footer fade in on Enter while each one's letters
  * scramble (the same Reveal as About's text), and fade out on Exit (300 ms).
+ * Hovering a link (not touching it) plays its scramble again.
  */
 export default function ContactPage(props: PageProps) {
   const scope = useFadeTransitions(props, ENTER);
-  const stops = useRef<(() => void)[]>([]);
+  const stops = useRef(new Map<Element, () => void>());
 
   // Each link and the footer scramble on their own, so each one's real letters
   // settle in from its own left edge.
   useEffect(() => {
     if (props.phase !== 'entering' || !scope.current) return;
     const texts = scope.current.querySelectorAll(`.${styles.link}, .${styles.footer}`);
-    stops.current = Array.from(texts, (text) => scramble(text));
+    texts.forEach((text) => stops.current.set(text, scramble(text)));
   }, [props.phase, scope]);
 
   // Only a Page that disappears stops its scramble early; the Enter ending doesn't.
-  useEffect(() => () => stops.current.forEach((stop) => stop()), []);
+  useEffect(() => {
+    const running = stops.current;
+    return () => running.forEach((stop) => stop());
+  }, []);
+
+  // A tap also sends pointerenter, so touch doesn't count as a hover.
+  // Scrambling the same element as the Enter does restarts it rather than overlapping.
+  const scrambleOnHover = (event: PointerEvent<HTMLAnchorElement>) => {
+    const link = event.currentTarget.parentElement;
+    if (event.pointerType !== 'touch' && link) stops.current.set(link, scramble(link));
+  };
 
   return (
     <section ref={scope} className={styles.contact}>
@@ -40,6 +51,7 @@ export default function ContactPage(props: PageProps) {
             <a
               href={url}
               aria-label={label}
+              onPointerEnter={scrambleOnHover}
               {...(opensNewTab(url) && { target: '_blank', rel: 'noopener noreferrer' })}
             >
               <ScrambleText text={label} />
