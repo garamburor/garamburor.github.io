@@ -112,7 +112,11 @@ export function Shell() {
         onEnterDone={onEnterDone}
         onExitDone={onExitDone}
       />
-      <Banner text={bannerText} concealed={banner === 'concealing' || banner === 'concealed'} />
+      <Banner
+        text={bannerText}
+        concealed={banner === 'concealing' || banner === 'concealed'}
+        clickThrough={current === 'photo'}
+      />
       <Nav
         current={current}
         onPreview={(page) => send({ type: 'PREVIEW', page })}
