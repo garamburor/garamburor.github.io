@@ -4,6 +4,7 @@ import { smallPhotoFile, type Photo } from '../../content';
 import type { PageProps } from '../types';
 import styles from './Photo.module.css';
 import { flightProgress, PHOTO_ENTER_MS, PHOTO_EXIT_MS } from './photoFlight';
+import { windowGrid } from '../../sketches/sequencerGrid';
 import { cssColor, photoSquareColor, photoSquareRects, usesPhotoSquares } from './squareCells';
 import { PhotoViewer } from './PhotoViewer';
 import { isOneStep, rotate } from './sphere';
@@ -31,6 +32,11 @@ const PHOTO_SIZE = { landscape: 0.27, portrait: 0.36 };
 const CAMERA = 2.9;
 /** Opacity of a photo at the very back. */
 const BACK_OPACITY = 0.3;
+/** The same for a square, which fades less to keep its colour. */
+const SQUARE_BACK_OPACITY = 0.8;
+/** How long a square takes to turn into its photo, or back, and all of them back on the Exit, in ms. */
+const MORPH_MS = 800;
+const EXIT_MORPH_MS = 400;
 /** The Photo squares flying to or from the sphere. */
 interface Flight {
   direction: 'enter' | 'exit';
@@ -52,6 +58,8 @@ interface Press {
   speedX: number;
   speedY: number;
 }
+
+const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
 const smoothstep = (from: number, to: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
@@ -108,42 +116,58 @@ export function PhotoSphere({
     let frame = 0;
     let last = 0;
 
-    const draw = () => {
+    /** How far each square has turned into its photo, 0 to 1. Unknown until the first draw. */
+    const shown: (number | undefined)[] = [];
+
+    /** Draws the sphere `ms` later. Returns whether any square is still turning into its photo, or back. */
+    const draw = (ms = 0): boolean => {
       const flying = flight.current;
+      const side = windowGrid().squareSize;
       const rects = flying && photoSquareRects();
+      const morph = ms / (flying?.direction === 'exit' ? EXIT_MORPH_MS : MORPH_MS);
+      let morphing = false;
       const inFocus = motion.focus;
       motion.positions.forEach((position, i) => {
         const button = buttons.current[i];
         if (!button) return;
         const [x, y, z] = rotate(motion.rotation, position);
         const depth = (CAMERA - 1) / (CAMERA - z); // 1 at the front, smaller behind
-        let scale = depth * (0.82 + 0.18 * smoothstep(0.75, 1, z));
+        const photoScale = depth * (0.82 + 0.18 * smoothstep(0.75, 1, z));
         let right = x * radius.current * depth;
         let down = -y * radius.current * depth;
-        let opacity = BACK_OPACITY + (1 - BACK_OPACITY) * smoothstep(-1, 0.7, z);
+        let squareOpacity = mix(SQUARE_BACK_OPACITY, 1, smoothstep(-1, 0.7, z));
         let square = i !== inFocus && !isOneStep(position, motion.positions[inFocus]!);
 
         if (flying && rects) {
           // Between its cell of the grid and its place on the sphere
-          const { left, top, size: side } = rects[i]!;
+          const { left, top } = rects[i]!;
           const there = flightProgress(flying.direction, flying.time, i, photos.length);
-          const mix = (cell: number, place: number) => cell + (place - cell) * there;
-          right = mix(left + side / 2 - element.clientWidth / 2, right);
-          down = mix(top + side / 2 - element.clientHeight / 2, down);
-          scale = mix(side / size, scale);
-          opacity = mix(1, opacity);
+          right = mix(left + side / 2 - element.clientWidth / 2, right, there);
+          down = mix(top + side / 2 - element.clientHeight / 2, down, there);
+          squareOpacity = mix(1, squareOpacity, there);
           square ||= flying.direction === 'exit' || there < 0.9;
         }
+
+        // A square keeps its size on the grid, and grows only as it turns into its photo
+        const goal = square ? 0 : 1;
+        const before = shown[i] ?? goal;
+        const now = goal ? Math.min(1, before + morph) : Math.max(0, before - morph);
+        shown[i] = now;
+        if (now !== goal) morphing = true;
+        const photo = smoothstep(0, 1, now);
+        const scale = mix(side / size, photoScale, photo);
+        const photoOpacity = mix(BACK_OPACITY, 1, smoothstep(-1, 0.7, z));
+        const opacity = mix(squareOpacity, photoOpacity, photo);
 
         button.style.transform =
           `translate(-50%, -50%) translate3d(${right.toFixed(2)}px, ${down.toFixed(2)}px, 0) ` +
           `scale(${scale.toFixed(4)})`;
         button.style.opacity = opacity.toFixed(3);
         button.style.zIndex = String(Math.round((z + 1) * 100));
-        if (square) button.dataset.square = '';
-        else delete button.dataset.square;
+        button.style.setProperty('--shown', photo.toFixed(3));
       });
       setFocus(inFocus);
+      return morphing;
     };
 
     const tick = (now: number) => {
@@ -153,7 +177,7 @@ export function PhotoSphere({
       const moving = motion.step(ms);
       const flying = flight.current;
       if (flying) flying.time += ms;
-      draw();
+      const morphing = draw(ms);
       let landed = false;
       if (flying) {
         landed = flying.time >= (flying.direction === 'enter' ? PHOTO_ENTER_MS : PHOTO_EXIT_MS);
@@ -163,13 +187,13 @@ export function PhotoSphere({
           flying.onDone = () => {}; // an Exit's squares may be drawn again
         }
       }
-      frame = moving || (flying && !landed) ? requestAnimationFrame(tick) : 0;
+      frame = moving || morphing || (flying && !landed) ? requestAnimationFrame(tick) : 0;
     };
 
     wake.current = () => {
       if (reducedMotion()) {
         motion.finish();
-        draw();
+        draw(Infinity);
       } else if (!frame) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
@@ -354,7 +378,7 @@ export function PhotoSphere({
     setOpen({
       index,
       from: button.getBoundingClientRect(),
-      square: button.dataset.square !== undefined,
+      square: Number(button.style.getPropertyValue('--shown')) < 0.5,
     });
     // Bring it to the front behind the viewer, so scrolling carries on from it
     motion.focusOn(index);
@@ -390,7 +414,6 @@ export function PhotoSphere({
                 '--square-color': cssColor(photoSquareColor(i)),
               } as CSSProperties
             }
-            data-square="" // `draw` changes it from here on
             tabIndex={i === focus ? 0 : -1}
             onClick={(event) => {
               // A click from the keyboard has detail 0 and never ends a drag

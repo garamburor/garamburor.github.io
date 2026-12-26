@@ -8,7 +8,7 @@ const FLY_MS = 800;
 /** The squares leave one after the other, spread over this long. */
 const STAGGER_MS = 200;
 /** On the Exit, the photos turn into squares for this long before the first leaves. */
-const TURN_MS = 200;
+const TURN_MS = 300;
 
 export const PHOTO_ENTER_MS = FLY_MS + STAGGER_MS;
 export const PHOTO_EXIT_MS = TURN_MS + PHOTO_ENTER_MS;

@@ -45,33 +45,21 @@
 }
 
 /* The photos away from Focus are squares, and all of them are while they fly to
-   or from Work. A square stretches to its photo's shape while the photo appears over it. */
+   or from Work. PhotoSphere.tsx sets --shown from 0 (a square) to 1 (a photo): the
+   square stretches to its photo's shape while the photo appears over it. */
 .square {
   position: absolute;
   inset: 0;
   background-color: var(--square-color);
+  transform: scale(
+    calc((1 - var(--shown)) / var(--root) + var(--shown)),
+    calc((1 - var(--shown)) * var(--root) + var(--shown))
+  );
 }
 
 .photo img {
   position: relative; /* Over its square */
-}
-
-.photo[data-square] .square {
-  transform: scale(calc(1 / var(--root)), var(--root));
-}
-
-.photo[data-square] img {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .square {
-    transition: transform 250ms ease-in-out;
-  }
-
-  .photo img {
-    transition: opacity 250ms ease-in-out;
-  }
+  opacity: var(--shown);
 }
 
 /* Its place on the sphere stays empty while it is in the viewer */
