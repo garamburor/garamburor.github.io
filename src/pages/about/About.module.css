@@ -285,7 +285,7 @@
   padding: 1dvw;
   font-size: 1dvw;
   white-space: nowrap; /* else the scramble can leave it wrapped in Chrome */
-  opacity: 0.8;
+  opacity: 0.6;
 }
 
 /* DIMENSIONS FOR PORTRAIT */

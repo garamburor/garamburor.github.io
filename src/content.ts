@@ -71,7 +71,7 @@ export const content = {
       image: '/media/portrait.jpg',
       alt: 'Portrait',
       credit: {
-        label: 'Photo by Inés Arámburo.',
+        label: 'Photo: Inés Arámburo.',
         url: 'https://www.inesaramburo.com/',
       } satisfies Link,
     },
