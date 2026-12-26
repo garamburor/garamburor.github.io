@@ -49,7 +49,7 @@
   visibility: hidden;
 }
 
-/* The viewer: one photo over everything, Banner and Nav included */
+/* The Viewer: one photo over everything, Banner and Nav included */
 .viewer {
   position: fixed;
   inset: 0;
@@ -71,18 +71,19 @@
 }
 
 .backdrop {
+  opacity: 0; /* Until PhotoViewer.tsx fades it in */
   position: absolute;
   inset: 0;
   background-color: var(--photo-bg-color);
 }
 
-/* As large as fits the window */
+/* As large as fits in 85% of the window */
 .frame {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: min(100dvw, 100dvh * var(--ratio));
-  height: min(100dvh, 100dvw / var(--ratio));
+  width: min(85dvw, 85dvh * var(--ratio));
+  height: min(85dvh, 85dvw / var(--ratio));
   will-change: transform;
 }
 

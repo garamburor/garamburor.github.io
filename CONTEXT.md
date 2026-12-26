@@ -59,7 +59,7 @@ _Avoid_: Carousel, gallery, slideshow, globe
 **Focus**: The place at the front of the Photo sphere, held by one photo at a time.
 _Avoid_: selected, active, current
 
-**Viewer**: One photo of the Photo sphere shown over the whole screen.
+**Viewer**: One photo of the Photo sphere shown large, over the faded Page.
 _Avoid_: lightbox, modal, zoom
 
 **Portrait**: The animated ASCII rendering of a photo of Guillermo on About's Step 4.

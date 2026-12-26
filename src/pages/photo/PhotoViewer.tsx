@@ -4,18 +4,21 @@ import { photoFile, smallPhotoFile, type Photo } from '../../content';
 import styles from './Photo.module.css';
 
 const ZOOM = { duration: 450, easing: 'cubic-bezier(0.3, 0, 0.1, 1)', fill: 'forwards' } as const;
+/** How much of the background colour covers the site: the rest shows at 50%. */
+const FADE = '0.5';
 
 interface PhotoViewerProps {
   photo: Photo;
   /** Where the photo was on the screen when it was clicked. */
   from: DOMRect;
-  /** Where it goes back to. Asked when closing: the window or the sphere may have changed. */
+  /** Where it goes back to. Asked when closing: the window may have been resized. */
   backTo: () => DOMRect;
   onClosed: () => void;
 }
 
 /**
- * One photo over the whole screen, zoomed out of its place on the Photo sphere.
+ * One photo at 85% of the screen, zoomed out of its place on the Photo sphere,
+ * which stays visible behind it at half its opacity.
  * A click, Escape, Enter or Space zooms it back.
  *
  * The small copy zooms in at once. The full photo covers it as soon as it has
@@ -29,13 +32,12 @@ export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps)
   const [zoomed, setZoomed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  /** The transform that makes the full-screen photo cover `rect`. */
+  /** The transform that makes the open photo cover `rect`. */
   const over = (rect: DOMRect) => {
-    const { offsetWidth, offsetHeight } = frame.current!;
+    const { offsetWidth } = frame.current!;
     const x = rect.left + rect.width / 2 - window.innerWidth / 2;
     const y = rect.top + rect.height / 2 - window.innerHeight / 2;
-    // By area, since a photo leaning along the sphere is a little narrower than flat
-    const scale = Math.sqrt((rect.width * rect.height) / (offsetWidth * offsetHeight));
+    const scale = rect.width / offsetWidth;
     return `translate(${x}px, ${y}px) scale(${scale})`;
   };
 
@@ -48,7 +50,7 @@ export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps)
   // Before the first paint, so the photo never flashes at full size
   useLayoutEffect(() => {
     dialog.current!.showModal();
-    const animation = zoom([over(from), 'none'], ['0', '1']);
+    const animation = zoom([over(from), 'none'], ['0', FADE]);
     animation.onfinish = () => setZoomed(true);
     return () => animation.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- opens once

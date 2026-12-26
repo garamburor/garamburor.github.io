@@ -25,9 +25,6 @@ const PHOTO_SIZE = { landscape: 0.27, portrait: 0.36 };
 const CAMERA = 2.9;
 /** Opacity of a photo at the very back. */
 const BACK_OPACITY = 0.3;
-/** How much the photos bend around the sphere: 0 has them all face the visitor. */
-const CURVE = 0.55;
-
 interface Press {
   id: number;
   kind: 'undecided' | 'turn' | 'scroll';
@@ -66,9 +63,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
   const [open, setOpen] = useState<{ index: number; from: DOMRect } | null>(null);
   /** The sphere's radius on screen, in px. */
   const radius = useRef(1);
-  /** Draws the sphere as it is now. */
-  const draw = useRef(() => {});
-  /** Draws it on every frame from now until it stops moving. */
+  /** Draws the sphere on every frame from now until it stops moving. */
   const wake = useRef(() => {});
   /** Whether the press that is ending was a drag, whose click must not open a photo. */
   const dragged = useRef(false);
@@ -79,19 +74,16 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
     let frame = 0;
     let last = 0;
 
-    draw.current = () => {
+    const draw = () => {
       motion.positions.forEach((position, i) => {
         const button = buttons.current[i];
         if (!button) return;
         const [x, y, z] = rotate(motion.rotation, position);
         const depth = (CAMERA - 1) / (CAMERA - z); // 1 at the front, smaller behind
         const scale = depth * (0.82 + 0.18 * smoothstep(0.75, 1, z));
-        // Lean along the surface: outwards on the near side, inwards on the far side
-        const leanY = Math.atan(x * z * 2) * CURVE;
-        const leanX = Math.atan(y * z * 2) * CURVE;
         button.style.transform =
           `translate(-50%, -50%) translate3d(${(x * radius.current * depth).toFixed(2)}px, ${(-y * radius.current * depth).toFixed(2)}px, 0) ` +
-          `perspective(${Math.round(size * 3)}px) rotateY(${leanY.toFixed(4)}rad) rotateX(${leanX.toFixed(4)}rad) scale(${scale.toFixed(4)})`;
+          `scale(${scale.toFixed(4)})`;
         button.style.opacity = (BACK_OPACITY + (1 - BACK_OPACITY) * smoothstep(-1, 0.7, z)).toFixed(
           3,
         );
@@ -104,14 +96,14 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       // Long gaps (a hidden tab, a slow frame) don't make the sphere jump
       const moving = motion.step(Math.min(50, now - last));
       last = now;
-      draw.current();
+      draw();
       frame = moving ? requestAnimationFrame(tick) : 0;
     };
 
     wake.current = () => {
       if (reducedMotion()) {
         motion.finish();
-        draw.current();
+        draw();
       } else if (!frame) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
@@ -127,7 +119,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       radius.current = side * RADIUS[shape];
       size = side * PHOTO_SIZE[shape];
       element.style.setProperty('--size', `${size}px`);
-      draw.current();
+      draw();
     });
     observer.observe(element);
 
@@ -252,11 +244,16 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
     wake.current();
   };
 
-  /** Where the open photo is on the sphere now, for the viewer to shrink back to. */
-  const photoRect = () => {
-    motion.finish();
-    draw.current();
-    return buttons.current[open!.index]!.getBoundingClientRect();
+  /** The place in Focus, which the open photo shrinks back to. The sphere may still be turning to it. */
+  const focusRect = () => {
+    const { left, top, width, height } = stage.current!.getBoundingClientRect();
+    const { offsetWidth, offsetHeight } = buttons.current[open!.index]!;
+    return new DOMRect(
+      left + (width - offsetWidth) / 2,
+      top + (height - offsetHeight) / 2,
+      offsetWidth,
+      offsetHeight,
+    );
   };
 
   return (
@@ -285,7 +282,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
         <PhotoViewer
           photo={photos[open.index]!}
           from={open.from}
-          backTo={photoRect}
+          backTo={focusRect}
           onClosed={() => {
             setOpen(null);
             buttons.current[open.index]?.focus({ preventScroll: true });

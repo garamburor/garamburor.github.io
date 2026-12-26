@@ -74,7 +74,7 @@ App
          ├─ ContactPage          LinkedIn / Mail / Github links + footer
          ├─ PhotoPage
          │  └─ PhotoSphere       15 small photos, moved with CSS transforms
-         │     └─ PhotoViewer    the clicked photo, full screen
+         │     └─ PhotoViewer    the clicked photo, at 85% of the window
          └─ NotFoundPage         empty; the Banner carries "4O4"
 ```
 
@@ -306,8 +306,9 @@ the wheel of a TP-7 that is on scrubs instead.
 
 ### The Photo sphere
 
-- The photos are spread evenly over a sphere centred in the window. Each leans
-  with the surface but stays upright; those further back are smaller and fainter.
+- The photos are spread evenly over a sphere centred in the window. The
+  sphere only sets where each goes: the photos themselves are flat, facing the
+  visitor, and those further back are smaller and fainter.
 - **Scrolling** brings the next or previous photo into Focus: one notch of a mouse
   wheel is one photo, and the scroll always ends on a photo. The photos form a
   loop where each is beside the one before, and the next one always comes up from
@@ -316,7 +317,8 @@ the wheel of a TP-7 that is on scrubs instead.
   next scroll carries on from the photo nearest the front.
 - **On touch screens** a swipe that starts up or down scrolls, one that starts
   sideways turns the sphere, and so does any drag after holding still for 200 ms.
-- **Clicking** any photo zooms it into the Viewer, over the Nav and Banner. Another
+- **Clicking** any photo zooms it into the Viewer, at 85% of the window. The rest
+  of the site stays behind it at 50% opacity. Another
   click, Escape, Enter or Space zooms it back, into Focus.
 - With reduced motion, turns and zooms are instant.
 - **Memory**: a photo takes 4 bytes per pixel once decoded, however small its file.
