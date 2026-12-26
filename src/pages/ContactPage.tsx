@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
-import { scramble, SCRAMBLE_SECONDS } from '../components/scramble/scramble';
+import { scramble, SCRAMBLE_SECONDS, shuffle } from '../components/scramble/scramble';
 import { ScrambleText } from '../components/scramble/ScrambleText';
 import { content } from '../content';
 import styles from './ContactPage.module.css';
@@ -15,7 +15,7 @@ const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
 /**
  * Contact: the links and footer fade in on Enter while each one's letters
  * scramble (the same Reveal as About's text), and fade out on Exit (300 ms).
- * Hovering a link (not touching it) plays its scramble again.
+ * Hovering a link (not touching it) briefly mixes up its letters.
  */
 export default function ContactPage(props: PageProps) {
   const scope = useFadeTransitions(props, ENTER);
@@ -36,10 +36,14 @@ export default function ContactPage(props: PageProps) {
   }, []);
 
   // A tap also sends pointerenter, so touch doesn't count as a hover.
-  // Scrambling the same element as the Enter does restarts it rather than overlapping.
-  const scrambleOnHover = (event: PointerEvent<HTMLAnchorElement>) => {
+  // Shuffling the same element that the Enter scrambles replaces it rather than overlapping.
+  const shuffleOnHover = (event: PointerEvent<HTMLAnchorElement>) => {
     const link = event.currentTarget.parentElement;
-    if (event.pointerType !== 'touch' && link) stops.current.set(link, scramble(link));
+    if (event.pointerType !== 'touch' && link) stops.current.set(link, shuffle(link));
+  };
+  const stopOnLeave = (event: PointerEvent<HTMLAnchorElement>) => {
+    const link = event.currentTarget.parentElement;
+    if (event.pointerType !== 'touch' && link) stops.current.get(link)?.();
   };
 
   return (
@@ -51,7 +55,8 @@ export default function ContactPage(props: PageProps) {
             <a
               href={url}
               aria-label={label}
-              onPointerEnter={scrambleOnHover}
+              onPointerEnter={shuffleOnHover}
+              onPointerLeave={stopOnLeave}
               {...(opensNewTab(url) && { target: '_blank', rel: 'noopener noreferrer' })}
             >
               <ScrambleText text={label} />
