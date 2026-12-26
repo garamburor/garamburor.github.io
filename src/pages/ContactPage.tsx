@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { scramble, SCRAMBLE_SECONDS } from '../components/scramble/scramble';
 import { ScrambleText } from '../components/scramble/ScrambleText';
+import { ShuffleLink } from '../components/scramble/ShuffleLink';
 import { content } from '../content';
 import styles from './ContactPage.module.css';
 import type { PageProps } from './types';
 import { useFadeTransitions } from './useFadeTransitions';
-
-/** Opens web links in a new tab; "mailto:" links open the mail app directly. */
-const opensNewTab = (url: string) => url.startsWith('http');
 
 /** The Enter fade lasts exactly as long as the scramble, with linear opacity (as About's). */
 const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
@@ -15,6 +13,7 @@ const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
 /**
  * Contact: the links and footer fade in on Enter while each one's letters
  * scramble (the same Reveal as About's text), and fade out on Exit (300 ms).
+ * Hovering a link plays its own effect (see ShuffleLink).
  */
 export default function ContactPage(props: PageProps) {
   const scope = useFadeTransitions(props, ENTER);
@@ -37,13 +36,7 @@ export default function ContactPage(props: PageProps) {
       <div className={styles.info}>
         {content.contact.links.map(({ label, url }) => (
           <div key={label} className={styles.link}>
-            <a
-              href={url}
-              aria-label={label}
-              {...(opensNewTab(url) && { target: '_blank', rel: 'noopener noreferrer' })}
-            >
-              <ScrambleText text={label} />
-            </a>
+            <ShuffleLink label={label} url={url} underlined />
           </div>
         ))}
       </div>

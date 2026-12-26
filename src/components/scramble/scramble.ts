@@ -6,6 +6,9 @@
  * its real glyph and draws a random one on top, centred in the same slot (see
  * `.char` in Scramble.module.css). So the random letters are the same size as the
  * text and nothing moves or rewraps while they change.
+ *
+ * `shuffle()` is the hover effect of ShuffleLink: a shorter variant that
+ * mixes up the text's own letters instead of drawing random ones.
  */
 
 /** Time between two rounds of random letters, in milliseconds. */
@@ -16,6 +19,13 @@ export const SCRAMBLED_ROUNDS = 4;
 export const SETTLE_ROUNDS = 4;
 /** How long the whole scramble lasts, from the first random letter to the last real one, in seconds. */
 export const SCRAMBLE_SECONDS = ((SCRAMBLED_ROUNDS + SETTLE_ROUNDS) * ROUND_MS) / 1000;
+
+/** Time each mixed-up order of a hovered link's letters shows, in milliseconds. */
+const SHUFFLE_MS = 90;
+/** How many mixed-up orders show before the real one is back. */
+const SHUFFLES = 3;
+/** How long the whole shuffle lasts, in seconds. */
+export const SHUFFLE_SECONDS = (SHUFFLES * SHUFFLE_MS) / 1000;
 
 /** Marks each letter span written by `ScrambleText`. */
 export const CHAR_ATTRIBUTE = 'data-char';
@@ -78,6 +88,49 @@ export function scramble(root: Element): () => void {
   function stop() {
     clearInterval(timer);
     clear();
+    if (running.get(root) === stop) running.delete(root);
+  }
+  running.set(root, stop);
+  return stop;
+}
+
+/** The same letters in a random order (Fisher–Yates). */
+function mixed(letters: string[]): string[] {
+  const result = [...letters];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j]!, result[i]!];
+  }
+  return result;
+}
+
+/**
+ * Mixes up the order of the letters inside `root` a few times, then puts them
+ * back, replacing any scramble or shuffle it was already playing. The letters
+ * really move, so each keeps its own width. Returns a function that stops it
+ * and shows the real text.
+ */
+export function shuffle(root: Element): () => void {
+  running.get(root)?.();
+  const spans = Array.from(root.querySelectorAll<HTMLElement>(`[${CHAR_ATTRIBUTE}]`));
+  const letters = spans.map((span) => span.textContent ?? '');
+  const show = (order: string[]) =>
+    spans.forEach((span, i) => {
+      span.textContent = order[i] ?? '';
+    });
+  if (reducedMotion()) return () => {};
+
+  let shown = 1;
+  show(mixed(letters));
+  const timer = setInterval(() => {
+    if (shown === SHUFFLES) return stop();
+    shown += 1;
+    show(mixed(letters));
+  }, SHUFFLE_MS);
+
+  function stop() {
+    clearInterval(timer);
+    show(letters);
     if (running.get(root) === stop) running.delete(root);
   }
   running.set(root, stop);

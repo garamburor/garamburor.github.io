@@ -218,7 +218,10 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   real text, which keeps its layout, so nothing changes size. Skipped with
   reduced motion.
 - Contact's links and footer play the same scramble, each on its own, during
-  the Page Enter.
+  the Page Enter. Hovering a link (not touching it) mixes up the order of
+  its own letters three times, 90 ms each, then puts them back, while its
+  underline redraws from left to right and it grows by 5%; leaving the link puts
+  the letters back at once. Skipped with reduced motion.
 - The Portrait is real text, one element per character in 40 rows, sharing one
   box with the photo that shows on hover. The box is 60% of the window's height,
   or less if that would be wider than the window. CSS sizes the grid and the
@@ -226,6 +229,7 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   The text can be selected and copied: the photo hides while pressing and while text is selected.
 - The photo's credit, a link in the bottom left corner (Contact's footer mirrored,
   text blue at 60%), scrambles and fades in with the Portrait and fades out with it.
+  Hovering it plays the same effect as Contact's links, without the underline.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 

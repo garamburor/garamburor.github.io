@@ -20,10 +20,10 @@
   opacity: 0;
 }
 
-/* Links look like normal text */
+/* Links look like normal text; ShuffleLink draws their underline */
 .contact a {
   color: inherit;
-  text-decoration: inherit;
+  text-decoration: none;
 }
 
 .blank {
@@ -42,8 +42,6 @@
 .link {
   font-size: 2.5dvw;
   font-weight: normal;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
   text-align: center;
 }
 
