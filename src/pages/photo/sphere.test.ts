@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { angleBetween, multiply, photoPositions, photoRotations, rotate, turn } from './sphere';
+import {
+  angleBetween,
+  isOneStep,
+  multiply,
+  photoPositions,
+  photoRotations,
+  rotate,
+  turn,
+} from './sphere';
 import { SphereMotion } from './sphereMotion';
 
 const COUNT = 15;
@@ -21,6 +29,15 @@ describe('photoPositions', () => {
     expect(positions).toHaveLength(COUNT);
     expect(Math.min(...nearest)).toBeGreaterThan(45);
     expect(Math.max(...nearest)).toBeLessThan(60);
+  });
+
+  it('has four to six photos one step from each, the next and previous included', () => {
+    positions.forEach((position, i) => {
+      const around = positions.filter((other) => other !== position && isOneStep(position, other));
+      expect(around.length).toBeGreaterThanOrEqual(4);
+      expect(around.length).toBeLessThanOrEqual(6);
+      expect(around).toContain(positions[(i + 1) % COUNT]);
+    });
   });
 
   it('puts each photo next to the one before, all the way around', () => {

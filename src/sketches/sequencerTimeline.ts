@@ -47,10 +47,15 @@ export function planSquares(count: number, random: () => number = Math.random) {
 
 /**
  * A square's state at time `t`: null before it appears, then 'palette' while
- * it shows its palette colour, then 'settled' (the switch is instant).
+ * it shows its palette colour, then 'settled' (the switch is instant). A Photo
+ * square is there from the start.
  */
-export function squareState(t: number, appearAt: number): 'palette' | 'settled' | null {
-  if (t < appearAt) return null;
+export function squareState(
+  t: number,
+  appearAt: number,
+  isPhotoSquare = false,
+): 'palette' | 'settled' | null {
+  if (t < appearAt) return isPhotoSquare ? 'palette' : null;
   return t < appearAt + SQUARE_HOLD_MS ? 'palette' : 'settled';
 }
 

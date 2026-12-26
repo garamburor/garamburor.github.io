@@ -1,9 +1,11 @@
 import { useAnimate } from 'motion/react-mini';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closeAudio } from '../audio/siteAudio';
 import { P5Sketch } from '../components/P5Sketch';
 import { reducedMotion } from '../components/scramble/scramble';
 import { createSequencer } from '../sketches/sequencer';
+import { PhotoSquares } from './photo/PhotoSquares';
+import { usesPhotoSquares } from './photo/squareCells';
 import { WORK_SLIDE_IN_MS, WORK_SLIDE_OUT_MS } from './transitionTimes';
 import type { PageProps } from './types';
 import { ApcSynth } from './work/ApcSynth';
@@ -52,9 +54,10 @@ function measureOffstage(root: HTMLElement | null) {
  * the grid draws itself from the top right corner, then the Instax stack
  * slides in from the left, the APC synth from the bottom, the TP-7 from the
  * right and the Coffee mug from the top left corner. Exit: the same in reverse.
- * With reduced motion both are instant.
+ * With reduced motion both are instant. Going to Photo, the Exit leaves the
+ * Photo squares behind; coming from Photo, the Enter starts with them.
  */
-export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) {
+export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: PageProps) {
   const [animated] = useState(() => !reducedMotion());
   const [scope, animate] = useAnimate<HTMLElement>();
   const [sequencerRunning, setSequencerRunning] = useState(false);
@@ -64,6 +67,9 @@ export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) 
   // The Coffee mug is away while the Sequencer runs. It stays as it is once the Exit starts.
   const [mugConcealed, setMugConcealed] = useState(false);
   if (phase !== 'exiting' && mugConcealed !== sequencerRunning) setMugConcealed(sequencerRunning);
+
+  /** Whether the canvas was left with the Photo squares, by an Exit to Photo that was called off. */
+  const squaresLeft = useRef(false);
 
   // Leaving Work releases the audio everything here shares.
   useEffect(() => closeAudio, []);
@@ -100,11 +106,14 @@ export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) 
         for (const { element, away } of parts) element.style.transform = entering ? '' : away;
       };
       if (entering) {
-        await sequencer.enter();
+        await sequencer.enter(squaresLeft.current || usesPhotoSquares(from, 'work'));
+        squaresLeft.current = false;
         if (!cancelled) await slide(SLIDE_IN);
       } else {
         await slide(SLIDE_OUT);
-        if (!cancelled) await sequencer.exit();
+        if (cancelled) return;
+        squaresLeft.current = usesPhotoSquares('work', to);
+        await sequencer.exit(squaresLeft.current);
       }
     }
 
@@ -118,11 +127,14 @@ export default function WorkPage({ phase, onEnterDone, onExitDone }: PageProps) 
     return () => {
       cancelled = true;
     };
+    // `from` and `to` are read when the phase starts: a later click doesn't restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, animate, sequencer, animated, onEnterDone, onExitDone]);
 
   return (
     <section ref={scope} className={styles.work}>
+      {/* Under the canvas, until it draws them itself and then covers them */}
+      {animated && phase === 'entering' && usesPhotoSquares(from, 'work') && <PhotoSquares />}
       <P5Sketch sketch={sequencer.sketch} className={styles.sequencer} />
       <Columns chevrons={phase === 'shown'}>
         <InstaxStack />

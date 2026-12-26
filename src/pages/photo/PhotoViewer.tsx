@@ -11,6 +11,12 @@ interface PhotoViewerProps {
   photo: Photo;
   /** Where the photo was on the screen when it was clicked. */
   from: DOMRect;
+  /** The colour of the photo's square. */
+  squareColor: string;
+  /** How far the square had turned into the photo when it was clicked, 0 to 1. */
+  shown: number;
+  /** The Page is Exiting: close now. */
+  leaving: boolean;
   /** Where it goes back to. Asked when closing: the window may have been resized. */
   backTo: () => DOMRect;
   onClosed: () => void;
@@ -24,7 +30,15 @@ interface PhotoViewerProps {
  * The small copy zooms in at once. The full photo covers it as soon as it has
  * loaded, and is dropped on closing, so only one is ever in memory.
  */
-export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps) {
+export function PhotoViewer({
+  photo,
+  from,
+  squareColor,
+  shown,
+  leaving,
+  backTo,
+  onClosed,
+}: PhotoViewerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -80,6 +94,11 @@ export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps)
     zoom([transform, over(backTo())], [opacity, '0']).onfinish = onClosed;
   };
 
+  useEffect(() => {
+    if (leaving) close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the Exit starts
+  }, [leaving]);
+
   return (
     <dialog
       ref={dialog}
@@ -101,10 +120,23 @@ export function PhotoViewer({ photo, from, backTo, onClosed }: PhotoViewerProps)
       <div ref={backdrop} className={styles.backdrop} />
       <div
         ref={frame}
-        className={styles.frame}
-        style={{ '--ratio': photo.width / photo.height } as CSSProperties}
+        className={`${styles.frame} ${styles.morph}`}
+        style={
+          {
+            '--ratio': photo.width / photo.height,
+            '--root': Math.sqrt(photo.width / photo.height),
+            '--square-color': squareColor,
+            '--shown-from': shown,
+          } as CSSProperties
+        }
       >
-        <img src={smallPhotoFile(photo)} alt={photo.alt} draggable={false} />
+        <img
+          src={smallPhotoFile(photo)}
+          className={styles.picture}
+          alt={photo.alt}
+          draggable={false}
+        />
+        <div className={styles.square} />
         {zoomed && loaded && (
           <img src={photoFile(photo)} className={styles.full} alt="" draggable={false} />
         )}

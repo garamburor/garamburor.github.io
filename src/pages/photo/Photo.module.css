@@ -44,6 +44,40 @@
   pointer-events: none; /* No image menu on a long press */
 }
 
+/* The photos away from Focus are squares, and all of them are while they fly to
+   or from Work. --shown goes from 0 (a square) to 1 (a photo). In between, the
+   square and its photo always have the same outline, which stretches from one
+   shape to the other while the colour fades off the photo. */
+@property --shown {
+  syntax: '<number>'; /* So that the Viewer can animate it */
+  inherits: true;
+  initial-value: 1;
+}
+
+.morph {
+  /* The outline's width and height, as shares of the whole photo's */
+  --x: calc((1 - var(--shown)) / var(--root) + var(--shown));
+  --y: calc((1 - var(--shown)) * var(--root) + var(--shown));
+  /* How much larger the photo must be to fill the outline without distortion */
+  --fill: max(var(--x), var(--y));
+}
+
+.morph .picture {
+  transform: scale(var(--fill));
+  clip-path: inset(
+    calc((1 - var(--y) / var(--fill)) * 50%) calc((1 - var(--x) / var(--fill)) * 50%)
+  );
+  opacity: min(1, var(--shown) * 20); /* Not there at all under a full square */
+}
+
+.square {
+  position: absolute;
+  inset: 0;
+  background-color: var(--square-color);
+  transform: scale(var(--x), var(--y));
+  opacity: calc(1 - var(--shown));
+}
+
 /* Its place on the sphere stays empty while it is in the viewer */
 .opened {
   visibility: hidden;
@@ -92,6 +126,19 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* A square that was clicked turns into its photo while it zooms in */
+@media (prefers-reduced-motion: no-preference) {
+  .frame {
+    animation: open 450ms ease-in-out;
+  }
+}
+
+@keyframes open {
+  from {
+    --shown: var(--shown-from);
+  }
 }
 
 .full {

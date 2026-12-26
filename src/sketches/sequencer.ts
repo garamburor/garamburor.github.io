@@ -11,6 +11,8 @@
  */
 import type p5 from 'p5';
 import { openAudio, sequencerClock, type SiteAudio } from '../audio/siteAudio';
+import { photoCells, photoSquareColor } from '../pages/photo/squareCells';
+import { PALETTE, windowGrid } from './sequencerGrid';
 import { CANVAS_ENTER_MS, lineProgress, planSquares, squareState } from './sequencerTimeline';
 
 /** p5 runs these when `remove()` is called (not in @types/p5). */
@@ -28,10 +30,16 @@ const midiToFreq = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 export interface SequencerHandle {
   /** The p5 sketch to run (pass it to `P5Sketch`). */
   sketch: (p: p5) => void;
-  /** Plays the Enter; resolves when the grid is fully drawn. */
-  enter(): Promise<void>;
-  /** Stops the sound and plays the Exit; resolves when the canvas is empty. */
-  exit(): Promise<void>;
+  /**
+   * Plays the Enter; resolves when the grid is fully drawn. `withPhotoSquares`,
+   * the Photo squares are there from the start.
+   */
+  enter(withPhotoSquares: boolean): Promise<void>;
+  /**
+   * Stops the sound and plays the Exit; resolves when the canvas is empty, or,
+   * `withPhotoSquares`, when only those are left.
+   */
+  exit(withPhotoSquares: boolean): Promise<void>;
 }
 
 /**
@@ -48,13 +56,14 @@ export function createSequencer({
   onRunning: (running: boolean) => void;
 }): SequencerHandle {
   // Animation requested before the sketch was set up, if any
-  let pending: { direction: Direction; resolve: () => void } | null = null;
-  let start: ((direction: Direction, resolve: () => void) => void) | null = null;
+  let pending: Request | null = null;
+  let start: ((request: Request) => void) | null = null;
 
-  const play = (direction: Direction) =>
+  const play = (direction: Direction, withPhotoSquares: boolean) =>
     new Promise<void>((resolve) => {
-      if (start) start(direction, resolve);
-      else pending = { direction, resolve };
+      const request = { direction, withPhotoSquares, resolve };
+      if (start) start(request);
+      else pending = request;
     });
 
   return {
@@ -62,32 +71,38 @@ export function createSequencer({
       sequencer(p, startHidden, onRunning, (startFn) => {
         start = startFn;
         if (pending) {
-          startFn(pending.direction, pending.resolve);
+          startFn(pending);
           pending = null;
         }
       }),
-    enter: () => play('enter'),
-    exit: () => play('exit'),
+    enter: (withPhotoSquares) => play('enter', withPhotoSquares),
+    exit: (withPhotoSquares) => play('exit', withPhotoSquares),
   };
 }
 
 type Direction = 'enter' | 'exit';
 
-interface Animation {
+interface Request {
   direction: Direction;
-  startedAt: number;
+  withPhotoSquares: boolean;
   resolve: () => void;
+}
+
+interface Animation extends Request {
+  startedAt: number;
   /** When each cell's square appears, by `row * cols + col` */
   appearAt: number[];
   /** The palette colour each cell's square shows */
   squareColor: p5.Color[];
+  /** The cells that are Photo squares */
+  photoSquares: Set<number>;
 }
 
 function sequencer(
   p: p5,
   startHidden: boolean,
   onRunning: (running: boolean) => void,
-  onReady: (start: (direction: Direction, resolve: () => void) => void) => void,
+  onReady: (start: (request: Request) => void) => void,
 ) {
   // Grid size
   let cols = 32;
@@ -178,14 +193,20 @@ function sequencer(
   }
 
   /** Starts the Enter or the Exit, from the first frame. */
-  function startAnimation(direction: Direction, resolve: () => void) {
+  function startAnimation(request: Request) {
     animation?.resolve(); // a newer request replaces an unfinished one
-    if (direction === 'exit') {
+    if (request.direction === 'exit') {
       stopSynth(); // silence, as when leaving Work
       isPressed = false;
     }
     hidden = false;
-    animation = { direction, startedAt: performance.now(), resolve, appearAt: [], squareColor: [] };
+    animation = {
+      ...request,
+      startedAt: performance.now(),
+      appearAt: [],
+      squareColor: [],
+      photoSquares: new Set(),
+    };
     planAnimation(animation);
     p.loop();
   }
@@ -207,13 +228,20 @@ function sequencer(
 
   /** Picks the squares' order and colours for the current layout. */
   function planAnimation(anim: Animation) {
-    const { rowCount, colCount } = lattice();
+    const { firstRow, firstCol, rowCount, colCount } = lattice();
     const { appearAt, order } = planSquares(rowCount * colCount);
     anim.appearAt = appearAt;
     anim.squareColor = new Array<p5.Color>(rowCount * colCount);
     // Colours in turn, in the order the squares appear (as when pressing notes)
     order.forEach((cell, rank) => {
       anim.squareColor[cell] = colors[rank % colors.length]!;
+    });
+    anim.photoSquares.clear();
+    if (!anim.withPhotoSquares) return;
+    photoCells({ rows, cols }).forEach(({ row, col }, photo) => {
+      const cell = (row - firstRow) * colCount + (col - firstCol);
+      anim.photoSquares.add(cell);
+      anim.squareColor[cell] = p.color(...photoSquareColor(photo));
     });
   }
 
@@ -228,7 +256,7 @@ function sequencer(
     for (let r = 0; r < rowCount; r++) {
       for (let c = 0; c < colCount; c++) {
         const cell = r * colCount + c;
-        const state = squareState(t, anim.appearAt[cell] ?? 0);
+        const state = squareState(t, anim.appearAt[cell] ?? 0, anim.photoSquares.has(cell));
         if (state === null) continue;
         const i = r + firstRow;
         const j = c + firstCol;
@@ -267,7 +295,8 @@ function sequencer(
         redrawCells();
       } else {
         hidden = true;
-        p.clear();
+        // Before the first square: empty, except for the Photo squares
+        drawAnimationFrame(anim, -1);
       }
       anim.resolve();
       return;
@@ -323,20 +352,13 @@ function sequencer(
 
   // Lay the grid out for the window size (this also clears it and stops the sound)
   function layout() {
-    const winWidth = window.innerWidth;
-    const winHeight = window.innerHeight;
     if (audio) onRunning(false);
     stopSynth();
-    p.resizeCanvas(winWidth, winHeight);
-    // 32 steps in landscape, 16 in portrait
-    cols = window.matchMedia('(orientation: portrait)').matches ? 16 : 32;
+    p.resizeCanvas(window.innerWidth, window.innerHeight);
+    ({ cols, rows, squareSize, xOffset, yOffset } = windowGrid());
     sequencerClock.stepsPerLoop = cols;
-    squareSize = (winWidth * 0.98) / cols;
-    rows = Math.floor((winHeight * 0.98) / squareSize);
     gridHeight = rows * squareSize;
     gridWidth = cols * squareSize;
-    xOffset = (winWidth - gridWidth) * 0.5;
-    yOffset = (winHeight - gridHeight) * 0.5;
     initializeGrid();
     if (animation)
       planAnimation(animation); // carries on from the same point
@@ -395,13 +417,7 @@ function sequencer(
   }
 
   p.setup = () => {
-    colors = [
-      p.color(254, 250, 235), // stroke colour
-      p.color(246, 192, 106), // warm gold
-      p.color(6, 41, 118), // rich blue
-      p.color(244, 122, 96), // soft coral
-      p.color(92, 64, 107), // deep purple
-    ];
+    colors = PALETTE.map((rgb) => p.color(...rgb));
     const canvas = p.createCanvas(window.innerWidth, window.innerHeight);
     canvas.mousePressed(() => {
       isPressed = true;

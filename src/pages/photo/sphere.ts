@@ -20,6 +20,12 @@ const unit = (a: Vec): Vec => times(a, 1 / (Math.hypot(...a) || 1));
 /** Angle between two points of the sphere, seen from its centre. */
 export const angleBetween = (a: Vec, b: Vec) => Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
 
+/**
+ * Whether two photos are next to each other on the sphere. Each has four to six
+ * around it, within 65 degrees, and the next ones start at 75.
+ */
+export const isOneStep = (a: Vec, b: Vec) => angleBetween(a, b) < (70 * Math.PI) / 180;
+
 /** The direction to leave `from` in to reach `to` along the surface. */
 const heading = (from: Vec, to: Vec) => unit(minus(to, times(from, dot(from, to))));
 

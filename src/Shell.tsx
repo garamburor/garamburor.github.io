@@ -43,7 +43,7 @@ export function Shell() {
   });
   const [preloader] = useState(() => new Preloader((page) => send({ type: 'READY', page })));
 
-  const { current, mounted, target, bannerText } = snapshot.context;
+  const { current, mounted, previous, target, bannerText } = snapshot.context;
   const { navigation, banner } = snapshot.value;
 
   // URL -> machine. "/" is rewritten to "/work" without adding a history entry.
@@ -107,7 +107,10 @@ export function Shell() {
   return (
     <PreloaderContext value={preloader}>
       <PageArea
+        current={current}
         mounted={mounted}
+        from={previous}
+        to={target}
         phase={phases[navigation] ?? 'shown'}
         onEnterDone={onEnterDone}
         onExitDone={onExitDone}

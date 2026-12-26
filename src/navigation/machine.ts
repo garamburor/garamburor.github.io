@@ -27,6 +27,8 @@ export interface SiteContext {
   current: PageId;
   /** Page mounted in the Page area, or null while it's empty. */
   mounted: PageId | null;
+  /** Page that was left for the current one, or null on a first visit. */
+  previous: PageId | null;
   /** Latest Page requested (by URL). The navigation region always heads here. */
   target: PageId;
   /** Pages that are Ready (code and arrival media loaded). */
@@ -101,11 +103,13 @@ export const siteMachine = setup({
 
     /** Exit finished and the target is Ready: switch everything and mount it. */
     swapAndMount: assign({
+      previous: ({ context }) => context.current,
       current: ({ context }) => context.target,
       mounted: ({ context }) => context.target,
     }),
     /** Exit finished but the target isn't Ready: switch Theme, leave the Page area empty. */
     swapThemeOnly: assign({
+      previous: ({ context }) => context.current,
       current: ({ context }) => context.target,
       mounted: null,
     }),
@@ -125,6 +129,7 @@ export const siteMachine = setup({
   context: ({ input }) => ({
     current: input.initialPage,
     mounted: null,
+    previous: null,
     target: input.initialPage,
     ready: [],
     preview: null,
