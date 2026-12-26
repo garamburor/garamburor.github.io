@@ -22,12 +22,11 @@
   font-style: normal;
   font-family: 'Montserrat';
   color: var(--photo-tx-color);
-  /* Things to play with, not to select: no text or image selection, long-press
-     menu or blue flash on touch screens */
+  /* Things to play with, not to select: no text or image selection, or
+     long-press menu on touch screens */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 /* The Sequencer's canvas, under everything else */
