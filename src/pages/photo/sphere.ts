@@ -40,12 +40,12 @@ export function multiply(a: Quat, b: Quat): Quat {
   return [q[0] * k, q[1] * k, q[2] * k, q[3] * k];
 }
 
-/** A turn around the vertical and horizontal axes of the screen, in radians. */
-export function turn(right: number, down: number): Quat {
-  const angle = Math.hypot(right, down);
+/** A turn around the axes of the screen, in radians. `roll` turns it like a wheel, anticlockwise. */
+export function turn(right: number, down: number, roll = 0): Quat {
+  const angle = Math.hypot(right, down, roll);
   if (angle === 0) return IDENTITY;
   const k = Math.sin(angle / 2) / angle;
-  return [down * k, right * k, 0, Math.cos(angle / 2)];
+  return [down * k, right * k, roll * k, Math.cos(angle / 2)];
 }
 
 export function rotate(q: Quat, v: Vec): Vec {

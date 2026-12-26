@@ -315,15 +315,18 @@ the wheel of a TP-7 that is on scrubs instead.
   below. The arrow keys do the same.
 - **Dragging** turns the sphere freely; it glides to a stop and stays there. The
   next scroll carries on from the photo nearest the front.
+- **On its own**: the sphere turns on arrival, swaying over all three axes, about 25 s
+  a turn. Any scroll, press or drag stops it, and it starts again after 2 s without
+  input (the Legacy timing). It stays still while the Viewer is open.
 - **On touch screens** a swipe that starts up or down scrolls, one that starts
   sideways turns the sphere, and so does any drag after holding still for 200 ms.
 - **Clicking** any photo zooms it into the Viewer, at 85% of the window. The rest
   of the site stays behind it at 50% opacity. Another
   click, Escape, Enter or Space zooms it back, into Focus.
-- With reduced motion, turns and zooms are instant.
+- With reduced motion, turns and zooms are instant and it never turns on its own.
 - **Memory**: a photo takes 4 bytes per pixel once decoded, however small its file.
   The 15 full photos take about 340 MB, which crashed phones; the small ones take
-  29 MB. The Viewer holds one full photo at a time. Nothing runs while the sphere is still.
+  29 MB. The Viewer holds one full photo at a time. Each frame only moves 15 elements.
 - **Adding a photo**: put the full one in `public/media/photos/`, a copy resized to
   about 480,000 pixels (600 × 800 for a 3:4 photo) with the same name in
   `public/media/photos/small/`, and add it to `content.ts`.

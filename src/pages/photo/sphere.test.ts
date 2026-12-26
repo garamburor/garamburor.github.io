@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { angleBetween, photoPositions, photoRotations, rotate, turn } from './sphere';
+import { angleBetween, multiply, photoPositions, photoRotations, rotate, turn } from './sphere';
 import { SphereMotion } from './sphereMotion';
 
 const COUNT = 15;
@@ -92,6 +92,25 @@ describe('SphereMotion', () => {
     scroll(motion, 1);
     expect(motion.focus).toBe((focus + 1) % COUNT);
     expect(depth(motion, motion.focus)).toBeCloseTo(1);
+  });
+
+  it('turns on its own on more than one axis, until it is held', () => {
+    const motion = new SphereMotion(COUNT);
+    const start = motion.rotation;
+    for (let i = 0; i < 600; i++) expect(motion.step(16)).toBe(true);
+    const [x, y, z, w] = start;
+    const turned = multiply(motion.rotation, [-x, -y, -z, w]);
+    expect(turned.slice(0, 3).filter((axis) => Math.abs(axis) > 0.05).length).toBeGreaterThan(1);
+    motion.hold();
+    expect(motion.step(16)).toBe(false);
+  });
+
+  it('scrolls on from the photo nearest the front after turning on its own', () => {
+    const motion = new SphereMotion(COUNT);
+    for (let i = 0; i < 600; i++) motion.step(16);
+    const { focus } = motion;
+    scroll(motion, 1);
+    expect(motion.focus).toBe((focus + 1) % COUNT);
   });
 
   it('glides on after a drag, then stops', () => {

@@ -18,6 +18,9 @@ const CLICK_PX = 6;
 /** A finger held still this long turns the sphere, whichever way it then moves, in ms. */
 const TOUCH_HOLD_MS = 200;
 
+/** The sphere turns on its own again after this long without input, in ms (as the Legacy site). */
+const IDLE_MS = 2000;
+
 /** The sphere's radius and the photos' size, as shares of the window's shorter side. */
 const RADIUS = { landscape: 0.54, portrait: 0.6 };
 const PHOTO_SIZE = { landscape: 0.27, portrait: 0.36 };
@@ -51,8 +54,9 @@ const smoothstep = (from: number, to: number, value: number) => {
  * - Dragging (or swiping sideways) turns the sphere freely.
  * - Clicking a photo opens it in the PhotoViewer.
  *
- * The photos are plain <img>s that the browser's compositor moves, and nothing
- * runs while the sphere is still.
+ * It turns on its own from the start, and again once left alone for a while, but
+ * not with reduced motion. The photos are plain <img>s that the browser's
+ * compositor moves.
  */
 export function PhotoSphere({ photos }: { photos: Photo[] }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -122,6 +126,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       draw();
     });
     observer.observe(element);
+    wake.current(); // it starts out turning on its own
 
     return () => {
       observer.disconnect();
@@ -136,6 +141,18 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
     const element = stage.current!;
     let press: Press | null = null;
     let scrollEnd = 0;
+    let idle = 0;
+
+    /** Restarts the wait before the sphere turns on its own. */
+    const waitForIdle = () => {
+      clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        motion.wander();
+        wake.current();
+      }, IDLE_MS);
+    };
+    // The viewer has just closed
+    if (!motion.wandering) waitForIdle();
 
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey) return; // zooming the page
@@ -150,12 +167,14 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
         motion.settle();
         wake.current();
       }, SCROLL_END_MS);
+      waitForIdle();
       wake.current();
     };
 
     const onDown = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return;
       dragged.current = false;
+      clearTimeout(idle); // until the press ends
       motion.hold();
       const { pointerId, clientX: x, clientY: y, timeStamp: time } = event;
       press = {
@@ -198,6 +217,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       if (!press || event.pointerId !== press.id) return;
       const { kind, speedX, speedY, time } = press;
       press = null;
+      waitForIdle();
       element.classList.remove(styles.dragging!);
       // Held still before letting go: no glide
       const still = event.timeStamp - time > 80 || event.type === 'pointercancel';
@@ -217,6 +237,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
       if (!step || event.altKey || event.metaKey || event.ctrlKey) return;
       event.preventDefault();
       motion.focusBy(step);
+      waitForIdle();
       wake.current();
     };
 
@@ -228,6 +249,7 @@ export function PhotoSphere({ photos }: { photos: Photo[] }) {
     window.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(scrollEnd);
+      clearTimeout(idle);
       window.removeEventListener('wheel', onWheel);
       element.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);

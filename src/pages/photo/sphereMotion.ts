@@ -22,8 +22,24 @@ const FOLLOW_MS = 110;
 const GLIDE_MS = 325;
 /** Slowest glide, in radians per ms, before the sphere stops. */
 const GLIDE_END = 0.00003;
+/** Speed of the sphere turning on its own, in radians per ms: about 25 s a turn. */
+const WANDER_SPEED = 0.00025;
+/** How long it takes to get up to that speed, in ms. */
+const WANDER_START_MS = 1000;
 /** A scroll shorter than this share of the way to the next photo falls back. */
 const SCROLL_SLACK = 0.1;
+
+/**
+ * The turn for `ms` of the sphere turning on its own. Mostly sideways, while the
+ * other two axes sway at their own pace, so it never follows a straight line.
+ */
+function wanderTurn(time: number, ms: number): Quat {
+  const down = 0.8 * Math.sin(time / 2700);
+  const roll = 0.5 * Math.sin(time / 4100);
+  const start = Math.min(1, time / WANDER_START_MS);
+  const k = (WANDER_SPEED * ms * start) / Math.hypot(1, down, roll);
+  return turn(k, down * k, roll * k);
+}
 
 export class SphereMotion {
   readonly positions: Vec[];
@@ -38,6 +54,8 @@ export class SphereMotion {
   private wanted = 0;
   private direction = 0;
   private dragging = false;
+  /** How long the sphere has been turning on its own, in ms, or null while it isn't. */
+  private wanderTime: number | null = null;
   /** Speed of the glide after a drag, in radians per ms. */
   private speed = { right: 0, down: 0 };
 
@@ -45,6 +63,19 @@ export class SphereMotion {
     this.positions = photoPositions(count);
     this.rotations = photoRotations(this.positions);
     this.rotation = this.rotations[0] ?? IDENTITY;
+    this.wander();
+  }
+
+  /** Whether the sphere is turning on its own. */
+  get wandering() {
+    return this.wanderTime !== null;
+  }
+
+  /** Starts turning on its own, until the next scroll, drag, `focusOn` or `hold`. */
+  wander() {
+    this.hold();
+    this.mode = 'free';
+    this.wanderTime = 0;
   }
 
   /** The photo in Focus: the scrolled-to one, or the one nearest the front after a drag. */
@@ -72,6 +103,7 @@ export class SphereMotion {
   /** Turns straight to a photo, without passing the ones in between. */
   focusOn(index: number) {
     this.mode = 'scroll';
+    this.wanderTime = null;
     this.place = this.wanted = index;
   }
 
@@ -84,6 +116,7 @@ export class SphereMotion {
   /** Turns the sphere under the pointer, by an angle in radians. */
   drag(right: number, down: number) {
     this.mode = 'free';
+    this.wanderTime = null;
     this.dragging = true;
     this.rotation = multiply(turn(right, down), this.rotation);
   }
@@ -94,13 +127,19 @@ export class SphereMotion {
     this.speed = { right, down };
   }
 
-  /** Stops a glide, as a finger on a turning globe does. */
+  /** Stops a glide or the turning on its own, as a finger on a turning globe does. */
   hold() {
+    this.wanderTime = null;
     this.speed = { right: 0, down: 0 };
   }
 
   /** Moves on by `ms`. Returns false once nothing is moving any more. */
   step(ms: number): boolean {
+    if (this.wanderTime !== null) {
+      this.wanderTime += ms;
+      this.rotation = multiply(wanderTurn(this.wanderTime, ms), this.rotation);
+      return true;
+    }
     if (this.mode === 'free') {
       const { right, down } = this.speed;
       if (this.dragging || Math.hypot(right, down) < GLIDE_END) return false;
