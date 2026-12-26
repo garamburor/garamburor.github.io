@@ -25,6 +25,24 @@ export interface Song {
   url: string;
 }
 
+/**
+ * A photo of the Photo sphere. It needs two files with the same name: the full
+ * one in public/media/photos/, and a small copy in public/media/photos/small/
+ * (see docs/structure.md, "The Photo sphere").
+ */
+export interface Photo {
+  /** File name without ".avif" */
+  name: string;
+  /** Size of the full photo, in px */
+  width: number;
+  height: number;
+  /** What it shows, for screen readers */
+  alt: string;
+}
+
+export const photoFile = ({ name }: Photo) => `/media/photos/${name}.avif`;
+export const smallPhotoFile = ({ name }: Photo) => `/media/photos/small/${name}.avif`;
+
 export const content = {
   site: {
     footer: 'Hecho con amor © 2026',
@@ -110,5 +128,101 @@ export const content = {
       { label: 'Mail', url: 'mailto:hola@guillermo.works' },
       { label: 'Github', url: 'https://github.com/garamburor' },
     ] satisfies Link[],
+  },
+
+  photo: {
+    /** In the order they are scrolled through. The first is in Focus on arrival. */
+    photos: [
+      {
+        name: 'DSCF1714',
+        width: 2144,
+        height: 2859,
+        alt: 'Clouds and golden trees mirrored in a lake',
+      },
+      {
+        name: 'DSCF1874',
+        width: 1913,
+        height: 2550,
+        alt: 'Curved wooden bridge over a canal in front of a brick building',
+      },
+      {
+        name: 'DSCF1881',
+        width: 1904,
+        height: 2539,
+        alt: 'Café terrace at night in red light',
+      },
+      {
+        name: 'DSCF2415',
+        width: 2159,
+        height: 2880,
+        alt: 'Coastline at sunset, seen from a hill',
+      },
+      {
+        name: 'DSCF2489',
+        width: 2447,
+        height: 1834,
+        alt: 'Person standing on a moor under a purple sky',
+      },
+      {
+        name: 'DSCF2494',
+        width: 2160,
+        height: 2882,
+        alt: 'Pink and purple sunset over a bay',
+      },
+      {
+        name: 'DSCF2534',
+        width: 3106,
+        height: 1552,
+        alt: 'Birds flying over the sea at sunset',
+      },
+      {
+        name: 'DSCF2577',
+        width: 1927,
+        height: 2570,
+        alt: 'Two dogs running through shallow water',
+      },
+      {
+        name: 'DSCF2769',
+        width: 1892,
+        height: 3364,
+        alt: 'Brick apartment building on a street corner in the sun',
+      },
+      {
+        name: 'DSCF2785',
+        width: 1915,
+        height: 2553,
+        alt: 'Airplane wing over snowy land at dusk',
+      },
+      {
+        name: 'DSCF2872',
+        width: 2030,
+        height: 3045,
+        alt: 'White tiled facade above a courtyard with snow',
+      },
+      {
+        name: 'DSCF2884',
+        width: 1877,
+        height: 2502,
+        alt: 'Sweeping wooden roof of a modern building against a blue sky',
+      },
+      {
+        name: 'DSCF3007',
+        width: 3241,
+        height: 2160,
+        alt: 'Steel bridge across a city street',
+      },
+      {
+        name: 'DSCF3114',
+        width: 1996,
+        height: 3549,
+        alt: 'Windmill against a cloudy sky',
+      },
+      {
+        name: 'DSCF3127',
+        width: 2086,
+        height: 2782,
+        alt: 'Red brick building with a tower in warm light',
+      },
+    ] satisfies Photo[],
   },
 };

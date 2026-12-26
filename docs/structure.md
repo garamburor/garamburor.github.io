@@ -73,7 +73,8 @@ App
          │     └─ ScrollCue             chevron; click → next Hold
          ├─ ContactPage          LinkedIn / Mail / Github links + footer
          ├─ PhotoPage
-         │  └─ P5Sketch(carousel)
+         │  └─ PhotoSphere       15 small photos, moved with CSS transforms
+         │     └─ PhotoViewer    the clicked photo, at 85% of the window
          └─ NotFoundPage         empty; the Banner carries "4O4"
 ```
 
@@ -140,15 +141,16 @@ loaded:
 | Work      | code, Instax stack photos (3), APC synth and TP-7 SVGs          |
 | About     | code (Step 1 is text); the Portrait image loads while scrolling |
 | Contact   | code                                                            |
-| Photo     | code; the Carousel loads its own 15 photos after it mounts      |
+| Photo     | code, the Photo sphere's 15 small photos                        |
 | Not Found | code                                                            |
 
 Loading order:
 
 1. The Page from the URL loads first.
 2. After that Page has finished its Enter, every other Page is Preloaded in the
-   background at low priority (under 1 MB in total, including the Portrait
-   image). The Carousel photos (about 2 MB) are **not** Preloaded.
+   background at low priority (about 1 MB in total, including the Portrait
+   image and the small photos). The full photos (about 2 MB) are **not**
+   Preloaded: each loads when it is opened.
 3. Hovering a nav link or the Instax stack (devices with a real pointer), or a
    click/tap, moves that Page to the front of the queue.
 
@@ -302,6 +304,33 @@ Portrait's row 2 scrolls by swiping an element, with a trackpad or with the
 chevrons. The squares around the elements stay the Sequencer's, and dragging
 the wheel of a TP-7 that is on scrubs instead.
 
+### The Photo sphere
+
+- The photos are spread evenly over a sphere centred in the window. The
+  sphere only sets where each goes: the photos themselves are flat, facing the
+  visitor, and those further back are smaller and fainter.
+- **Scrolling** brings the next or previous photo into Focus: one notch of a mouse
+  wheel is one photo, and the scroll always ends on a photo. The photos form a
+  loop where each is beside the one before, and the next one always comes up from
+  below. The arrow keys do the same.
+- **Dragging** turns the sphere freely; it glides to a stop and stays there. The
+  next scroll carries on from the photo nearest the front.
+- **On its own**: the sphere turns on arrival, swaying over all three axes, about 25 s
+  a turn. Any scroll, press or drag stops it, and it starts again after 2 s without
+  input (the Legacy timing). It stays still while the Viewer is open.
+- **On touch screens** a swipe that starts up or down scrolls, one that starts
+  sideways turns the sphere, and so does any drag after holding still for 200 ms.
+- **Clicking** any photo zooms it into the Viewer, at 85% of the window. The rest
+  of the site stays behind it at 50% opacity. Another
+  click, Escape, Enter or Space zooms it back, into Focus.
+- With reduced motion, turns and zooms are instant and it never turns on its own.
+- **Memory**: a photo takes 4 bytes per pixel once decoded, however small its file.
+  The 15 full photos take about 340 MB, which crashed phones; the small ones take
+  29 MB. The Viewer holds one full photo at a time. Each frame only moves 15 elements.
+- **Adding a photo**: put the full one in `public/media/photos/`, a copy resized to
+  about 480,000 pixels (600 × 800 for a 3:4 photo) with the same name in
+  `public/media/photos/small/`, and add it to `content.ts`.
+
 ## 6. Content file (`content.ts`)
 
 ```
@@ -314,7 +343,7 @@ about       step 1 text
             step 3 text
             portrait image, photo credit [label, URL]
 contact     links [label, URL]: LinkedIn, Mail, Github
-photo       carousel photos (15 file names)
+photo       photos [file name, size, description], in scroll order
 ```
 
 Themes stay in CSS (`global.css`), since they are styling, not content.
@@ -382,8 +411,6 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 - Better tooltips on touch screens: a short tap shows the tooltip, and a second
   tap or a long press opens the Page. A hidden tooltip must not block clicks
   on the elements under it.
-- The Carousel is heavy on phones and tablets and can crash them. Find what
-  makes it heavy and fix it.
 - Respect the visitor's "Reduce motion" setting.
 - Exit and Enter animations for Work and Photo.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.

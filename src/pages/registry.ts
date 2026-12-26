@@ -7,7 +7,7 @@
  * (see docs/structure.md, section 4c).
  */
 import { lazy, type ComponentType } from 'react';
-import { content } from '../content';
+import { content, smallPhotoFile } from '../content';
 import type { PageId } from '../pages';
 import type { PageProps } from './types';
 
@@ -26,7 +26,7 @@ export const arrivalMedia: Record<PageId, string[]> = {
   work: [...content.work.instax, content.work.apc.image, content.work.tp7.image],
   about: [],
   contact: [],
-  photo: [],
+  photo: content.photo.photos.map(smallPhotoFile),
   '404': [],
 };
 

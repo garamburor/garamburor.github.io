@@ -32,6 +32,10 @@
   max-width: 0;
 }
 
+.clickThrough .side {
+  pointer-events: none;
+}
+
 .motif :global(canvas) {
   display: block;
   pointer-events: auto;

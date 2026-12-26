@@ -53,8 +53,14 @@ _Avoid_: photos, polaroids, frames
 **Coffee mug**: The mug of coffee peeking in from the top left corner of the Work Page.
 _Avoid_: cup, coffee
 
-**Carousel**: The 3D cloud of photos on the Photo Page that turns by itself and can be dragged.
-_Avoid_: gallery, slideshow
+**Photo sphere**: The photos spread evenly over a sphere on the Photo Page, turned by scrolling or dragging.
+_Avoid_: Carousel, gallery, slideshow, globe
+
+**Focus**: The place at the front of the Photo sphere, held by one photo at a time.
+_Avoid_: selected, active, current
+
+**Viewer**: One photo of the Photo sphere shown large, over the faded Page.
+_Avoid_: lightbox, modal, zoom
 
 **Portrait**: The animated ASCII rendering of a photo of Guillermo on About's Step 4.
 _Avoid_: photo, picture, avatar
