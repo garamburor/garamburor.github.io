@@ -94,8 +94,8 @@ export function PhotoSphere({
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [motion] = useState(() => new SphereMotion(photos.length));
   const [focus, setFocus] = useState(0);
-  /** The photo open in the viewer, where on the screen it was clicked, and whether it was a square. */
-  const [open, setOpen] = useState<{ index: number; from: DOMRect; square: boolean } | null>(null);
+  /** The photo open in the viewer, where on the screen it was clicked, and how much of a photo it was (0 is a square). */
+  const [open, setOpen] = useState<{ index: number; from: DOMRect; shown: number } | null>(null);
   /** The sphere's radius on screen, in px. */
   const radius = useRef(1);
   /** Draws the sphere on every frame from now until it stops moving. */
@@ -378,7 +378,7 @@ export function PhotoSphere({
     setOpen({
       index,
       from: button.getBoundingClientRect(),
-      square: Number(button.style.getPropertyValue('--shown')) < 0.5,
+      shown: Number(button.style.getPropertyValue('--shown')),
     });
     // Bring it to the front behind the viewer, so scrolling carries on from it
     motion.focusOn(index);
@@ -407,7 +407,7 @@ export function PhotoSphere({
               buttons.current[i] = element;
             }}
             type="button"
-            className={`${styles.photo} ${i === open?.index ? styles.opened : ''}`}
+            className={`${styles.photo} ${styles.morph} ${i === open?.index ? styles.opened : ''}`}
             style={
               {
                 '--root': Math.sqrt(photo.width / photo.height),
@@ -420,8 +420,14 @@ export function PhotoSphere({
               if (event.detail === 0 || !dragged.current) openPhoto(i);
             }}
           >
+            <img
+              src={smallPhotoFile(photo)}
+              className={styles.picture}
+              alt={photo.alt}
+              draggable={false}
+              decoding="async"
+            />
             <span className={styles.square} />
-            <img src={smallPhotoFile(photo)} alt={photo.alt} draggable={false} decoding="async" />
           </button>
         ))}
       </div>
@@ -429,7 +435,8 @@ export function PhotoSphere({
         <PhotoViewer
           photo={photos[open.index]!}
           from={open.from}
-          squareColor={open.square ? cssColor(photoSquareColor(open.index)) : null}
+          squareColor={cssColor(photoSquareColor(open.index))}
+          shown={open.shown}
           leaving={exiting}
           backTo={focusRect}
           onClosed={() => {

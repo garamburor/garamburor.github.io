@@ -11,8 +11,10 @@ interface PhotoViewerProps {
   photo: Photo;
   /** Where the photo was on the screen when it was clicked. */
   from: DOMRect;
-  /** The colour of the square that was clicked, or null if it was already a photo. */
-  squareColor: string | null;
+  /** The colour of the photo's square. */
+  squareColor: string;
+  /** How far the square had turned into the photo when it was clicked, 0 to 1. */
+  shown: number;
   /** The Page is Exiting: close now. */
   leaving: boolean;
   /** Where it goes back to. Asked when closing: the window may have been resized. */
@@ -32,6 +34,7 @@ export function PhotoViewer({
   photo,
   from,
   squareColor,
+  shown,
   leaving,
   backTo,
   onClosed,
@@ -117,16 +120,23 @@ export function PhotoViewer({
       <div ref={backdrop} className={styles.backdrop} />
       <div
         ref={frame}
-        className={styles.frame}
+        className={`${styles.frame} ${styles.morph}`}
         style={
           {
             '--ratio': photo.width / photo.height,
             '--root': Math.sqrt(photo.width / photo.height),
+            '--square-color': squareColor,
+            '--shown-from': shown,
           } as CSSProperties
         }
       >
-        <img src={smallPhotoFile(photo)} alt={photo.alt} draggable={false} />
-        {squareColor && <div className={styles.opening} style={{ backgroundColor: squareColor }} />}
+        <img
+          src={smallPhotoFile(photo)}
+          className={styles.picture}
+          alt={photo.alt}
+          draggable={false}
+        />
+        <div className={styles.square} />
         {zoomed && loaded && (
           <img src={photoFile(photo)} className={styles.full} alt="" draggable={false} />
         )}

@@ -325,7 +325,9 @@ Work and Photo share one square per photo, so that one Page turns into the other
 - **Squares**: only the photo in Focus and those one step from it on the sphere (four to
   six) are shown. The others are their Photo squares, and turn into photos as Focus nears them. A
   square is always as large as on the Sequencer's grid, wherever it is on the sphere, and
-  only grows as it turns into its photo, over 800 ms. It fades less with depth than a
+  only grows as it turns into its photo, over 800 ms. Meanwhile the
+  colour and the photo share one outline, which stretches from the square to the photo's
+  shape. It fades less with depth than a
   photo (80% at the back, photos 30%), to keep its colour.
 - **Scrolling** brings the next or previous photo into Focus: one notch of a mouse
   wheel is one photo, and the scroll always ends on a photo. The photos form a

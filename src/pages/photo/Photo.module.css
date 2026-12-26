@@ -45,21 +45,37 @@
 }
 
 /* The photos away from Focus are squares, and all of them are while they fly to
-   or from Work. PhotoSphere.tsx sets --shown from 0 (a square) to 1 (a photo): the
-   square stretches to its photo's shape while the photo appears over it. */
+   or from Work. --shown goes from 0 (a square) to 1 (a photo). In between, the
+   square and its photo always have the same outline, which stretches from one
+   shape to the other while the colour fades off the photo. */
+@property --shown {
+  syntax: '<number>'; /* So that the Viewer can animate it */
+  inherits: true;
+  initial-value: 1;
+}
+
+.morph {
+  /* The outline's width and height, as shares of the whole photo's */
+  --x: calc((1 - var(--shown)) / var(--root) + var(--shown));
+  --y: calc((1 - var(--shown)) * var(--root) + var(--shown));
+  /* How much larger the photo must be to fill the outline without distortion */
+  --fill: max(var(--x), var(--y));
+}
+
+.morph .picture {
+  transform: scale(var(--fill));
+  clip-path: inset(
+    calc((1 - var(--y) / var(--fill)) * 50%) calc((1 - var(--x) / var(--fill)) * 50%)
+  );
+  opacity: min(1, var(--shown) * 20); /* Not there at all under a full square */
+}
+
 .square {
   position: absolute;
   inset: 0;
   background-color: var(--square-color);
-  transform: scale(
-    calc((1 - var(--shown)) / var(--root) + var(--shown)),
-    calc((1 - var(--shown)) * var(--root) + var(--shown))
-  );
-}
-
-.photo img {
-  position: relative; /* Over its square */
-  opacity: var(--shown);
+  transform: scale(var(--x), var(--y));
+  opacity: calc(1 - var(--shown));
 }
 
 /* Its place on the sphere stays empty while it is in the viewer */
@@ -113,23 +129,15 @@
 }
 
 /* A square that was clicked turns into its photo while it zooms in */
-.opening {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  animation: opening 250ms ease-in-out;
-}
-
-@keyframes opening {
-  from {
-    opacity: 1;
-    transform: scale(calc(1 / var(--root)), var(--root));
+@media (prefers-reduced-motion: no-preference) {
+  .frame {
+    animation: open 450ms ease-in-out;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .opening {
-    display: none;
+@keyframes open {
+  from {
+    --shown: var(--shown-from);
   }
 }
 
