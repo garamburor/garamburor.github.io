@@ -5,7 +5,7 @@ import { P5Sketch } from '../components/P5Sketch';
 import { reducedMotion } from '../components/scramble/scramble';
 import { createSequencer } from '../sketches/sequencer';
 import { PhotoSquares } from './photo/PhotoSquares';
-import { usesPhotoSquares } from './photo/photoSquares';
+import { usesPhotoSquares } from './photo/squareCells';
 import { WORK_SLIDE_IN_MS, WORK_SLIDE_OUT_MS } from './transitionTimes';
 import type { PageProps } from './types';
 import { ApcSynth } from './work/ApcSynth';

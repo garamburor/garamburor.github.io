@@ -2,7 +2,7 @@ import { Component, Suspense, type ReactNode } from 'react';
 import type { PageId } from '../pages';
 import { lazyPages } from '../pages/registry';
 import { PhotoSquares } from '../pages/photo/PhotoSquares';
-import { usesPhotoSquares } from '../pages/photo/photoSquares';
+import { usesPhotoSquares } from '../pages/photo/squareCells';
 import type { PageProps } from '../pages/types';
 import { useInstantTransitions } from '../pages/useInstantTransitions';
 import { reducedMotion } from './scramble/scramble';

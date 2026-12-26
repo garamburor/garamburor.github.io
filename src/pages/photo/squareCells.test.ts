@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flightProgress, PHOTO_ENTER_MS, PHOTO_EXIT_MS } from './photoFlight';
-import { pickCells, usesPhotoSquares } from './photoSquares';
+import { pickCells, usesPhotoSquares } from './squareCells';
 
 describe('pickCells', () => {
   // The grids of the two reference screens, and a very low window

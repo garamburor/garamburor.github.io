@@ -11,7 +11,7 @@
  */
 import type p5 from 'p5';
 import { openAudio, sequencerClock, type SiteAudio } from '../audio/siteAudio';
-import { photoCells, photoSquareColor } from '../pages/photo/photoSquares';
+import { photoCells, photoSquareColor } from '../pages/photo/squareCells';
 import { PALETTE, windowGrid } from './sequencerGrid';
 import { CANVAS_ENTER_MS, lineProgress, planSquares, squareState } from './sequencerTimeline';
 

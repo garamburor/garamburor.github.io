@@ -315,7 +315,7 @@ Work and Photo share one square per photo, so that one Page turns into the other
 - They stay on screen between the Pages, also while the next one isn't Ready yet
   (`PhotoSquares.tsx`). The Viewer, if open, closes first.
 - Their colours are the Sequencer's, except the cream one, which is Photo's background.
-- `photoSquares.ts` holds their cells and colours, `photoFlight.ts` the timing.
+- `squareCells.ts` holds their cells and colours, `photoFlight.ts` the timing.
 
 ### The Photo sphere
 

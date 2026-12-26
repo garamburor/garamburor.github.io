@@ -4,7 +4,7 @@ import { smallPhotoFile, type Photo } from '../../content';
 import type { PageProps } from '../types';
 import styles from './Photo.module.css';
 import { flightProgress, PHOTO_ENTER_MS, PHOTO_EXIT_MS } from './photoFlight';
-import { cssColor, photoSquareColor, photoSquareRects, usesPhotoSquares } from './photoSquares';
+import { cssColor, photoSquareColor, photoSquareRects, usesPhotoSquares } from './squareCells';
 import { PhotoViewer } from './PhotoViewer';
 import { isOneStep, rotate } from './sphere';
 import { SphereMotion } from './sphereMotion';
@@ -67,7 +67,7 @@ const smoothstep = (from: number, to: number, value: number) => {
  *
  * The photo in Focus and those one step from it are shown; the others are coloured
  * squares. Coming from Work, all of them start as the squares left of its
- * Sequencer (photoSquares.ts) and fly to their places; going back to Work they
+ * Sequencer (squareCells.ts) and fly to their places; going back to Work they
  * turn into squares and fly to its grid. Any other Enter or Exit is instant.
  *
  * It turns on its own from the start, and again once left alone for a while, but

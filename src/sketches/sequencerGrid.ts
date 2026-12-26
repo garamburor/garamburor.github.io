@@ -1,6 +1,6 @@
 /**
  * The Sequencer's grid and colours, for everything that has to line up with
- * them: the Sequencer itself and the Photo squares (pages/photo/photoSquares.ts).
+ * them: the Sequencer itself and the Photo squares (pages/photo/squareCells.ts).
  */
 
 export type Rgb = readonly [number, number, number];

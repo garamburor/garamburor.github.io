@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cssColor, photoSquareColor, photoSquareRects } from './photoSquares';
+import { cssColor, photoSquareColor, photoSquareRects } from './squareCells';
 
 /**
  * The Photo squares standing still on their grid cells. Shown between Work and
