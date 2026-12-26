@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { content } from '../../content';
+import { pulse } from './pulse';
 import { tiltOf } from './tilt';
 import { createDeck, type Tp7View } from './tp7Deck';
 import { formatTime, meterHeight, type TransportEvent } from './tp7Transport';
@@ -354,7 +355,7 @@ export function Tp7({ leaving }: { leaving: boolean }) {
 
   return (
     <div className={styles.tp7Wrap}>
-      <div className={styles.tp7Box}>
+      <div className={styles.tp7Box} onPointerEnter={pulse}>
         <div ref={holder} className={styles.tp7} dangerouslySetInnerHTML={{ __html: svg }} />
         <div className={`${styles.tooltip} ${styles.tp7Tooltip}`}>{tooltip}</div>
       </div>

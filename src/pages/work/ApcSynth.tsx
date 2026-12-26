@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import workletUrl from '../../audio/dpw-pulse.js?url&no-inline';
 import { loadWorklet, openAudio } from '../../audio/siteAudio';
 import { content } from '../../content';
+import { pulse } from './pulse';
 import { tiltOf } from './tilt';
 import styles from './Work.module.css';
 
@@ -162,7 +163,7 @@ export function ApcSynth() {
 
   return (
     <div className={styles.apcWrap}>
-      <div className={styles.apcBox}>
+      <div className={styles.apcBox} onPointerEnter={pulse}>
         <div ref={holder} className={styles.apc} dangerouslySetInnerHTML={{ __html: svg }} />
         <div className={`${styles.tooltip} ${styles.apcTooltip}`}>{tooltip}</div>
       </div>

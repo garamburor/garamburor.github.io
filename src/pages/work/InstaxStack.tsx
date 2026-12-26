@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { content } from '../../content';
 import { usePreloader } from '../../navigation/PreloaderContext';
+import { pulse } from './pulse';
 import styles from './Work.module.css';
 
 const FRAMES = [styles.frame3, styles.frame2, styles.frame1];
@@ -17,7 +18,13 @@ export function InstaxStack() {
 
   return (
     <div className={styles.photos}>
-      <div className={styles.stack} onPointerEnter={() => preloader.request('photo')}>
+      <div
+        className={styles.stack}
+        onPointerEnter={(event) => {
+          preloader.request('photo');
+          pulse(event);
+        }}
+      >
         {instax.map((src, i) => (
           <div key={src} className={`${styles.instax} ${FRAMES[i]}`} onClick={open}>
             <img className={styles.photo} src={src} alt="" />
