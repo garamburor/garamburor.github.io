@@ -39,6 +39,9 @@
   --u: min(1dvw, 1.758dvh);
 
   background-color: var(--bg-color);
+
+  /* No blue flash over links and buttons when tapped on touch screens (inherited) */
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media screen and (max-aspect-ratio: 1/1) {
