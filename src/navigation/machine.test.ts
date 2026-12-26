@@ -196,26 +196,68 @@ describe('Banner', () => {
   const banner = (actor: Actor) => actor.getSnapshot().value.banner;
   const text = (actor: Actor) => ctx(actor).bannerText;
 
-  it('opens with the first Page name after two 410 ms waits', () => {
+  it('on arrival, stays closed until the first Page has Entered', () => {
     const actor = start('about');
-    expect(banner(actor)).toBe('waiting');
-    vi.advanceTimersByTime(BANNER_DELAY_MS);
     expect(banner(actor)).toBe('concealing');
-    vi.advanceTimersByTime(BANNER_DELAY_MS);
+    vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
+    expect(banner(actor)).toBe('concealed');
+    actor.send({ type: 'READY', page: 'about' });
+    expect(banner(actor)).toBe('concealed'); // Ready, but still Entering
+    expect(text(actor)).toBe('');
+
+    actor.send({ type: 'ENTER_DONE', page: 'about' });
     expect(banner(actor)).toBe('revealed');
     expect(text(actor)).toBe('ABOUT');
   });
 
-  it('starts changing at the click, without waiting for the Exit', () => {
+  it('closes at the click and opens once the new Page has Entered', () => {
     const actor = arrive('work');
     vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
     expect(text(actor)).toBe('WORK');
 
     actor.send({ type: 'NAVIGATE', page: 'contact' });
-    expect(banner(actor)).toBe('waiting');
+    expect(banner(actor)).toBe('concealing');
     vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
-    expect(nav(actor)).toBe('exiting'); // Exit never finished, Banner changed anyway
+    expect(banner(actor)).toBe('concealed');
+    actor.send({ type: 'READY', page: 'contact' });
+    actor.send({ type: 'EXIT_DONE', page: 'work' });
+    expect(banner(actor)).toBe('concealed');
+    actor.send({ type: 'ENTER_DONE', page: 'contact' });
+    expect(banner(actor)).toBe('revealed');
     expect(text(actor)).toBe('CONTACT');
+  });
+
+  it('closes at the click even if hovering had already opened it on that Page', () => {
+    const actor = arrive('work');
+    vi.advanceTimersByTime(BANNER_DELAY_MS);
+    actor.send({ type: 'PREVIEW', page: 'about' });
+    vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
+    expect(text(actor)).toBe('ABOUT');
+
+    actor.send({ type: 'NAVIGATE', page: 'about' });
+    expect(banner(actor)).toBe('concealing');
+  });
+
+  it('finishes closing first when the Page Enters faster than that', () => {
+    const actor = arrive('work');
+    vi.advanceTimersByTime(BANNER_DELAY_MS);
+    actor.send({ type: 'READY', page: 'photo' });
+    actor.send({ type: 'NAVIGATE', page: 'photo' });
+    actor.send({ type: 'EXIT_DONE', page: 'work' });
+    actor.send({ type: 'ENTER_DONE', page: 'photo' });
+    expect(banner(actor)).toBe('concealing');
+    vi.advanceTimersByTime(BANNER_DELAY_MS);
+    expect(text(actor)).toBe('PHOTO');
+  });
+
+  it('hovering during a Navigation never opens it early', () => {
+    const actor = arrive('work');
+    vi.advanceTimersByTime(BANNER_DELAY_MS);
+    actor.send({ type: 'NAVIGATE', page: 'about' });
+    vi.advanceTimersByTime(BANNER_DELAY_MS);
+    actor.send({ type: 'PREVIEW', page: 'contact' });
+    vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
+    expect(banner(actor)).toBe('concealed');
   });
 
   it('shows the Preview while hovering and returns afterwards', () => {
@@ -262,6 +304,9 @@ describe('Banner', () => {
     actor.send({ type: 'PREVIEW', page: 'about' });
     actor.send({ type: 'NAVIGATE', page: 'about' }); // click while hovering
     actor.send({ type: 'NAVIGATE', page: 'work' }); // Back, no pointer-leave ever came
+    actor.send({ type: 'READY', page: 'work' });
+    actor.send({ type: 'EXIT_DONE', page: 'work' });
+    actor.send({ type: 'ENTER_DONE', page: 'work' });
     vi.advanceTimersByTime(2 * BANNER_DELAY_MS);
     expect(text(actor)).toBe('WORK');
   });

@@ -39,7 +39,7 @@ function randomLike(char: string): string | null {
   return pool[Math.floor(Math.random() * pool.length)] ?? null;
 }
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const running = new WeakMap<Element, () => void>();

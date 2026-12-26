@@ -4,16 +4,20 @@
  * Two regions run side by side:
  * - `navigation` decides which Page is on screen and when it Exits and Enters.
  * - `banner` decides what the Banner shows and when it Conceals and Reveals again.
+ *   During a Navigation it stays Concealed until the Page has Entered.
  *
  * To see it as a diagram, paste this file into https://stately.ai/viz.
  *
  * Nothing in here touches the page directly: components read the context and
  * send events. That keeps every rule in one place and makes it testable.
  */
-import { and, assign, setup } from 'xstate';
+import { and, assign, not, setup, stateIn } from 'xstate';
 import { pages, type PageId } from '../pages';
 
-/** Legacy Banner timing: wait 410 ms, Conceal, wait 410 ms, Reveal the new text. */
+/**
+ * Legacy Banner timing: on hover, wait 410 ms, Conceal, wait 410 ms, Reveal the
+ * new text. A Navigation Conceals at once, and Reveals when the Page has Entered.
+ */
 export const BANNER_DELAY_MS = 410;
 /** Longest time the Page area stays empty waiting for the next Page to be Ready. */
 export const READY_TIMEOUT_MS = 3000;
@@ -69,6 +73,8 @@ export const siteMachine = setup({
     targetIsReady: ({ context }) => context.ready.includes(context.target),
     targetIsShown: ({ context }) => context.target === context.current,
 
+    /** No Navigation under way: the Page has finished its Enter. */
+    pageIsShown: stateIn({ navigation: 'showing' }),
     bannerNeedsChange: ({ context }) => wantedBannerText(context) !== context.bannerText,
     bannerWantChanged: ({ context }) => wantedBannerText(context) !== context.bannerPending,
     bannerBackToShown: ({ context }) => wantedBannerText(context) === context.bannerText,
@@ -108,7 +114,10 @@ export const siteMachine = setup({
     followTarget: assign({ current: ({ context }) => context.target }),
 
     bannerQueue: assign({ bannerPending: ({ context }) => wantedBannerText(context) }),
-    bannerShowPending: assign({ bannerText: ({ context }) => context.bannerPending }),
+    bannerShowWanted: assign({
+      bannerText: ({ context }) => wantedBannerText(context),
+      bannerPending: ({ context }) => wantedBannerText(context),
+    }),
   },
 }).createMachine({
   id: 'site',
@@ -181,13 +190,19 @@ export const siteMachine = setup({
     },
 
     banner: {
-      initial: 'revealed',
+      // First load: closed until the first Page has Entered.
+      initial: 'concealing',
       states: {
         revealed: {
-          always: { guard: 'bannerNeedsChange', target: 'waiting', actions: 'bannerQueue' },
+          always: [
+            { guard: not('pageIsShown'), target: 'concealing', actions: 'bannerQueue' },
+            { guard: 'bannerNeedsChange', target: 'waiting', actions: 'bannerQueue' },
+          ],
         },
+        // Hovering only: a short hover never Conceals the Banner.
         waiting: {
           always: [
+            { guard: not('pageIsShown'), target: 'concealing', actions: 'bannerQueue' },
             { guard: 'bannerBackToShown', target: 'revealed' },
             {
               guard: 'bannerWantChanged',
@@ -205,7 +220,11 @@ export const siteMachine = setup({
             reenter: true, // restart the 410 ms wait
             actions: 'bannerQueue',
           },
-          after: { [BANNER_DELAY_MS]: { target: 'revealed', actions: 'bannerShowPending' } },
+          after: { [BANNER_DELAY_MS]: 'concealed' },
+        },
+        // Fully closed. Passes straight through unless a Navigation is under way.
+        concealed: {
+          always: { guard: 'pageIsShown', target: 'revealed', actions: 'bannerShowWanted' },
         },
       },
     },

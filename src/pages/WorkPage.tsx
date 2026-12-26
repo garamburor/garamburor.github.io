@@ -2,7 +2,9 @@ import { useAnimate } from 'motion/react-mini';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { closeAudio } from '../audio/siteAudio';
 import { P5Sketch } from '../components/P5Sketch';
+import { reducedMotion } from '../components/scramble/scramble';
 import { createSequencer } from '../sketches/sequencer';
+import { WORK_SLIDE_IN_MS, WORK_SLIDE_OUT_MS } from './transitionTimes';
 import type { PageProps } from './types';
 import { ApcSynth } from './work/ApcSynth';
 import { CoffeeMug } from './work/CoffeeMug';
@@ -12,11 +14,8 @@ import { Tp7 } from './work/Tp7';
 import styles from './work/Work.module.css';
 
 /** The Instax stack, APC synth, TP-7 and Coffee mug slide in after the grid, and out before it. */
-const SLIDE_IN = { duration: 0.5, ease: 'easeOut' } as const;
-const SLIDE_OUT = { duration: 0.4, ease: 'easeIn' } as const;
-
-const reducedMotion = () =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SLIDE_IN = { duration: WORK_SLIDE_IN_MS / 1000, ease: 'easeOut' } as const;
+const SLIDE_OUT = { duration: WORK_SLIDE_OUT_MS / 1000, ease: 'easeIn' } as const;
 
 /** The elements over the grid, and how far each must move to be just outside the window. */
 function measureOffstage(root: HTMLElement | null) {

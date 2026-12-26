@@ -1,5 +1,5 @@
 import { useMachine } from '@xstate/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Banner } from './components/Banner';
 import { Nav } from './components/Nav';
@@ -8,6 +8,7 @@ import { siteMachine } from './navigation/machine';
 import { Preloader } from './navigation/preloader';
 import { PreloaderContext } from './navigation/PreloaderContext';
 import { pageFromPath, tabTitle, type PageId } from './pages';
+import { textColorMs } from './pages/transitionTimes';
 import type { PagePhase } from './pages/types';
 
 const phases: Record<string, PagePhase> = {
@@ -21,8 +22,9 @@ function applyBackground(page: PageId) {
   document.documentElement.style.setProperty('--bg-color', `var(--${page}-bg-color)`);
 }
 
-/** Switches the active Theme's text colour by pointing --tx-color at the Page's colour. */
-function applyTextColor(page: PageId) {
+/** Changes the active Theme's text colour, over `ms`, by pointing --tx-color at the Page's colour. */
+function applyTextColor(page: PageId, ms: number) {
+  document.documentElement.style.setProperty('--tx-duration', `${ms}ms`);
   document.documentElement.style.setProperty('--tx-color', `var(--${page}-tx-color)`);
 }
 
@@ -42,7 +44,7 @@ export function Shell() {
   const [preloader] = useState(() => new Preloader((page) => send({ type: 'READY', page })));
 
   const { current, mounted, target, bannerText } = snapshot.context;
-  const navigation = snapshot.value.navigation;
+  const { navigation, banner } = snapshot.value;
 
   // URL -> machine. "/" is rewritten to "/work" without adding a history entry.
   useEffect(() => {
@@ -69,9 +71,11 @@ export function Shell() {
   //   the default in global.css).
   // - Leaving Work, the background switches to the next Page's at the click:
   //   Work's canvas covers it until its squares vanish and reveal it.
-  // - Going into or out of Work, the text colour switches at the click, without
-  //   waiting for Work's Enter or Exit.
-  // Other Pages switch the background when their Exit has finished.
+  // - Going into or out of Work, the text colour starts changing at the click,
+  //   without waiting for Work's Enter or Exit.
+  // Other Pages switch both when their Exit has finished.
+  // The text colour changes over as long as the Enter or Exit it goes with;
+  // on arrival by URL there is no previous colour, so it is set at once.
   const backgroundPage =
     current !== 'work' || navigation === 'showing'
       ? current
@@ -82,8 +86,12 @@ export function Shell() {
     if (backgroundPage) applyBackground(backgroundPage);
   }, [backgroundPage]);
   const textPage = current === 'work' || target === 'work' ? target : current;
+  const lastTextPage = useRef<PageId | null>(null);
   useEffect(() => {
-    applyTextColor(textPage);
+    const from = lastTextPage.current;
+    if (from === textPage) return;
+    lastTextPage.current = textPage;
+    applyTextColor(textPage, from ? textColorMs(from, textPage) : 0);
   }, [textPage]);
   useEffect(() => {
     document.title = tabTitle(current);
@@ -104,7 +112,7 @@ export function Shell() {
         onEnterDone={onEnterDone}
         onExitDone={onExitDone}
       />
-      <Banner text={bannerText} concealed={snapshot.value.banner === 'concealing'} />
+      <Banner text={bannerText} concealed={banner === 'concealing' || banner === 'concealed'} />
       <Nav
         current={current}
         onPreview={(page) => send({ type: 'PREVIEW', page })}
