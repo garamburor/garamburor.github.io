@@ -79,7 +79,7 @@ export default function AboutPage(props: PageProps) {
         slots: [[{ element: interests.current, frames: FADE_FRAMES, scrambles: true }]],
       }),
       timedGroup({
-        slots: [[{ element: portrait.current, frames: FADE_FRAMES, scrambles: false }]],
+        slots: [[{ element: portrait.current, frames: FADE_FRAMES, scrambles: true }]],
       }),
     ];
 

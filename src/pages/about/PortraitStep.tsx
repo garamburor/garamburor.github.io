@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type Ref } from 'react';
+import { ScrambleText } from '../../components/scramble/ScrambleText';
 import { content } from '../../content';
 import styles from './About.module.css';
 import { charAt, readPhoto, type Cell } from './portraitText';
@@ -14,12 +15,23 @@ interface PortraitStepProps {
 
 /**
  * Step 4: the ASCII Portrait. Its Reveal follows the scroll (see AboutPage).
- * Hovering it reveals the real photo.
+ * Hovering it reveals the real photo. The photo's credit sits in the bottom left
+ * corner and comes and goes with it.
  */
 export function PortraitStep({ running, ref }: PortraitStepProps) {
+  const { credit } = content.about.portrait;
   return (
     <div ref={ref} className={styles.portrait}>
       {running && <Portrait />}
+      <a
+        className={styles.credit}
+        href={credit.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={credit.label}
+      >
+        <ScrambleText text={credit.label} />
+      </a>
     </div>
   );
 }

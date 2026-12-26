@@ -67,7 +67,14 @@ export const content = {
     interests:
       "I enjoy the process of learning new things and there's always some new subject I want to take a stab at. For example, this website. Hopefully I'll share more projects in the near future.",
     /** Step 4 */
-    portrait: { image: '/media/portrait.jpg', alt: 'Portrait' },
+    portrait: {
+      image: '/media/portrait.jpg',
+      alt: 'Portrait',
+      credit: {
+        label: 'Photo by Inés Arámburo.',
+        url: 'https://www.inesaramburo.com/',
+      } satisfies Link,
+    },
   },
 
   work: {

@@ -224,6 +224,8 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   or less if that would be wider than the window. CSS sizes the grid and the
   font from the box, so they resize with it. The characters change 5 times a second.
   The text can be selected and copied: the photo hides while pressing and while text is selected.
+- The photo's credit, a link in the bottom left corner (Contact's footer mirrored,
+  text blue at 80%), scrambles and fades in with the Portrait and fades out with it.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 
@@ -291,7 +293,7 @@ about       step 1 text
             experience: jobs [title, company, company URL, dates, location],
                         resume link, LinkedIn link
             step 3 text
-            portrait image
+            portrait image, photo credit [label, URL]
 contact     links [label, URL]: LinkedIn, Mail, Github
 photo       carousel photos (15 file names)
 ```

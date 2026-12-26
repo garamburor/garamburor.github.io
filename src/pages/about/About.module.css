@@ -276,6 +276,18 @@
   opacity: 0;
 }
 
+/* The photo's credit: Contact's footer, mirrored to the bottom left. The padding
+   is part of the link, so it is easier to tap. */
+.credit {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 1dvw;
+  font-size: 1dvw;
+  white-space: nowrap; /* else the scramble can leave it wrapped in Chrome */
+  opacity: 0.8;
+}
+
 /* DIMENSIONS FOR PORTRAIT */
 @media screen and (max-aspect-ratio: 1/1) {
   /* A tall phone screen is a long thumb swipe: scroll less per screen */
@@ -294,6 +306,10 @@
   }
   .table tr {
     font-size: 4.5dvw;
+  }
+  .credit {
+    padding: 1dvh 2dvw;
+    font-size: 2dvw;
   }
 }
 
