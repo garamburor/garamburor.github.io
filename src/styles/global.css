@@ -31,7 +31,20 @@
 
   --title-width: 100dvw;
 
+  /* The size unit: 1% of the window's width, or less when the window is wider
+     than the reference screen, so text never outgrows the window's height.
+     Every text and width is measured in it; positions down the screen are in dvh.
+     Landscape's reference is a 14" MacBook Pro in fullscreen (1512 x 860),
+     portrait's a Pixel 9 Pro (427 x 876). See docs/structure.md, "Sizes". */
+  --u: min(1dvw, 1.758dvh);
+
   background-color: var(--bg-color);
+}
+
+@media screen and (max-aspect-ratio: 1/1) {
+  :root {
+    --u: min(1dvw, 0.62dvh);
+  }
 }
 
 html,
@@ -48,6 +61,9 @@ body {
   -ms-overflow-style: none;
   /* Help Safari render fonts well */
   -webkit-font-smoothing: antialiased;
+  /* Keep iPhones from enlarging the text in landscape */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
 }
 

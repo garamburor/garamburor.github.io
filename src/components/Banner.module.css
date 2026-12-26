@@ -14,7 +14,7 @@
 
   font-family: 'Lexend';
   font-weight: 400;
-  font-size: 18dvh;
+  font-size: min(18dvh, 12.5 * var(--u));
   color: var(--tx-color);
   transition: color var(--tx-duration) ease-in-out;
 }
@@ -41,6 +41,7 @@
 /* DIMENSIONS FOR PORTRAIT */
 @media screen and (max-aspect-ratio: 1/1) {
   .banner {
-    font-size: min(11dvh, 15dvw);
+    /* The window's own width, not --u, which would make it small on tablets */
+    font-size: min(11.5dvh, 15dvw);
   }
 }

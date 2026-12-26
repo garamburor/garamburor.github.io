@@ -10,11 +10,12 @@
   justify-content: flex-end; /* Pushes the links to the right */
   align-items: center;
   padding: 1.5dvh;
-  height: 4dvh;
+  height: max(4dvh, 1.25em);
 
   font-family: 'Lexend';
   font-weight: 600;
-  font-size: 3dvh;
+  /* Never smaller than on the reference phone */
+  font-size: max(14px, min(3dvh, 1.9 * var(--u)));
   color: var(--tx-color);
   transition: color var(--tx-duration) ease-in-out;
 }
@@ -24,8 +25,8 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  width: 33.33dvw;
-  justify-content: space-between; /* Spreads links evenly within that 33% */
+  width: max(33.33 * var(--u), 15.1em);
+  justify-content: space-between; /* Spreads links evenly within that width */
 }
 
 .link {
@@ -45,7 +46,7 @@
 /* Larger and wavy on hover (only on devices that really hover) */
 @media (hover: hover) {
   .link:hover {
-    font-size: 3.05dvh;
+    font-size: 1.017em;
     text-decoration: currentColor wavy underline;
     -webkit-text-decoration: currentColor wavy underline;
   }
@@ -57,43 +58,16 @@
   user-select: none;
   pointer-events: none;
   cursor: none;
-  font-size: 2.95dvh;
+  font-size: 0.983em;
 }
 
 /* DIMENSIONS FOR PORTRAIT */
 @media screen and (max-aspect-ratio: 1/1) {
   .nav {
-    font-size: 3.3dvw;
-    padding: 3dvw;
-  }
-  @media (hover: hover) {
-    .link:hover {
-      font-size: 3.35dvw;
-    }
-  }
-  .active {
-    font-size: 3.25dvw;
+    font-size: max(14px, 3.3 * var(--u));
+    padding: calc(3 * var(--u));
   }
   .links {
-    width: 50dvw;
-  }
-}
-
-/* DIMENSIONS FOR ULTRAWIDE */
-@media (min-aspect-ratio: 2/1) {
-  .nav {
-    font-size: 5dvh;
-    padding: 1.5dvh;
-  }
-  @media (hover: hover) {
-    .link:hover {
-      font-size: 5.05dvh;
-    }
-  }
-  .active {
-    font-size: 4.95dvh;
-  }
-  .links {
-    width: 33.33dvw;
+    width: min(15.1em, 63dvw);
   }
 }
