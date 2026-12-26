@@ -7,7 +7,7 @@
  * `.char` in Scramble.module.css). So the random letters are the same size as the
  * text and nothing moves or rewraps while they change.
  *
- * `shuffle()` is the hover effect of Contact's links: a shorter variant that
+ * `shuffle()` is the hover effect of ShuffleLink: a shorter variant that
  * mixes up the text's own letters instead of drawing random ones.
  */
 

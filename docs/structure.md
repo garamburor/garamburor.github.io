@@ -229,6 +229,7 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   The text can be selected and copied: the photo hides while pressing and while text is selected.
 - The photo's credit, a link in the bottom left corner (Contact's footer mirrored,
   text blue at 60%), scrambles and fades in with the Portrait and fades out with it.
+  Hovering it plays the same effect as Contact's links, without the underline.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
   Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
 

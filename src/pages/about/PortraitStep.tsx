@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type Ref } from 'react';
-import { ScrambleText } from '../../components/scramble/ScrambleText';
+import { ShuffleLink } from '../../components/scramble/ShuffleLink';
 import { content } from '../../content';
 import styles from './About.module.css';
 import { charAt, readPhoto, type Cell } from './portraitText';
@@ -23,15 +23,7 @@ export function PortraitStep({ running, ref }: PortraitStepProps) {
   return (
     <div ref={ref} className={styles.portrait}>
       {running && <Portrait />}
-      <a
-        className={styles.credit}
-        href={credit.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={credit.label}
-      >
-        <ScrambleText text={credit.label} />
-      </a>
+      <ShuffleLink className={styles.credit} {...credit} />
     </div>
   );
 }
