@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { content } from '../../content';
-import { pulse } from './pulse';
 import { tiltOf } from './tilt';
 import { createDeck, type Tp7View } from './tp7Deck';
 import { formatTime, meterHeight, type TransportEvent } from './tp7Transport';
@@ -257,7 +256,10 @@ export function Tp7({ leaving }: { leaving: boolean }) {
         const dy = event.clientY - (box.y + box.height / 2);
         const tilt = (tiltOf(root) * Math.PI) / 180;
         const down = dy * Math.cos(tilt) - dx * Math.sin(tilt);
-        const unit = root.clientWidth / area.ownerSVGElement!.viewBox.baseVal.width; // px per SVG unit
+        // px per SVG unit, on the device as seen: its box is larger while hovered
+        const device = root.parentElement!;
+        const width = device.getBoundingClientRect().width;
+        const unit = width / area.ownerSVGElement!.viewBox.baseVal.width;
         setVolume(0.5 - down / (travel.height * unit));
       };
       area.addEventListener(
@@ -355,7 +357,7 @@ export function Tp7({ leaving }: { leaving: boolean }) {
 
   return (
     <div className={styles.tp7Wrap}>
-      <div className={styles.tp7Box} onPointerEnter={pulse}>
+      <div className={styles.tp7Box}>
         <div ref={holder} className={styles.tp7} dangerouslySetInnerHTML={{ __html: svg }} />
         <div className={`${styles.tooltip} ${styles.tp7Tooltip}`}>{tooltip}</div>
       </div>

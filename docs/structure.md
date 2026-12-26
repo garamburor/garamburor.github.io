@@ -241,8 +241,8 @@ slides back once the Sequencer stops, but not during the Exit. The
 knobs and the volume read their device's tilt from the CSS (`tilt.ts`), so
 they follow the pointer at any tilt.
 
-When the mouse comes over one of the four, it grows by 5% and settles back, once,
-in half a second (`pulse.ts`). Touch screens and reduced motion have no such pulse.
+While the mouse is over one of the four, it is 5% larger. Not on touch screens,
+nor with reduced motion.
 
 ### The TP-7
 

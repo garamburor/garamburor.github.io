@@ -1,5 +1,4 @@
 import { content } from '../../content';
-import { pulse } from './pulse';
 import styles from './Work.module.css';
 
 /**
@@ -12,7 +11,7 @@ import styles from './Work.module.css';
  */
 export function CoffeeMug({ concealed }: { concealed: boolean }) {
   return (
-    <div className={styles.mug} data-concealed={concealed} onPointerEnter={pulse}>
+    <div className={styles.mug} data-concealed={concealed}>
       <svg className={styles.mugDrawing} viewBox="0 0 43 72" aria-hidden="true">
         <g transform="translate(2 2)">
           {/* Handle, turned so that it stays inside the window */}
