@@ -53,10 +53,10 @@ App
    └─ Shell                      reads the URL, owns the state machine
       ├─ Nav                     WORK / ABOUT / CONTACT links, hover → Preview
       ├─ Banner                  split text + Motif
-      │  └─ P5Sketch(motif)
+      │  └─ CanvasSketch(motif)
       └─ PageArea                shows the displayed Page, runs its Exit/Enter
          ├─ WorkPage             five siblings, layered:
-         │  ├─ Sequencer         P5Sketch(sequencer): grid filling the Page; silent
+         │  ├─ Sequencer         CanvasSketch(sequencer): grid filling the Page; silent
          │  │                    until a square is pressed, which starts the audio
          │  ├─ Columns           row 2: plain blocks in landscape, an endless sideways
          │  │  │                 row in portrait, with chevrons
@@ -83,8 +83,10 @@ Shared pieces:
 - **`pages.ts`**: the single list of Pages (id, URL, Banner text, in nav or not,
   Theme). Nav, router, build script and state machine all read from it.
 - **`content.ts`**: all text and lists (see section 6).
-- **`P5Sketch`**: one component that starts a p5 sketch when it appears and
-  removes it (canvas, timers, listeners) when it disappears. This replaces the
+- **`CanvasSketch`**: one component that starts a sketch on a canvas when it
+  appears and stops it (loops, timers, listeners) when it disappears. The
+  sketches use the browser's Canvas 2D API; `sketches/canvas.ts` sizes the
+  canvas for the screen and runs the draw loop. This replaces the
   four hand-written lifecycles and the leaked listeners.
 
 ## 4. The state machine
@@ -374,7 +376,7 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 | ------------------------------------------------------- | --------------------------------------------------------- |
 | Two swaps run at once on fast clicks                    | Navigation region: one Exit at a time, latest target wins |
 | Banner out of sync with the Page                        | Banner region: one wanted text, one timer chain           |
-| Listeners pile up on each visit to Work                 | React effect cleanups, `P5Sketch`                         |
+| Listeners pile up on each visit to Work                 | React effect cleanups, `CanvasSketch`                     |
 | New AudioContext per visit, broken Safari fallback      | Audio created once per mount, closed on unmount           |
 | About skips Steps, differs per OS                       | Native scroll-snap with `scroll-snap-stop: always`        |
 | Sticky + nested snap containers break in Safari/Firefox | Fixed layer, single snap container                        |
@@ -387,7 +389,7 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 
 React + Vite + TypeScript, installed with npm. React Router (simple
 `<BrowserRouter>` mode) owns the URL; one XState machine owns what is on screen.
-p5 1.11.13 for the sketches, CSS Modules ported from the Legacy CSS, fonts
+The sketches are drawn with the Canvas 2D API, CSS Modules ported from the Legacy CSS, fonts
 self-hosted. ESLint, Prettier and Vitest (state machine tests) run on every PR.
 Hosted on GitHub Pages at `www.guillermo.works`.
 

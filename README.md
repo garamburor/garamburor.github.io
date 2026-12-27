@@ -57,10 +57,10 @@ src/                The website's code
   Shell.tsx         Connects the URL, the state machine and the screen
   pages.ts          The list of Pages (URL, Banner text)
   navigation/       State machine (+ its tests) and Preloader
-  components/       Nav, Banner, Page area, P5Sketch
+  components/       Nav, Banner, Page area, CanvasSketch
   pages/            One component per Page, plus how each is loaded
   audio/            AudioWorklet code (the APC synth's oscillator)
-  sketches/         p5 sketches (Motif, …)
+  sketches/         Canvas sketches (Motif, …)
   styles/           Global CSS (Themes) and self-hosted fonts
 public/             Files copied as-is into the build (media, CNAME)
 scripts/            Small build helpers

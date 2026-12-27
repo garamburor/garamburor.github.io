@@ -9,16 +9,16 @@
  * The Sequencer also draws its part of Work's Enter and Exit (see
  * sequencerTimeline.ts). Presses are ignored while either is playing.
  */
-import type p5 from 'p5';
 import { openAudio, sequencerClock, type SiteAudio } from '../audio/siteAudio';
-import { photoCells, photoSquareColor } from '../pages/photo/squareCells';
+import { cssColor, photoCells, photoSquareColor } from '../pages/photo/squareCells';
+import { drawLoop, resizeCanvas, type Sketch } from './canvas';
 import { PALETTE, windowGrid } from './sequencerGrid';
 import { CANVAS_ENTER_MS, lineProgress, planSquares, squareState } from './sequencerTimeline';
 
-/** p5 runs these when `remove()` is called (not in @types/p5). */
-type WithRegister = p5 & { registerMethod(name: 'remove', fn: () => void): void };
-
-const BACKGROUND: [number, number, number] = [23, 167, 126];
+const BACKGROUND = cssColor([23, 167, 126]);
+const LINES = cssColor([254, 250, 235]);
+const STOP = cssColor([171, 50, 24]);
+const COLORS = PALETTE.map(cssColor);
 const BPM = 100;
 const VOICES = 6;
 // Scale, highest note first
@@ -28,8 +28,8 @@ const midiToFreq = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
 /** Lets the Work Page play the Sequencer's Enter and Exit. */
 export interface SequencerHandle {
-  /** The p5 sketch to run (pass it to `P5Sketch`). */
-  sketch: (p: p5) => void;
+  /** The sketch to run (pass it to `CanvasSketch`). */
+  sketch: Sketch;
   /**
    * Plays the Enter; resolves when the grid is fully drawn. `withPhotoSquares`,
    * the Photo squares are there from the start.
@@ -67,8 +67,8 @@ export function createSequencer({
     });
 
   return {
-    sketch: (p) =>
-      sequencer(p, startHidden, onRunning, (startFn) => {
+    sketch: (canvas) =>
+      sequencer(canvas, startHidden, onRunning, (startFn) => {
         start = startFn;
         if (pending) {
           startFn(pending);
@@ -93,17 +93,19 @@ interface Animation extends Request {
   /** When each cell's square appears, by `row * cols + col` */
   appearAt: number[];
   /** The palette colour each cell's square shows */
-  squareColor: p5.Color[];
+  squareColor: string[];
   /** The cells that are Photo squares */
   photoSquares: Set<number>;
 }
 
 function sequencer(
-  p: p5,
+  canvas: HTMLCanvasElement,
   startHidden: boolean,
   onRunning: (running: boolean) => void,
   onReady: (start: (request: Request) => void) => void,
-) {
+): () => void {
+  const ctx = canvas.getContext('2d')!;
+
   // Grid size
   let cols = 32;
   let rows = 0;
@@ -117,14 +119,13 @@ function sequencer(
   let grid: boolean[][] = [];
   let lock: boolean[][] = [];
   /** Colour drawn in each cell (null: the background), so the Exit starts from what's shown */
-  let cellColor: (p5.Color | null)[][] = [];
+  let cellColor: (string | null)[][] = [];
   let isPressed = false;
 
   // Enter / Exit
   let hidden = startHidden; // nothing drawn yet: waiting for the Enter
   let animation: Animation | null = null;
 
-  let colors: p5.Color[] = [];
   let colorCounter = 0;
 
   // Audio
@@ -141,17 +142,17 @@ function sequencer(
   function initializeGrid() {
     grid = Array.from({ length: rows }, () => Array<boolean>(cols).fill(false));
     lock = Array.from({ length: rows }, () => Array<boolean>(cols).fill(false));
-    cellColor = Array.from({ length: rows }, () => Array<p5.Color | null>(cols).fill(null));
+    cellColor = Array.from({ length: rows }, () => Array<string | null>(cols).fill(null));
   }
 
-  function initSynth({ ctx, bus }: SiteAudio) {
+  function initSynth({ ctx: audioCtx, bus }: SiteAudio) {
     oscillators = [];
     envelopes = [];
     for (let i = 0; i < VOICES; i++) {
-      const osc = ctx.createOscillator();
+      const osc = audioCtx.createOscillator();
       osc.type = 'triangle';
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(1e-9, ctx.currentTime); // start silent
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(1e-9, audioCtx.currentTime); // start silent
       osc.connect(env);
       env.connect(bus);
       osc.start();
@@ -177,19 +178,38 @@ function sequencer(
     envelopes = [];
   }
 
+  const cellX = (col: number) => xOffset + col * squareSize;
+  const cellY = (row: number) => yOffset + row * squareSize;
+
+  function drawLine(x1: number, y1: number, x2: number, y2: number) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  /** The lines' colour and width; the canvas forgets them when it is resized. */
+  function setLineStyle() {
+    ctx.strokeStyle = LINES;
+    ctx.lineWidth = 1;
+  }
+
+  /** Fills a cell of the grid and redraws the lines around it. */
+  function drawCell(row: number, col: number, color: string) {
+    ctx.fillStyle = color;
+    ctx.fillRect(cellX(col), cellY(row), squareSize, squareSize);
+    setLineStyle();
+    ctx.strokeRect(cellX(col), cellY(row), squareSize, squareSize);
+  }
+
+  const clear = () => ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
   function drawGrid() {
-    p.clear();
-    p.background(...BACKGROUND);
-    p.stroke(254, 250, 235);
-    p.strokeWeight(1);
-    for (let i = 0; i <= rows; i++) {
-      const y = yOffset + i * squareSize;
-      p.line(xOffset, y, xOffset + gridWidth, y);
-    }
-    for (let j = 0; j <= cols; j++) {
-      const x = xOffset + j * squareSize;
-      p.line(x, yOffset, x, yOffset + gridHeight);
-    }
+    ctx.fillStyle = BACKGROUND;
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    setLineStyle();
+    for (let i = 0; i <= rows; i++) drawLine(xOffset, cellY(i), xOffset + gridWidth, cellY(i));
+    for (let j = 0; j <= cols; j++) drawLine(cellX(j), yOffset, cellX(j), yOffset + gridHeight);
   }
 
   /** Starts the Enter or the Exit, from the first frame. */
@@ -208,7 +228,7 @@ function sequencer(
       photoSquares: new Set(),
     };
     planAnimation(animation);
-    p.loop();
+    loop.start();
   }
 
   /**
@@ -231,28 +251,26 @@ function sequencer(
     const { firstRow, firstCol, rowCount, colCount } = lattice();
     const { appearAt, order } = planSquares(rowCount * colCount);
     anim.appearAt = appearAt;
-    anim.squareColor = new Array<p5.Color>(rowCount * colCount);
+    anim.squareColor = new Array<string>(rowCount * colCount);
     // Colours in turn, in the order the squares appear (as when pressing notes)
     order.forEach((cell, rank) => {
-      anim.squareColor[cell] = colors[rank % colors.length]!;
+      anim.squareColor[cell] = COLORS[rank % COLORS.length]!;
     });
     anim.photoSquares.clear();
     if (!anim.withPhotoSquares) return;
     photoCells({ rows, cols }).forEach(({ row, col }, photo) => {
       const cell = (row - firstRow) * colCount + (col - firstCol);
       anim.photoSquares.add(cell);
-      anim.squareColor[cell] = p.color(...photoSquareColor(photo));
+      anim.squareColor[cell] = cssColor(photoSquareColor(photo));
     });
   }
 
   /** Draws the Enter as it is `t` ms after it started (the Exit runs `t` backwards). */
   function drawAnimationFrame(anim: Animation, t: number) {
-    p.clear();
-    const background = p.color(...BACKGROUND);
+    clear();
 
     // Squares, including the partial ones in the margin (cut off by the window)
     const { firstRow, firstCol, rowCount, colCount } = lattice();
-    p.noStroke();
     for (let r = 0; r < rowCount; r++) {
       for (let c = 0; c < colCount; c++) {
         const cell = r * colCount + c;
@@ -260,37 +278,35 @@ function sequencer(
         if (state === null) continue;
         const i = r + firstRow;
         const j = c + firstCol;
-        const settled = (anim.direction === 'exit' && cellColor[i]?.[j]) || background;
-        p.fill(state === 'palette' ? anim.squareColor[cell]! : settled);
-        p.rect(xOffset + j * squareSize, yOffset + i * squareSize, squareSize, squareSize);
+        const settled = (anim.direction === 'exit' && cellColor[i]?.[j]) || BACKGROUND;
+        ctx.fillStyle = state === 'palette' ? anim.squareColor[cell]! : settled;
+        ctx.fillRect(cellX(j), cellY(i), squareSize, squareSize);
       }
     }
 
     // Grid lines, from the top right corner
-    p.stroke(254, 250, 235);
-    p.strokeWeight(1);
+    setLineStyle();
     const maxDistance = Math.max(rows, cols);
     const right = xOffset + gridWidth;
     for (let i = 0; i <= rows; i++) {
       const length = gridWidth * lineProgress(t, i, maxDistance);
-      const y = yOffset + i * squareSize;
-      if (length > 0) p.line(right, y, right - length, y);
+      if (length > 0) drawLine(right, cellY(i), right - length, cellY(i));
     }
     for (let j = 0; j <= cols; j++) {
       const length = gridHeight * lineProgress(t, cols - j, maxDistance);
-      const x = xOffset + j * squareSize;
-      if (length > 0) p.line(x, yOffset, x, yOffset + length);
+      if (length > 0) drawLine(cellX(j), yOffset, cellX(j), yOffset + length);
     }
   }
 
-  p.draw = () => {
+  /** Draws the Enter or Exit as it is now, and ends it when its time is up. */
+  function draw() {
     const anim = animation;
     if (!anim) return;
     const elapsed = performance.now() - anim.startedAt;
     const done = elapsed >= CANVAS_ENTER_MS;
     if (done) {
       animation = null;
-      p.noLoop();
+      loop.stop();
       if (anim.direction === 'enter') {
         redrawCells();
       } else {
@@ -302,19 +318,17 @@ function sequencer(
       return;
     }
     drawAnimationFrame(anim, anim.direction === 'enter' ? elapsed : CANVAS_ENTER_MS - elapsed);
-  };
+  }
+  // Only runs during the Enter and Exit; otherwise the grid is redrawn on input and resize
+  const loop = drawLoop(draw);
 
   /** The grid with its notes (after the Enter, or a resize). */
   function redrawCells() {
     drawGrid();
-    p.stroke(254, 250, 235);
-    p.strokeWeight(1);
     for (let i = 0; i < rows; i++) {
       for (let j = 0; j < cols; j++) {
         const color = cellColor[i]?.[j];
-        if (!color) continue;
-        p.fill(color);
-        p.rect(xOffset + j * squareSize, yOffset + i * squareSize, squareSize, squareSize);
+        if (color) drawCell(i, j, color);
       }
     }
   }
@@ -354,7 +368,7 @@ function sequencer(
   function layout() {
     if (audio) onRunning(false);
     stopSynth();
-    p.resizeCanvas(window.innerWidth, window.innerHeight);
+    resizeCanvas(canvas, window.innerWidth, window.innerHeight);
     ({ cols, rows, squareSize, xOffset, yOffset } = windowGrid());
     sequencerClock.stepsPerLoop = cols;
     gridHeight = rows * squareSize;
@@ -362,49 +376,44 @@ function sequencer(
     initializeGrid();
     if (animation)
       planAnimation(animation); // carries on from the same point
-    else if (hidden) p.clear();
-    else drawGrid();
+    else if (!hidden) drawGrid(); // while hidden it stays empty
   }
 
   // Handle a press (or drag) inside the sequencer
-  function seqButton() {
+  function seqButton(event: MouseEvent) {
     if (animation || hidden) return; // not during the Enter or Exit
-    const x = Math.floor((p.mouseX - xOffset) / squareSize);
-    const y = Math.floor((p.mouseY - yOffset) / squareSize);
+    const box = canvas.getBoundingClientRect();
+    const x = Math.floor((event.clientX - box.left - xOffset) / squareSize);
+    const y = Math.floor((event.clientY - box.top - yOffset) / squareSize);
     const row = grid[y];
     const locks = lock[y];
     if (!row || !locks || x < 0 || x >= cols) return;
 
-    if (p.mouseButton === p.LEFT) {
-      // Web audio needs a press to start
-      if (!audio) {
-        audio = openAudio();
-        sequencerClock.running = true;
-        onRunning(true);
-        currentStep = x - 3;
-        lastTime = audio.ctx.currentTime;
-        scheduler();
-        initSynth(audio);
-        // Draw the stop button
-        p.fill(171, 50, 24);
-        p.rect(xOffset, yOffset, squareSize, squareSize);
-        if (cellColor[0]) cellColor[0][0] = p.color(171, 50, 24);
-      }
+    // Web audio needs a press to start
+    if (!audio) {
+      audio = openAudio();
+      sequencerClock.running = true;
+      onRunning(true);
+      currentStep = x - 3;
+      lastTime = audio.ctx.currentTime;
+      scheduler();
+      initSynth(audio);
+      // Draw the stop button
+      drawCell(0, 0, STOP);
+      if (cellColor[0]) cellColor[0][0] = STOP;
+    }
 
-      if (!locks[x]) {
-        row[x] = !row[x];
-        const cellColors = cellColor[y]!;
-        if (row[x]) {
-          cellColors[x] = colors[colorCounter]!;
-          p.fill(colors[colorCounter]!);
-          colorCounter = (colorCounter + 1) % colors.length;
-        } else {
-          cellColors[x] = null;
-          p.fill(...BACKGROUND);
-        }
-        p.rect(xOffset + x * squareSize, yOffset + y * squareSize, squareSize, squareSize);
-        locks[x] = true;
+    if (!locks[x]) {
+      row[x] = !row[x];
+      const cellColors = cellColor[y]!;
+      if (row[x]) {
+        cellColors[x] = COLORS[colorCounter]!;
+        colorCounter = (colorCounter + 1) % COLORS.length;
+      } else {
+        cellColors[x] = null;
       }
+      drawCell(y, x, cellColors[x] ?? BACKGROUND);
+      locks[x] = true;
     }
 
     // The top-left square stops and clears everything
@@ -416,31 +425,35 @@ function sequencer(
     }
   }
 
-  p.setup = () => {
-    colors = PALETTE.map((rgb) => p.color(...rgb));
-    const canvas = p.createCanvas(window.innerWidth, window.innerHeight);
-    canvas.mousePressed(() => {
-      isPressed = true;
-      seqButton();
-    });
-    canvas.mouseReleased(() => {
-      isPressed = false;
-      for (const locks of lock) locks.fill(false);
-    });
-    canvas.mouseMoved(() => {
-      if (isPressed) seqButton();
-    });
-    p.noLoop(); // the grid is only redrawn on input, resize, Enter and Exit
-    layout();
-    onReady(startAnimation);
+  const onPress = (event: MouseEvent) => {
+    if (event.button !== 0) return; // only the main button plays
+    isPressed = true;
+    seqButton(event);
+  };
+  const onRelease = () => {
+    isPressed = false;
+    for (const locks of lock) locks.fill(false);
+  };
+  const onMove = (event: MouseEvent) => {
+    if (isPressed) seqButton(event);
   };
 
-  p.windowResized = layout;
+  canvas.addEventListener('mousedown', onPress);
+  canvas.addEventListener('mouseup', onRelease);
+  canvas.addEventListener('mousemove', onMove);
+  window.addEventListener('resize', layout);
+  layout();
+  onReady(startAnimation);
 
-  // Leaving Work: stop the clock and the sound
-  (p as WithRegister).registerMethod('remove', () => {
+  // Leaving Work: stop the clock, the sound and the drawing
+  return () => {
+    canvas.removeEventListener('mousedown', onPress);
+    canvas.removeEventListener('mouseup', onRelease);
+    canvas.removeEventListener('mousemove', onMove);
+    window.removeEventListener('resize', layout);
+    loop.stop();
     animation?.resolve();
     animation = null;
     stopSynth();
-  });
+  };
 }

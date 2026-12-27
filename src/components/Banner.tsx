@@ -1,6 +1,6 @@
 import { motif } from '../sketches/motif';
 import styles from './Banner.module.css';
-import { P5Sketch } from './P5Sketch';
+import { CanvasSketch } from './CanvasSketch';
 
 interface BannerProps {
   /** Text to show, e.g. "WORK". The first "O" is replaced by the Motif. */
@@ -22,7 +22,7 @@ export function Banner({ text, concealed, clickThrough }: BannerProps) {
       role="presentation"
     >
       <span className={styles.side}>{before}</span>
-      <P5Sketch sketch={motif} className={styles.motif} />
+      <CanvasSketch sketch={motif} className={styles.motif} />
       <span className={styles.side}>{after}</span>
     </div>
   );
