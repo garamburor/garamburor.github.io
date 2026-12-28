@@ -1,12 +1,16 @@
 /* The Finder window of the USB key, in the colours of the Themes and the Sequencer */
 
 .finder {
-  --paper: var(--work-tx-color);
+  --paper: white;
   --bar: #e6e3de; /* the Instax prints */
   --line: #d0c9bc; /* the Coffee mug's edge */
   --ink: #0f0e12; /* the TP-7's screen */
   --soft-ink: #6b665e;
   --blue: var(--about-tx-color);
+  /* The same hue and saturation, lighter, as in macOS. The highlight is less
+     light than the folders, so that white text can be read on it. */
+  --folder: hsl(221.25 90.3% 65%);
+  --highlight: hsl(221.25 90.3% 55%);
   --red: var(--photo-tx-color);
   --gold: rgb(246 192 106); /* the Sequencer's warm gold */
   --green: var(--work-bg-color);
@@ -326,21 +330,21 @@
 }
 
 .item[aria-selected='true'] .name {
-  background-color: var(--blue);
+  background-color: var(--highlight);
   color: var(--paper);
 }
 
 .folderBack {
-  fill: var(--blue);
+  fill: var(--folder);
   filter: brightness(0.7);
 }
 
 .folderFront {
-  fill: var(--blue);
+  fill: var(--folder);
 }
 
 .paper {
-  fill: white;
+  fill: var(--work-tx-color);
   stroke: var(--soft-ink);
   stroke-width: 1;
 }
@@ -414,7 +418,7 @@
 
 .row[aria-selected='true'],
 .row[aria-selected='true'] .name {
-  background-color: var(--blue);
+  background-color: var(--highlight);
   color: var(--paper);
 }
 
@@ -620,7 +624,7 @@
 
 .finder .menu button:focus {
   outline: none;
-  background-color: var(--blue);
+  background-color: var(--highlight);
   color: var(--paper);
 }
 

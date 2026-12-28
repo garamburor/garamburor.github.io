@@ -198,12 +198,16 @@
   overflow: visible;
 }
 
+.usbBody {
+  fill: var(--about-tx-color);
+}
+
 .usbSticker {
   fill: var(--work-tx-color);
 }
 
 .usbLed {
-  fill: #3a393f;
+  fill: #0f0e12;
   transition: fill var(--tau);
 }
 

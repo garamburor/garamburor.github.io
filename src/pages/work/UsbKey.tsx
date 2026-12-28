@@ -43,9 +43,9 @@ export function UsbKey({ ref, open, onOpen }: UsbKeyProps) {
             <path
               fillRule="evenodd"
               d="M9 0H35a1 1 0 0 1 1 1V17a1 1 0 0 1-1 1H9A9 9 0 0 1 9 0ZM5.2 6.9a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2Z"
-              fill="#0f0e12"
+              className={styles.usbBody}
             />
-            <path d="M33.6 0V18" stroke="#3a393f" strokeWidth="0.3" />
+            <path d="M33.6 0V18" stroke="#0f0e12" strokeWidth="0.3" />
             <circle className={styles.usbLed} data-on={open} cx="30.9" cy="9" r="0.8" />
             {/* The sticker */}
             <rect x="10.5" y="4" width="17" height="10" rx="0.6" className={styles.usbSticker} />
