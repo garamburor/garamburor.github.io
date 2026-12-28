@@ -2,7 +2,8 @@
  * The Photo squares: one square of the Sequencer's grid for each photo of the
  * Photo sphere. Going from Work to Photo they are the last squares left of
  * Work's Exit, and fly to the photos' places on the sphere; going back they fly
- * to the grid and are the first squares of Work's Enter.
+ * to the grid and are the first squares of Work's Enter. From and to any other
+ * Page they fly the same way, but Photo draws the rest of the Enter or Exit.
  *
  * Both Pages, and PhotoSquares.tsx in between, get the cells and colours from
  * here, so the squares are in the same place whichever of them draws them.
@@ -22,7 +23,7 @@ const COLORS = PALETTE.slice(1);
 export const photoSquareColor = (photo: number): Rgb => COLORS[photo % COLORS.length]!;
 export const cssColor = (rgb: Rgb) => `rgb(${rgb.join(' ')})`;
 
-/** Whether a Navigation is one that the Photo squares take part in. */
+/** Whether a Navigation is one where Work and Photo hand the Photo squares over to each other. */
 export const usesPhotoSquares = (from: PageId | null, to: PageId) =>
   (from === 'work' && to === 'photo') || (from === 'photo' && to === 'work');
 
