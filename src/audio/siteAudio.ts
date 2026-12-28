@@ -12,6 +12,19 @@ export interface SiteAudio {
 
 let current: (SiteAudio & { modules: Map<string, Promise<void>> }) | null = null;
 
+/**
+ * The events that let a page start sound. A finger only counts once it is lifted
+ * (`pointerup`, `touchend`), so what a touch starts on `pointerdown`, such as
+ * turning a knob, is heard from then on. A mouse counts as soon as it is pressed.
+ */
+const GESTURES = ['mousedown', 'pointerup', 'touchend', 'keydown'];
+
+/** Starts the audio if the browser hasn't let it start yet. */
+function resume() {
+  // Also covers iOS, which interrupts the audio when the phone is locked
+  if (current && current.ctx.state !== 'running') void current.ctx.resume();
+}
+
 /** The shared audio, started if needed. Call it from a press: browsers require one. */
 export function openAudio(): SiteAudio {
   if (!current) {
@@ -19,9 +32,9 @@ export function openAudio(): SiteAudio {
     const bus = ctx.createGain();
     bus.connect(ctx.destination);
     current = { ctx, bus, modules: new Map() };
+    for (const type of GESTURES) document.addEventListener(type, resume, true);
   }
-  // Also covers iOS, which interrupts the audio when the phone is locked
-  if (current.ctx.state !== 'running') void current.ctx.resume();
+  resume();
   return current;
 }
 
@@ -40,6 +53,7 @@ export function loadWorklet(url: string): Promise<void> {
 
 /** Leaving Work: silence everything and release the audio. */
 export function closeAudio() {
+  for (const type of GESTURES) document.removeEventListener(type, resume, true);
   void current?.ctx.close();
   current = null;
 }

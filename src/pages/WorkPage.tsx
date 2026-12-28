@@ -1,7 +1,7 @@
 import { useAnimate } from 'motion/react-mini';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closeAudio } from '../audio/siteAudio';
-import { P5Sketch } from '../components/P5Sketch';
+import { CanvasSketch } from '../components/CanvasSketch';
 import { reducedMotion } from '../components/scramble/scramble';
 import { createSequencer } from '../sketches/sequencer';
 import { PhotoSquares } from './photo/PhotoSquares';
@@ -135,7 +135,7 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
     <section ref={scope} className={styles.work}>
       {/* Under the canvas, until it draws them itself and then covers them */}
       {animated && phase === 'entering' && usesPhotoSquares(from, 'work') && <PhotoSquares />}
-      <P5Sketch sketch={sequencer.sketch} className={styles.sequencer} />
+      <CanvasSketch sketch={sequencer.sketch} className={styles.sequencer} />
       <Columns chevrons={phase === 'shown'}>
         <InstaxStack />
         <Tp7 leaving={phase === 'exiting'} />
