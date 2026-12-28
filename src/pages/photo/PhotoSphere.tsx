@@ -1,9 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { reducedMotion } from '../../components/scramble/scramble';
 import { smallPhotoFile, type Photo } from '../../content';
+import type { PageId } from '../../pages';
 import type { PageProps } from '../types';
 import styles from './Photo.module.css';
-import { flightProgress, PHOTO_ENTER_MS, PHOTO_EXIT_MS } from './photoFlight';
+import { pageCover } from './pageCover';
+import {
+  flightProgress,
+  PHOTO_COVERED_MS,
+  PHOTO_ENTER_MS,
+  PHOTO_EXIT_MS,
+  PHOTO_FADE_MS,
+  squareFade,
+} from './photoFlight';
 import { windowGrid } from '../../sketches/sequencerGrid';
 import { cssColor, photoSquareColor, photoSquareRects, usesPhotoSquares } from './squareCells';
 import { PhotoViewer } from './PhotoViewer';
@@ -40,7 +49,7 @@ const EXIT_MORPH_MS = 400;
 /** The Photo squares flying to or from the sphere. */
 interface Flight {
   direction: 'enter' | 'exit';
-  /** Since it started, in ms */
+  /** Since it started, in ms. Below 0 the squares are fading in on the grid. */
   time: number;
   onDone: () => void;
 }
@@ -59,6 +68,12 @@ interface Press {
   speedY: number;
 }
 
+/**
+ * Whether the Exit to a Page ends with the window covered in its background. On
+ * the way to Work, or back to Photo itself, the squares are left on the grid.
+ */
+const needsCover = (to: PageId) => to !== 'work' && to !== 'photo';
+
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
 const smoothstep = (from: number, to: number, value: number) => {
@@ -74,9 +89,12 @@ const smoothstep = (from: number, to: number, value: number) => {
  * - Clicking a photo opens it in the PhotoViewer.
  *
  * The photo in Focus and those one step from it are shown; the others are coloured
- * squares. Coming from Work, all of them start as the squares left of its
- * Sequencer (squareCells.ts) and fly to their places; going back to Work they
- * turn into squares and fly to its grid. Any other Enter or Exit is instant.
+ * squares. On the Enter all of them start as squares on the Sequencer's grid
+ * (squareCells.ts) and fly to their places: coming from Work they are the ones
+ * left of its Exit, otherwise they fade in first. On the Exit they turn into
+ * squares and fly back to the grid. Work's Enter takes over from there; to any
+ * other Page, more squares fill the window until its background covers it all.
+ * With reduced motion the Enter and Exit are instant.
  *
  * It turns on its own from the start, and again once left alone for a while, but
  * not with reduced motion. The photos are plain <img>s that the browser's
@@ -91,6 +109,7 @@ export function PhotoSphere({
   onExitDone,
 }: PageProps & { photos: Photo[] }) {
   const stage = useRef<HTMLDivElement>(null);
+  const coverCanvas = useRef<HTMLCanvasElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [motion] = useState(() => new SphereMotion(photos.length));
   const [focus, setFocus] = useState(0);
@@ -102,16 +121,28 @@ export function PhotoSphere({
   const wake = useRef(() => {});
   /** The Photo squares' flight under way. After an Exit it stays, holding them on the grid. */
   const flight = useRef<Flight | null>(
-    phase === 'entering' && usesPhotoSquares(from, 'photo') && !reducedMotion()
-      ? { direction: 'enter', time: 0, onDone: () => {} }
+    phase === 'entering' && !reducedMotion()
+      ? {
+          direction: 'enter',
+          time: usesPhotoSquares(from, 'photo') ? 0 : -PHOTO_FADE_MS,
+          onDone: () => {},
+        }
       : null,
   );
+  /** Page the visitor is heading to now: a click during the Exit can still change it. */
+  const heading = useRef(to);
+  useLayoutEffect(() => {
+    heading.current = to;
+  }, [to]);
   /** Whether the press that is ending was a drag, whose click must not open a photo. */
   const dragged = useRef(false);
 
   // Before the first paint, so the squares never leave the screen
   useLayoutEffect(() => {
     const element = stage.current!;
+    const cover = pageCover(coverCanvas.current!);
+    /** The Page whose background the cover's squares settle to */
+    let coverPage: PageId = 'photo';
     let size = 1;
     let frame = 0;
     let last = 0;
@@ -145,6 +176,9 @@ export function PhotoSphere({
           right = mix(left + side / 2 - element.clientWidth / 2, right, there);
           down = mix(top + side / 2 - element.clientHeight / 2, down, there);
           squareOpacity = mix(1, squareOpacity, there);
+          if (flying.direction === 'enter') {
+            squareOpacity *= squareFade(flying.time, i, photos.length);
+          }
           square ||= flying.direction === 'exit' || there < 0.9;
         }
 
@@ -166,6 +200,16 @@ export function PhotoSphere({
         button.style.zIndex = String(Math.round((z + 1) * 100));
         button.style.setProperty('--shown', photo.toFixed(3));
       });
+      const covering = flying?.direction === 'exit' && flying.time > PHOTO_EXIT_MS;
+      if (covering) {
+        // Taking the squares away again, they keep the colour they had settled to
+        if (needsCover(heading.current)) coverPage = heading.current;
+        cover.draw(flying.time - PHOTO_EXIT_MS, coverPage);
+      } else {
+        cover.clear();
+      }
+      // The cover draws the Photo squares too; these would show around their edges
+      element.style.visibility = covering ? 'hidden' : '';
       setFocus(inFocus);
       return morphing;
     };
@@ -176,11 +220,17 @@ export function PhotoSphere({
       last = now;
       const moving = motion.step(ms);
       const flying = flight.current;
-      if (flying) flying.time += ms;
-      const morphing = draw(ms);
       let landed = false;
       if (flying) {
-        landed = flying.time >= (flying.direction === 'enter' ? PHOTO_ENTER_MS : PHOTO_EXIT_MS);
+        const exitEnd = needsCover(heading.current) ? PHOTO_COVERED_MS : PHOTO_EXIT_MS;
+        const end = flying.direction === 'enter' ? PHOTO_ENTER_MS : exitEnd;
+        // Back in time if the visitor changes their mind while the window is being covered
+        flying.time =
+          flying.time > end ? Math.max(end, flying.time - ms) : Math.min(end, flying.time + ms);
+        landed = flying.time === end;
+      }
+      const morphing = draw(ms);
+      if (flying) {
         if (landed && flying.direction === 'enter') flight.current = null;
         if (landed) {
           flying.onDone();
@@ -208,6 +258,7 @@ export function PhotoSphere({
       radius.current = side * RADIUS[shape];
       size = side * PHOTO_SIZE[shape];
       element.style.setProperty('--size', `${size}px`);
+      cover.clear(); // laid out again for the new window, if in use
       draw();
     };
     resize();
@@ -229,22 +280,20 @@ export function PhotoSphere({
     if (phase === 'shown' || (exiting && viewing)) return;
     const direction = exiting ? 'exit' : 'enter';
     const onDone = exiting ? onExitDone : onEnterDone;
-    // An Enter right after an Exit to Work that was called off starts from the grid too
-    const flies = exiting ? usesPhotoSquares('photo', to) : flight.current !== null;
-    if (!flies || reducedMotion()) {
+    if (reducedMotion()) {
       flight.current = null;
       onDone();
       return;
     }
-    const flying: Flight = { direction, time: 0, onDone };
+    // An Enter right after an Exit that was called off starts from the grid, without the fade
+    const time = flight.current?.direction === direction ? flight.current.time : 0;
+    const flying: Flight = { direction, time, onDone };
     flight.current = flying;
     wake.current();
     // If the Page disappears or the phase changes on the way, don't report a stale "done"
     return () => {
       flying.onDone = () => {};
     };
-    // `to` is read when the Exit starts: a later click doesn't restart it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, exiting, viewing, onEnterDone, onExitDone]);
 
   // Scrolling and dragging, anywhere on the window (the Banner floats over the sphere)
@@ -431,6 +480,7 @@ export function PhotoSphere({
           </button>
         ))}
       </div>
+      <canvas ref={coverCanvas} className={styles.cover} width={0} height={0} />
       {open && (
         <PhotoViewer
           photo={photos[open.index]!}

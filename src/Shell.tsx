@@ -1,5 +1,5 @@
 import { useMachine } from '@xstate/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Banner } from './components/Banner';
 import { Nav } from './components/Nav';
@@ -71,8 +71,8 @@ export function Shell() {
   //   the default in global.css).
   // - Leaving Work, the background switches to the next Page's at the click:
   //   Work's canvas covers it until its squares vanish and reveal it.
-  // - Going into or out of Work, the text colour starts changing at the click,
-  //   without waiting for Work's Enter or Exit.
+  // - Going into or out of Work, and out of Photo, the text colour starts
+  //   changing at the click, without waiting for their Enter or Exit.
   // Other Pages switch both when their Exit has finished.
   // The text colour changes over as long as the Enter or Exit it goes with;
   // on arrival by URL there is no previous colour, so it is set at once.
@@ -82,10 +82,13 @@ export function Shell() {
       : navigation === 'exiting'
         ? target
         : null; // Work is waiting or Entering: keep the background as it is
-  useEffect(() => {
+  // Before the paint: Photo's Exit ends covered in the next Page's background,
+  // and the old one must not show for a frame once it is gone.
+  useLayoutEffect(() => {
     if (backgroundPage) applyBackground(backgroundPage);
   }, [backgroundPage]);
-  const textPage = current === 'work' || target === 'work' ? target : current;
+  const textPage =
+    current === 'work' || current === 'photo' || target === 'work' ? target : current;
   const lastTextPage = useRef<PageId | null>(null);
   useEffect(() => {
     const from = lastTextPage.current;

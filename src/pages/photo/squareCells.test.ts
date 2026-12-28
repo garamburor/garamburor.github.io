@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { flightProgress, PHOTO_ENTER_MS, PHOTO_EXIT_MS } from './photoFlight';
+import {
+  flightProgress,
+  PHOTO_ENTER_MS,
+  PHOTO_EXIT_MS,
+  PHOTO_FADE_MS,
+  squareFade,
+} from './photoFlight';
 import { pickCells, usesPhotoSquares } from './squareCells';
 
 describe('pickCells', () => {
@@ -31,7 +37,17 @@ describe('flightProgress', () => {
   });
 });
 
-it('only uses the Photo squares between Work and Photo', () => {
+describe('squareFade', () => {
+  it('fades every square in before the flight starts', () => {
+    for (let i = 0; i < 15; i++) {
+      expect(squareFade(-PHOTO_FADE_MS, i, 15)).toBe(0);
+      expect(flightProgress('enter', -PHOTO_FADE_MS, i, 15)).toBe(0);
+      expect(squareFade(0, i, 15)).toBe(1);
+    }
+  });
+});
+
+it('only hands the Photo squares over between Work and Photo', () => {
   expect(usesPhotoSquares('work', 'photo')).toBe(true);
   expect(usesPhotoSquares('photo', 'work')).toBe(true);
   expect(usesPhotoSquares('about', 'photo')).toBe(false);

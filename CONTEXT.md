@@ -59,7 +59,7 @@ _Avoid_: Carousel, gallery, slideshow, globe
 **Focus**: The place at the front of the Photo sphere, held by one photo at a time.
 _Avoid_: selected, active, current
 
-**Photo square**: A coloured square standing for one photo, as the last squares of Work's Exit to Photo, the first of its Enter from there, and the photos of the sphere more than one step from Focus.
+**Photo square**: A coloured square standing for one photo, as the last squares of Work's Exit to Photo, the first of its Enter from there, the squares Photo Enters and Exits with, and the photos of the sphere more than one step from Focus.
 _Avoid_: tile, placeholder, block
 
 **Viewer**: One photo of the Photo sphere shown large, over the faded Page.

@@ -16,6 +16,14 @@
   cursor: grabbing;
 }
 
+/* Over the sphere, for the squares that end the Exit. Empty until then. */
+.cover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
 /* All the photos have the same area, --size squared, whatever their shape.
    --root is the square root of a photo's width / height. */
 .photo {
@@ -45,7 +53,7 @@
 }
 
 /* The photos away from Focus are squares, and all of them are while they fly to
-   or from Work. --shown goes from 0 (a square) to 1 (a photo). In between, the
+   or from the grid. --shown goes from 0 (a square) to 1 (a photo). In between, the
    square and its photo always have the same outline, which stretches from one
    shape to the other while the colour fades off the photo. */
 @property --shown {

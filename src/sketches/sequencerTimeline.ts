@@ -16,13 +16,16 @@
 
 export const SQUARES_MS = 650;
 export const SQUARE_HOLD_MS = 200;
+/** How long the squares take to appear and settle. */
+export const SQUARES_END_MS = SQUARES_MS + SQUARE_HOLD_MS;
+
 export const LINES_START_MS = 150;
 export const LINES_MS = 900;
 /** How long one line takes to draw; the rest of `LINES_MS` staggers them. */
 export const LINE_MS = 450;
 
 export const LINES_END_MS = LINES_START_MS + LINES_MS;
-export const CANVAS_ENTER_MS = Math.max(LINES_END_MS, SQUARES_MS + SQUARE_HOLD_MS);
+export const CANVAS_ENTER_MS = Math.max(LINES_END_MS, SQUARES_END_MS);
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);

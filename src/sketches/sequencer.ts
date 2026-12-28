@@ -10,10 +10,11 @@
  * sequencerTimeline.ts). Presses are ignored while either is playing.
  */
 import { openAudio, sequencerClock, type SiteAudio } from '../audio/siteAudio';
-import { cssColor, photoCells, photoSquareColor } from '../pages/photo/squareCells';
+import { cssColor } from '../pages/photo/squareCells';
 import { drawLoop, resizeCanvas, type Sketch } from './canvas';
+import { drawCellSquares, planCellSquares, type SquaresPlan } from './cellSquares';
 import { PALETTE, windowGrid } from './sequencerGrid';
-import { CANVAS_ENTER_MS, lineProgress, planSquares, squareState } from './sequencerTimeline';
+import { CANVAS_ENTER_MS, lineProgress } from './sequencerTimeline';
 
 const BACKGROUND = cssColor([23, 167, 126]);
 const LINES = cssColor([254, 250, 235]);
@@ -90,12 +91,7 @@ interface Request {
 
 interface Animation extends Request {
   startedAt: number;
-  /** When each cell's square appears, by `row * cols + col` */
-  appearAt: number[];
-  /** The palette colour each cell's square shows */
-  squareColor: string[];
-  /** The cells that are Photo squares */
-  photoSquares: Set<number>;
+  squares: SquaresPlan;
 }
 
 function sequencer(
@@ -223,66 +219,26 @@ function sequencer(
     animation = {
       ...request,
       startedAt: performance.now(),
-      appearAt: [],
-      squareColor: [],
-      photoSquares: new Set(),
+      squares: planLayout(request.withPhotoSquares),
     };
-    planAnimation(animation);
     loop.start();
   }
 
-  /**
-   * The squares' lattice: the grid's cells, plus the partial cells beyond the
-   * grid's edges that cover the margin up to the window's edges.
-   */
-  function lattice() {
-    const extraCols = Math.ceil(xOffset / squareSize);
-    const extraRows = Math.ceil(yOffset / squareSize);
-    return {
-      firstRow: -extraRows,
-      firstCol: -extraCols,
-      rowCount: rows + 2 * extraRows,
-      colCount: cols + 2 * extraCols,
-    };
-  }
-
   /** Picks the squares' order and colours for the current layout. */
-  function planAnimation(anim: Animation) {
-    const { firstRow, firstCol, rowCount, colCount } = lattice();
-    const { appearAt, order } = planSquares(rowCount * colCount);
-    anim.appearAt = appearAt;
-    anim.squareColor = new Array<string>(rowCount * colCount);
-    // Colours in turn, in the order the squares appear (as when pressing notes)
-    order.forEach((cell, rank) => {
-      anim.squareColor[cell] = COLORS[rank % COLORS.length]!;
-    });
-    anim.photoSquares.clear();
-    if (!anim.withPhotoSquares) return;
-    photoCells({ rows, cols }).forEach(({ row, col }, photo) => {
-      const cell = (row - firstRow) * colCount + (col - firstCol);
-      anim.photoSquares.add(cell);
-      anim.squareColor[cell] = cssColor(photoSquareColor(photo));
-    });
-  }
+  const planLayout = (withPhotoSquares: boolean) =>
+    planCellSquares({ cols, rows, squareSize, xOffset, yOffset }, withPhotoSquares);
 
   /** Draws the Enter as it is `t` ms after it started (the Exit runs `t` backwards). */
   function drawAnimationFrame(anim: Animation, t: number) {
     clear();
 
     // Squares, including the partial ones in the margin (cut off by the window)
-    const { firstRow, firstCol, rowCount, colCount } = lattice();
-    for (let r = 0; r < rowCount; r++) {
-      for (let c = 0; c < colCount; c++) {
-        const cell = r * colCount + c;
-        const state = squareState(t, anim.appearAt[cell] ?? 0, anim.photoSquares.has(cell));
-        if (state === null) continue;
-        const i = r + firstRow;
-        const j = c + firstCol;
-        const settled = (anim.direction === 'exit' && cellColor[i]?.[j]) || BACKGROUND;
-        ctx.fillStyle = state === 'palette' ? anim.squareColor[cell]! : settled;
-        ctx.fillRect(cellX(j), cellY(i), squareSize, squareSize);
-      }
-    }
+    drawCellSquares(
+      ctx,
+      anim.squares,
+      t,
+      (row, col) => (anim.direction === 'exit' && cellColor[row]?.[col]) || BACKGROUND,
+    );
 
     // Grid lines, from the top right corner
     setLineStyle();
@@ -375,7 +331,7 @@ function sequencer(
     gridWidth = cols * squareSize;
     initializeGrid();
     if (animation)
-      planAnimation(animation); // carries on from the same point
+      animation.squares = planLayout(animation.withPhotoSquares); // carries on from the same point
     else if (!hidden) drawGrid(); // while hidden it stays empty
   }
 
