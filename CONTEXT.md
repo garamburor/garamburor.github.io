@@ -53,6 +53,15 @@ _Avoid_: photos, polaroids, frames
 **Coffee mug**: The mug of coffee peeking in from the top left corner of the Work Page.
 _Avoid_: cup, coffee
 
+**USB key**: The USB stick in the middle of the Work Page that opens the Finder window.
+_Avoid_: pendrive, flash drive, stick
+
+**Finder window**: The window in the style of macOS that shows the folders and Projects of the USB key.
+_Avoid_: modal, popup, explorer, dialog
+
+**Project**: One thing Guillermo made, with its own file, link and page in the Finder window.
+_Avoid_: article, post, document, case study
+
 **Photo sphere**: The photos spread evenly over a sphere on the Photo Page, turned by scrolling or dragging.
 _Avoid_: Carousel, gallery, slideshow, globe
 

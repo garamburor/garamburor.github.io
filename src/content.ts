@@ -40,6 +40,14 @@ export interface Photo {
   alt: string;
 }
 
+/** A folder in the Finder window. Its projects are files in src/projects/, without ".md". */
+export interface ProjectFolder {
+  /** Its link: "hardware" opens at /work#hardware */
+  id: string;
+  name: string;
+  projects: string[];
+}
+
 export const photoFile = ({ name }: Photo) => `/media/photos/${name}.avif`;
 export const smallPhotoFile = ({ name }: Photo) => `/media/photos/small/${name}.avif`;
 
@@ -104,6 +112,20 @@ export const content = {
     ],
     photoTooltip: "I'm often moving about with a digital camera.🏃🏻‍♂️",
     mugTooltip: 'This website was fueled by ☕☕☕☕.',
+    usbTooltip: 'Portfolio_v12_actually_final 💾.',
+    /**
+     * What the Finder window shows, in this order. Each project is written in
+     * src/projects/ (see _how-to-write.md there); README.txt comes last.
+     */
+    projects: {
+      name: 'Projects',
+      folders: [
+        { id: 'hardware', name: 'Hardware', projects: ['sol', 'el-borracho'] },
+        { id: 'software', name: 'Software', projects: ['haiku', 'monets-gard-gen'] },
+        { id: 'misc', name: 'Misc', projects: ['desk', 'leathercraft', 'ikebana'] },
+        { id: 'music', name: 'Music', projects: ['too-tired', 'playlists'] },
+      ] satisfies ProjectFolder[],
+    },
     apc: {
       image: '/media/apc.svg',
       tooltip: "I specialize in VA models so, here's a simple one!🎛 The LED turns it on/off.",

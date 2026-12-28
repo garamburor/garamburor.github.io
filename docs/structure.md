@@ -21,6 +21,8 @@ Status: **confirmed** (18 Dec 2026).
   blurred and not clickable; on Photo and Not Found no link is blurred.
 - The browser tab title is `<BANNER TEXT> - Guillermo A. R.` (Not Found: `404 - …`).
 - Back and Forward move between Pages exactly like nav clicks. Steps have no URL.
+- Everything in the Finder window has a link: Work's URL with its id (`/work#sol`). It is not
+  a Page: following one is no Navigation.
 - Opening `/` replaces the address with `/work` without adding a history entry.
 
 ## 2. Screen layout
@@ -55,12 +57,15 @@ App
       ├─ Banner                  split text + Motif
       │  └─ CanvasSketch(motif)
       └─ PageArea                shows the displayed Page, runs its Exit/Enter
-         ├─ WorkPage             five siblings, layered:
+         ├─ WorkPage             siblings, layered:
          │  ├─ Sequencer         CanvasSketch(sequencer): grid filling the Page; silent
          │  │                    until a square or the mug is pressed, which starts
          │  │                    the audio
+         │  ├─ Finder            the Finder window, while open; outside the Page's element
+         │  │  └─ FinderWindow   FolderView or DocumentView, ContextMenu, InfoPanel
          │  ├─ Columns           row 2: plain blocks in landscape, an endless sideways
          │  │  │                 row in portrait, with chevrons
+         │  │  ├─ UsbKey         SVG button + tooltip, click → Finder window
          │  │  ├─ InstaxStack    3 photos + tooltip, click → Photo
          │  │  └─ Tp7            SVG recorder: plays songs, records the Page
          │  ├─ ApcSynth          SVG knobs + LED + tooltip, AudioWorklet
@@ -190,13 +195,13 @@ stateDiagram-v2
 
 ## 5. Exit and Enter per Page
 
-| Page      | Exit                                                                                                                                                                                                                                                                                                    | Enter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Work      | Enter in reverse, about 1.5 s. The background switches to the next Page's at the click, hidden under the canvas until the squares vanish and reveal it                                                                                                                                                  | squares fill the Sequencer's cells in a random order (palette colours in turn), each switching to green at once 200 ms later, while the grid draws from the top right corner, and the margin beyond the grid is covered the same way by squares the window cuts off; then the Instax stack slides in from the left, the TP-7 from the right, the APC synth from the bottom, and the Coffee mug from the top left corner, each slowing down and turning 25° into its place (about 1.6 s). The background switches only when it ends (on a first visit it starts as About's); the Banner and Nav text colour starts changing at the click, going into or out of Work. Instant with reduced motion |
-| About     | visible Step and Scroll cue fade out, 300 ms                                                                                                                                                                                                                                                            | Step 1 text and Scroll cue fade in, 440 ms linear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Contact   | content fades out, 300 ms                                                                                                                                                                                                                                                                               | content fades in, 440 ms linear, text scrambling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Photo     | every photo turns into its Photo square, then flies to its cell of the Sequencer's grid (1.3 s). To Work, its Enter takes over there; to any other Page, squares fill the window as in Work's Enter, without the grid lines, and settle to that Page's background (0.85 s). Instant with reduced motion | the Photo squares fly from the grid to the sphere (1 s) and those around Focus turn into photos. From Work they are there from the start; by URL or from any other Page they fade in on the grid first (0.75 s). Instant with reduced motion                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Not Found | none                                                                                                                                                                                                                                                                                                    | none                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Page      | Exit                                                                                                                                                                                                                                                                                                    | Enter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work      | Enter in reverse, about 1.5 s. The background switches to the next Page's at the click, hidden under the canvas until the squares vanish and reveal it                                                                                                                                                  | squares fill the Sequencer's cells in a random order (palette colours in turn), each switching to green at once 200 ms later, while the grid draws from the top right corner, and the margin beyond the grid is covered the same way by squares the window cuts off; then the Instax stack slides in from the left, the USB key from the top, the TP-7 from the right, the APC synth from the bottom, and the Coffee mug from the top left corner, each slowing down and turning 25° (the USB key 150°) into its place (about 1.6 s). The background switches only when it ends (on a first visit it starts as About's); the Banner and Nav text colour starts changing at the click, going into or out of Work. Instant with reduced motion |
+| About     | visible Step and Scroll cue fade out, 300 ms                                                                                                                                                                                                                                                            | Step 1 text and Scroll cue fade in, 440 ms linear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Contact   | content fades out, 300 ms                                                                                                                                                                                                                                                                               | content fades in, 440 ms linear, text scrambling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Photo     | every photo turns into its Photo square, then flies to its cell of the Sequencer's grid (1.3 s). To Work, its Enter takes over there; to any other Page, squares fill the window as in Work's Enter, without the grid lines, and settle to that Page's background (0.85 s). Instant with reduced motion | the Photo squares fly from the grid to the sphere (1 s) and those around Focus turn into photos. From Work they are there from the start; by URL or from any other Page they fade in on the grid first (0.75 s). Instant with reduced motion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Not Found | none                                                                                                                                                                                                                                                                                                    | none                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 About's Steps (scrolling inside the Page, no Navigation). The scroll only
 decides which Step should show: the one whose Hold is nearest. Every Reveal and
@@ -264,6 +269,7 @@ or smaller together.
 | Element      | Real size                                 | Tilt           |
 | ------------ | ----------------------------------------- | -------------- |
 | Instax stack | Instax Mini: 54 × 86 mm, image 46 × 62 mm | 4°, -15°, -13° |
+| USB key      | 45 × 18 mm, plug included                 | -12°           |
 | TP-7         | 68 × 96 mm, without the plug and rocker   | 4°             |
 | APC synth    | half-size breadboard: 82.6 × 55 mm        | -3°            |
 | Coffee mug   | 80 mm wide, with a 28 mm handle           | -9°            |
@@ -280,11 +286,38 @@ knobs and the volume read their device's tilt from the CSS (`tilt.ts`), so
 they follow the pointer at any tilt.
 
 They slide in turned 25° and turn back on the way: the Instax stack clockwise, the
-other three counterclockwise, which keeps them clear of each other at every window
+other three counterclockwise (and the USB key 150°, clockwise), which keeps them clear of each other at every window
 size (`TURN` in `WorkPage.tsx`). The Exit is the same path backwards.
 
-While the mouse is over one of the four, it is 5% larger. Not on touch screens,
+While the mouse is over one of the five, it is 5% larger. Not on touch screens,
 nor with reduced motion.
+
+In portrait, row 2 is an endless row of three: the USB key, which shows first, the
+Instax stack and the TP-7.
+
+### The Finder window
+
+The USB key opens it on the folder "Projects". What it shows follows the URL's hash,
+so Back and Forward work in it, and a Project's link opens it there once Work's Enter
+has finished. An unknown hash opens nothing. Leaving Work closes it.
+
+- **Content**: the folders and their order are in `content.ts`; each Project is a
+  Markdown file in `src/projects/` (`_how-to-write.md` there explains them), and so is
+  `README.txt`. A Project without text says that it isn't written yet.
+- **Window**: comes out of the USB key and goes back in. Dragged by its bar, resized
+  from any edge or corner. Red and yellow both close it. Green (or a double click on the
+  bar) makes it fill the page and back.
+- **Opening**: double click, or a tap on touch screens. The arrow goes to the folder above.
+- **Icons** can be dragged anywhere. The arrangement, the view and the window's place are
+  kept until the site is reloaded.
+- **Right click**, or holding a finger still for 0.45 s. On an item: Open, Get Info, Copy
+  Link. On empty space: Clean Up (to the nearest free cells), Sort by Name or Kind, View
+  as Icons or List. In a Project it is the browser's own menu.
+- **Keyboard**: arrows select, Enter opens, Escape closes what is on top.
+- **Phones** (up to 600 px wide or 480 px high): a sheet over the whole screen, with
+  only the red button. Holding and then dragging an icon changes the icons' order.
+- **Songs**: a Project can have a player with the TP-7's songs. It plays into the
+  shared audio bus, so the TP-7 records it too.
 
 ### The TP-7
 
@@ -371,8 +404,9 @@ Work and Photo share one square per photo, so that one Page turns into the other
 
 ```
 site        name ("Guillermo A. R."), footer ("Hecho con amor © 2026")
-work        instax photos (3 small files), photo tooltip, mug tooltip, APC tooltip,
-            TP-7 tooltip, TP-7 songs [title, file]
+work        instax photos (3 small files), photo tooltip, mug tooltip, USB key tooltip, APC tooltip,
+            TP-7 tooltip, TP-7 songs [title, file],
+            projects: folders [id, name, Projects], each Project a file in src/projects/
 about       step 1 text
             experience: jobs [title, company, company URL, dates, location],
                         resume link, LinkedIn link

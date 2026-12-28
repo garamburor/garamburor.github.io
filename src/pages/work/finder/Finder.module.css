@@ -1,0 +1,722 @@
+/* The Finder window of the USB key, in the colours of the Themes and the Sequencer */
+
+.finder {
+  --paper: var(--work-tx-color);
+  --bar: #e6e3de; /* the Instax prints */
+  --line: #d0c9bc; /* the Coffee mug's edge */
+  --ink: #0f0e12; /* the TP-7's screen */
+  --soft-ink: #6b665e;
+  --blue: var(--about-tx-color);
+  --red: var(--photo-tx-color);
+  --gold: rgb(246 192 106); /* the Sequencer's warm gold */
+  --green: var(--work-bg-color);
+
+  position: fixed;
+  z-index: 100; /* over the Nav and Banner */
+  font-family: 'Montserrat';
+  font-size: clamp(13px, 0.95 * var(--u), 19px);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.finder button {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.finder :focus {
+  outline: none;
+}
+
+.finder button:focus-visible,
+.finder a:focus-visible,
+.finder input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---- Frame ---- */
+
+.frame {
+  position: fixed;
+}
+
+/* Clips its corners, which the edges to drag must not be */
+.window {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.8em;
+  box-shadow:
+    0 0 0 0.5px rgb(15 14 18 / 0.35),
+    0 1.4em 3.5em rgb(15 14 18 / 0.35);
+}
+
+.frame[data-filled='true'] {
+  inset: 0;
+}
+
+.frame[data-filled='true'] .window {
+  border: none;
+  border-radius: 0;
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  height: 3em;
+  padding: 0 1em;
+  background-color: var(--bar);
+  border-bottom: 1px solid var(--line);
+  touch-action: none;
+}
+
+.lights {
+  display: flex;
+  gap: 0.6em;
+}
+
+.finder .light {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0.95em;
+  height: 0.95em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgb(15 14 18 / 0.3);
+}
+
+/* Easier to press than it looks */
+.light::before {
+  content: '';
+  position: absolute;
+  inset: -0.8em -0.3em;
+}
+
+/* The signs show while the mouse is over any of them, as on a Mac */
+.light::after {
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  opacity: 0;
+}
+
+.lights:hover .light::after,
+.light:focus-visible::after {
+  opacity: 0.75;
+}
+
+.light[data-light='close'] {
+  background-color: var(--red);
+}
+
+.light[data-light='close']::after {
+  content: '×';
+  color: var(--paper);
+}
+
+.light[data-light='minimize'] {
+  background-color: var(--gold);
+}
+
+.light[data-light='minimize']::after {
+  content: '–';
+}
+
+.light[data-light='full'] {
+  background-color: var(--green);
+}
+
+.light[data-light='full']::after {
+  content: '+';
+}
+
+.finder .back {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  margin: 0 -0.3em;
+  border-radius: 0.4em;
+}
+
+.back svg {
+  height: 0.95em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: 'Lexend';
+  font-weight: 500;
+}
+
+.views {
+  display: flex;
+  gap: 0.2em;
+}
+
+.finder .views button {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 1.8em;
+  border-radius: 0.4em;
+}
+
+.views svg {
+  width: 0.95em;
+  fill: currentColor;
+}
+
+.finder .views button[aria-pressed='true'] {
+  background-color: var(--line);
+}
+
+@media (hover: hover) {
+  .finder .back:hover,
+  .finder .views button:hover {
+    background-color: var(--line);
+  }
+}
+
+/* The edges that resize it, half outside */
+.edge {
+  position: absolute;
+  touch-action: none;
+}
+
+.edge[data-edge='n'],
+.edge[data-edge='s'] {
+  left: 0;
+  right: 0;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.edge[data-edge='e'],
+.edge[data-edge='w'] {
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.edge[data-edge='ne'],
+.edge[data-edge='nw'],
+.edge[data-edge='se'],
+.edge[data-edge='sw'] {
+  width: 16px;
+  height: 16px;
+}
+
+.edge[data-edge*='n'] {
+  top: -4px;
+}
+
+.edge[data-edge*='s'] {
+  bottom: -4px;
+}
+
+.edge[data-edge*='e'] {
+  right: -4px;
+}
+
+.edge[data-edge*='w'] {
+  left: -4px;
+}
+
+.edge[data-edge='nw'],
+.edge[data-edge='se'] {
+  cursor: nwse-resize;
+}
+
+.edge[data-edge='ne'],
+.edge[data-edge='sw'] {
+  cursor: nesw-resize;
+}
+
+/* ---- Folders ---- */
+
+.icons,
+.list,
+.document {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.icons {
+  padding: 1em;
+}
+
+.items {
+  position: relative;
+}
+
+.item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.3em;
+  text-align: center;
+  /* "Clean Up", sorting and making room */
+  transition: translate 200ms ease-out;
+}
+
+.item[data-dragging='true'] {
+  z-index: 1;
+  opacity: 0.8;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}
+
+.icon {
+  flex: none;
+  width: 4em;
+  padding: 0.3em;
+  border-radius: 0.5em;
+  overflow: visible;
+}
+
+.name {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.1em 0.45em;
+  border-radius: 0.35em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.item[aria-selected='true'] .icon {
+  background-color: var(--bar);
+}
+
+.item[aria-selected='true'] .name {
+  background-color: var(--blue);
+  color: var(--paper);
+}
+
+.folderBack {
+  fill: var(--blue);
+  filter: brightness(0.7);
+}
+
+.folderFront {
+  fill: var(--blue);
+}
+
+.paper {
+  fill: white;
+  stroke: var(--soft-ink);
+  stroke-width: 1;
+}
+
+.paperFold {
+  fill: var(--bar);
+  stroke: var(--soft-ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.paperPicture {
+  fill: rgb(244 122 96); /* the Sequencer's soft coral */
+}
+
+.paperLines {
+  stroke: var(--soft-ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.listHead,
+.row {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) 6.5em 4.2em;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0 1em;
+}
+
+.listHead {
+  flex: none;
+  height: 1.9em;
+  color: var(--soft-ink);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Not on the row itself: its columns are measured in em, as those under it */
+.finder .listHead > * {
+  font-size: 0.85em;
+  text-align: left;
+}
+
+/* Over the icons too */
+.listHead > :first-child {
+  grid-column: 1 / 3;
+}
+
+.listHead button[data-sorted='true'] {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.row {
+  height: 2.4em;
+  color: var(--soft-ink);
+}
+
+.row .icon {
+  width: 1.6em;
+  padding: 0;
+}
+
+.row .name {
+  padding: 0;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.row[aria-selected='true'],
+.row[aria-selected='true'] .name {
+  background-color: var(--blue);
+  color: var(--paper);
+}
+
+.row[aria-selected='true'] .folderFront,
+.row[aria-selected='true'] .folderBack {
+  fill: var(--gold);
+}
+
+.status {
+  flex: none;
+  padding: 0.45em 1em;
+  font-size: 0.85em;
+  text-align: center;
+  color: var(--soft-ink);
+  border-top: 1px solid var(--line);
+}
+
+/* ---- Projects and README.txt ---- */
+
+.document {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.plainText {
+  margin: 0;
+  padding: 1.4em 1.6em;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.article {
+  max-width: 42em;
+  margin: 0 auto;
+  padding: 2em 1.8em 3em;
+  line-height: 1.6;
+}
+
+.article h1,
+.article h2,
+.article h3 {
+  font-family: 'Lexend';
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--blue);
+}
+
+.article h1 {
+  margin: 0;
+  font-size: 2.2em;
+}
+
+.article h2 {
+  margin: 1.6em 0 0.5em;
+  font-size: 1.4em;
+}
+
+.article h3 {
+  margin: 1.4em 0 0.4em;
+  font-size: 1.1em;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  max-height: 22em;
+  object-fit: cover;
+  margin-bottom: 1.6em;
+  border-radius: 0.4em;
+}
+
+.details {
+  margin: 0.4em 0 0;
+  color: var(--soft-ink);
+}
+
+.unwritten {
+  color: var(--soft-ink);
+}
+
+.prose img,
+.prose video,
+.prose iframe {
+  display: block;
+  max-width: 100%;
+  margin: 1.4em auto;
+  border: none;
+  border-radius: 0.4em;
+}
+
+.prose iframe {
+  width: 100%;
+}
+
+.article a {
+  color: var(--blue);
+}
+
+.prose blockquote {
+  margin: 1.2em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--gold);
+}
+
+.prose code,
+.prose pre {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background-color: var(--bar);
+  border-radius: 0.3em;
+}
+
+.prose code {
+  padding: 0.1em 0.35em;
+}
+
+.prose pre {
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+}
+
+.prose pre code {
+  padding: 0;
+}
+
+.songs ol {
+  list-style: none;
+  margin: 1.4em 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.songs li {
+  border-bottom: 1px solid var(--line);
+}
+
+.songs li button {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  width: 100%;
+  padding: 0.7em 0.3em;
+  text-align: left;
+}
+
+.songs li button svg {
+  flex: none;
+  width: 0.85em;
+  fill: var(--blue);
+}
+
+.songs li[data-current='true'] button {
+  font-weight: 600;
+}
+
+.songTime {
+  margin-left: auto;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft-ink);
+}
+
+.songs input {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.8em;
+  accent-color: var(--blue);
+}
+
+/* ---- Menu and Get Info ---- */
+
+.menu,
+.info {
+  position: fixed;
+  z-index: 1;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.6em;
+  box-shadow: 0 0.6em 1.8em rgb(15 14 18 / 0.3);
+}
+
+.menu {
+  z-index: 2;
+  min-width: 11em;
+  padding: 0.3em;
+}
+
+.menuGroup + .menuGroup {
+  margin-top: 0.3em;
+  padding-top: 0.3em;
+  border-top: 1px solid var(--line);
+}
+
+.finder .menu button {
+  display: flex;
+  width: 100%;
+  padding: 0.35em 1em 0.35em 0.4em;
+  border-radius: 0.35em;
+  text-align: left;
+}
+
+.finder .menu button:focus {
+  outline: none;
+  background-color: var(--blue);
+  color: var(--paper);
+}
+
+.menuCheck {
+  flex: none;
+  width: 1.4em;
+}
+
+/* Fingers need more room */
+@media (pointer: coarse) {
+  .finder .menu button {
+    padding-block: 0.75em;
+  }
+}
+
+.info {
+  width: 18em;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.infoBar {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  height: 2.3em;
+  padding: 0 0.8em;
+  background-color: var(--bar);
+  border-bottom: 1px solid var(--line);
+  touch-action: none;
+}
+
+.infoTitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: 'Lexend';
+}
+
+.infoBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  padding: 1em 1.2em 1.2em;
+  text-align: center;
+}
+
+.infoBody p {
+  margin: 0;
+}
+
+.infoBody dl {
+  width: 100%;
+  margin: 0.5em 0 0;
+  padding-top: 0.7em;
+  border-top: 1px solid var(--line);
+}
+
+.infoBody dl div {
+  display: flex;
+  gap: 0.8em;
+  text-align: left;
+}
+
+.infoBody dt {
+  flex: none;
+  width: 5em;
+  text-align: right;
+  color: var(--soft-ink);
+}
+
+.infoBody dd {
+  margin: 0;
+}
+
+/* ---- Phones: a sheet over the whole screen (SHEET in FinderWindow.tsx) ---- */
+@media (max-width: 600px), (max-height: 480px) {
+  .finder {
+    font-size: 15px;
+  }
+
+  .window .bar {
+    height: 3.4em;
+  }
+
+  .window .light {
+    width: 1.2em;
+    height: 1.2em;
+  }
+
+  .window .light::after {
+    opacity: 0.9;
+  }
+
+  .row {
+    height: 3em;
+  }
+}

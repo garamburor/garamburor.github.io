@@ -1,5 +1,6 @@
 import { useAnimate } from 'motion/react-mini';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { closeAudio } from '../audio/siteAudio';
 import { CanvasSketch } from '../components/CanvasSketch';
 import { reducedMotion } from '../components/scramble/scramble';
@@ -11,12 +12,15 @@ import type { PageProps } from './types';
 import { ApcSynth } from './work/ApcSynth';
 import { CoffeeMug } from './work/CoffeeMug';
 import { Columns } from './work/Columns';
+import { Finder } from './work/finder/Finder';
+import { itemFromHash, linkTo, root } from './work/finder/items';
 import { InstaxStack } from './work/InstaxStack';
 import { Tp7 } from './work/Tp7';
+import { UsbKey } from './work/UsbKey';
 import styles from './work/Work.module.css';
 
 /**
- * The Instax stack, APC synth, TP-7 and Coffee mug slide in after the grid, and
+ * The Instax stack, USB key, APC synth, TP-7 and Coffee mug slide in after the grid, and
  * out before it. They come in fast and slow down all the way to their place, as
  * if pushed across a desk.
  */
@@ -26,21 +30,25 @@ const SLIDE_OUT = { duration: WORK_SLIDE_OUT_MS / 1000, ease: 'easeIn' } as cons
 /**
  * How far each element is turned when it is just outside the window, in degrees
  * clockwise. It turns back as it slides in. The directions keep the elements
- * clear of each other all the way, in landscape and portrait.
+ * clear of each other all the way, in landscape and portrait. The USB key is
+ * small, with nothing on its way down: it turns the most.
  */
-const TURN = { photos: -25, apc: 25, tp7: 25, mug: 25 };
+const TURN = { photos: -25, usb: -150, apc: 25, tp7: 25, mug: 25 };
 
 /** The elements over the grid, and the transform that puts each just outside the window, turned. */
 function measureOffstage(root: HTMLElement | null) {
   const find = (name: string | undefined) => root?.querySelector<HTMLElement>(`.${name}`);
   const photos = find(styles.photos);
   const stack = find(styles.stack);
+  const usbWrap = find(styles.usbWrap);
+  const usb = find(styles.usb);
   const apcWrap = find(styles.apcWrap);
   const apc = find(styles.apc);
   const tp7Wrap = find(styles.tp7Wrap);
   const tp7 = find(styles.tp7);
   const mug = find(styles.mug);
-  if (!photos || !stack || !apcWrap || !apc || !tp7Wrap || !tp7 || !mug) return null;
+  if (!photos || !stack || !usbWrap || !usb) return null;
+  if (!apcWrap || !apc || !tp7Wrap || !tp7 || !mug) return null;
   // Measured in place (a Page about to Enter is already moved away), but
   // turned, as the corners of a turned element reach further
   const turned = (block: HTMLElement, drawing: HTMLElement, turn: number) => {
@@ -48,23 +56,25 @@ function measureOffstage(root: HTMLElement | null) {
     return drawing.getBoundingClientRect();
   };
   const photosBox = turned(photos, stack, TURN.photos);
+  const usbBox = turned(usbWrap, usb, TURN.usb);
   const apcBox = turned(apcWrap, apc, TURN.apc);
   const tp7Box = turned(tp7Wrap, tp7, TURN.tp7);
   // The mug turns about the window's corner, which its own box already allows for
   mug.style.transform = '';
   const mugBox = mug.getBoundingClientRect();
-  // In portrait, the column of row 2 that isn't showing is outside already: it stays put
-  const sideways = (box: DOMRect, distance: number, turn: number) =>
+  // In portrait, the columns of row 2 that aren't showing are outside already: they stay put
+  const row2 = (box: DOMRect, x: number, y: number, turn: number) =>
     box.right <= 0 || box.left >= window.innerWidth
       ? 'none'
-      : `translate(${distance}px, 0px) rotate(${turn}deg)`;
+      : `translate(${x}px, ${y}px) rotate(${turn}deg)`;
   return [
-    { element: photos, away: sideways(photosBox, -photosBox.right, TURN.photos) },
+    { element: photos, away: row2(photosBox, -photosBox.right, 0, TURN.photos) },
+    { element: usbWrap, away: row2(usbBox, 0, -usbBox.bottom, TURN.usb) },
     {
       element: apcWrap,
       away: `translate(0px, ${window.innerHeight - apcBox.top}px) rotate(${TURN.apc}deg)`,
     },
-    { element: tp7Wrap, away: sideways(tp7Box, window.innerWidth - tp7Box.left, TURN.tp7) },
+    { element: tp7Wrap, away: row2(tp7Box, window.innerWidth - tp7Box.left, 0, TURN.tp7) },
     {
       element: mug,
       away: `translate(${-mugBox.right}px, ${-mugBox.bottom}px) rotate(${TURN.mug}deg)`,
@@ -73,12 +83,13 @@ function measureOffstage(root: HTMLElement | null) {
 }
 
 /**
- * Work: the Sequencer fills the Page; the Instax stack, the APC synth, the
- * TP-7 and the Coffee mug sit on top of it.
+ * Work: the Sequencer fills the Page; the Instax stack, the USB key, the APC
+ * synth, the TP-7 and the Coffee mug sit on top of it. The URL's hash says what
+ * the USB key's Finder window shows (/work#sol), or that it is closed.
  *
  * Enter: squares fill the Sequencer's cells and settle to the background while
  * the grid draws itself from the top right corner, then the Instax stack
- * slides in from the left, the APC synth from the bottom, the TP-7 from the
+ * slides in from the left, the USB key from the top, the APC synth from the bottom, the TP-7 from the
  * right and the Coffee mug from the top left corner, each turning into its
  * place as it slows down. Exit: the same in reverse, speeding up.
  * With reduced motion both are instant. Going to Photo, the Exit leaves the
@@ -94,6 +105,13 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
   // The Coffee mug is away while the Sequencer runs. It stays as it is once the Exit starts.
   const [mugConcealed, setMugConcealed] = useState(false);
   if (phase !== 'exiting' && mugConcealed !== sequencerRunning) setMugConcealed(sequencerRunning);
+
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const usb = useRef<HTMLButtonElement>(null);
+  // Opens once everything is in place, and closes as soon as the Exit starts
+  const openItem = phase === 'shown' ? itemFromHash(hash) : null;
+  const usbRect = useCallback(() => usb.current?.getBoundingClientRect() ?? null, []);
 
   /** Whether the canvas was left with the Photo squares, by an Exit to Photo that was called off. */
   const squaresLeft = useRef(false);
@@ -164,11 +182,19 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
       {animated && phase === 'entering' && usesPhotoSquares(from, 'work') && <PhotoSquares />}
       <CanvasSketch sketch={sequencer.sketch} className={styles.sequencer} />
       <Columns chevrons={phase === 'shown'}>
+        <UsbKey ref={usb} open={openItem !== null} onOpen={() => navigate(linkTo(root))} />
         <InstaxStack />
         <Tp7 leaving={phase === 'exiting'} />
       </Columns>
       <ApcSynth />
       <CoffeeMug concealed={mugConcealed} onClick={sequencer.playRandom} />
+      <Finder
+        item={openItem}
+        usbRect={usbRect}
+        onOpen={(item) => navigate(linkTo(item))}
+        onClose={() => navigate('/work')}
+        onClosed={() => usb.current?.focus({ preventScroll: true })}
+      />
     </section>
   );
 }
