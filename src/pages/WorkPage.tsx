@@ -15,34 +15,60 @@ import { InstaxStack } from './work/InstaxStack';
 import { Tp7 } from './work/Tp7';
 import styles from './work/Work.module.css';
 
-/** The Instax stack, APC synth, TP-7 and Coffee mug slide in after the grid, and out before it. */
-const SLIDE_IN = { duration: WORK_SLIDE_IN_MS / 1000, ease: 'easeOut' } as const;
+/**
+ * The Instax stack, APC synth, TP-7 and Coffee mug slide in after the grid, and
+ * out before it. They come in fast and slow down all the way to their place, as
+ * if pushed across a desk.
+ */
+const SLIDE_IN = { duration: WORK_SLIDE_IN_MS / 1000, ease: [0.25, 1, 0.5, 1] } as const;
 const SLIDE_OUT = { duration: WORK_SLIDE_OUT_MS / 1000, ease: 'easeIn' } as const;
 
-/** The elements over the grid, and how far each must move to be just outside the window. */
+/**
+ * How far each element is turned when it is just outside the window, in degrees
+ * clockwise. It turns back as it slides in. The directions keep the elements
+ * clear of each other all the way, in landscape and portrait.
+ */
+const TURN = { photos: -25, apc: 25, tp7: 25, mug: 25 };
+
+/** The elements over the grid, and the transform that puts each just outside the window, turned. */
 function measureOffstage(root: HTMLElement | null) {
-  const photos = root?.querySelector<HTMLElement>(`.${styles.photos}`);
-  const apc = root?.querySelector<HTMLElement>(`.${styles.apcWrap}`);
-  const tp7 = root?.querySelector<HTMLElement>(`.${styles.tp7Wrap}`);
-  const mug = root?.querySelector<HTMLElement>(`.${styles.mug}`);
-  if (!photos || !apc || !tp7 || !mug) return null;
-  // Measured at rest (a Page about to Enter is already moved away)
-  photos.style.transform = '';
-  apc.style.transform = '';
-  tp7.style.transform = '';
+  const find = (name: string | undefined) => root?.querySelector<HTMLElement>(`.${name}`);
+  const photos = find(styles.photos);
+  const stack = find(styles.stack);
+  const apcWrap = find(styles.apcWrap);
+  const apc = find(styles.apc);
+  const tp7Wrap = find(styles.tp7Wrap);
+  const tp7 = find(styles.tp7);
+  const mug = find(styles.mug);
+  if (!photos || !stack || !apcWrap || !apc || !tp7Wrap || !tp7 || !mug) return null;
+  // Measured in place (a Page about to Enter is already moved away), but
+  // turned, as the corners of a turned element reach further
+  const turned = (block: HTMLElement, drawing: HTMLElement, turn: number) => {
+    block.style.transform = `rotate(${turn}deg)`;
+    return drawing.getBoundingClientRect();
+  };
+  const photosBox = turned(photos, stack, TURN.photos);
+  const apcBox = turned(apcWrap, apc, TURN.apc);
+  const tp7Box = turned(tp7Wrap, tp7, TURN.tp7);
+  // The mug turns about the window's corner, which its own box already allows for
   mug.style.transform = '';
-  const photosBox = photos.getBoundingClientRect();
-  const apcBox = apc.getBoundingClientRect();
-  const tp7Box = tp7.getBoundingClientRect();
   const mugBox = mug.getBoundingClientRect();
   // In portrait, the column of row 2 that isn't showing is outside already: it stays put
-  const x = (box: DOMRect, distance: number) =>
-    `translateX(${box.right <= 0 || box.left >= window.innerWidth ? 0 : distance}px)`;
+  const sideways = (box: DOMRect, distance: number, turn: number) =>
+    box.right <= 0 || box.left >= window.innerWidth
+      ? 'none'
+      : `translate(${distance}px, 0px) rotate(${turn}deg)`;
   return [
-    { element: photos, away: x(photosBox, -photosBox.right) },
-    { element: apc, away: `translateY(${window.innerHeight - apcBox.top}px)` },
-    { element: tp7, away: x(tp7Box, window.innerWidth - tp7Box.left) },
-    { element: mug, away: `translate(${-mugBox.right}px, ${-mugBox.bottom}px)` },
+    { element: photos, away: sideways(photosBox, -photosBox.right, TURN.photos) },
+    {
+      element: apcWrap,
+      away: `translate(0px, ${window.innerHeight - apcBox.top}px) rotate(${TURN.apc}deg)`,
+    },
+    { element: tp7Wrap, away: sideways(tp7Box, window.innerWidth - tp7Box.left, TURN.tp7) },
+    {
+      element: mug,
+      away: `translate(${-mugBox.right}px, ${-mugBox.bottom}px) rotate(${TURN.mug}deg)`,
+    },
   ];
 }
 
@@ -53,7 +79,8 @@ function measureOffstage(root: HTMLElement | null) {
  * Enter: squares fill the Sequencer's cells and settle to the background while
  * the grid draws itself from the top right corner, then the Instax stack
  * slides in from the left, the APC synth from the bottom, the TP-7 from the
- * right and the Coffee mug from the top left corner. Exit: the same in reverse.
+ * right and the Coffee mug from the top left corner, each turning into its
+ * place as it slows down. Exit: the same in reverse, speeding up.
  * With reduced motion both are instant. Going to Photo, the Exit leaves the
  * Photo squares behind; coming from Photo, the Enter starts with them.
  */
@@ -96,7 +123,7 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
         // Back outside the window until the grid is drawn
         for (const { element, away } of parts) element.style.transform = away;
       }
-      const slide = async (options: { duration: number; ease: 'easeIn' | 'easeOut' }) => {
+      const slide = async (options: typeof SLIDE_IN | typeof SLIDE_OUT) => {
         await Promise.all(
           parts.map(({ element, away }) =>
             animate(element, { transform: entering ? [away, 'none'] : ['none', away] }, options),
