@@ -96,11 +96,11 @@ export const content = {
   },
 
   work: {
-    /** The Instax stack, bottom photo first. Clicking it opens the Photo Page. */
+    /** The Instax stack, bottom photo first, from the small copies. Clicking it opens the Photo Page. */
     instax: [
-      '/media/photos/DSCF1874.avif',
-      '/media/photos/DSCF1881.avif',
-      '/media/photos/DSCF2415.avif',
+      '/media/photos/small/DSCF1874.avif',
+      '/media/photos/small/DSCF1881.avif',
+      '/media/photos/small/DSCF2415.avif',
     ],
     photoTooltip: "I'm often moving about with a digital camera.🏃🏻‍♂️",
     mugTooltip: 'This website was fueled by ☕☕☕☕.',

@@ -355,7 +355,7 @@ Work and Photo share one square per photo, so that one Page turns into the other
 
 ```
 site        name ("Guillermo A. R."), footer ("Hecho con amor © 2026")
-work        instax photos (3 file names), photo tooltip, mug tooltip, APC tooltip,
+work        instax photos (3 small files), photo tooltip, mug tooltip, APC tooltip,
             TP-7 tooltip, TP-7 songs [title, file]
 about       step 1 text
             experience: jobs [title, company, company URL, dates, location],
