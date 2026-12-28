@@ -48,7 +48,7 @@ class Wave {
   }
 
   move() {
-    this.angle -= 1;
+    this.angle += 9;
     // Dynamically change phase shift
     this.movement = (Math.cos(radians(this.angle * 0.5)) - 1) * 0.5;
   }
