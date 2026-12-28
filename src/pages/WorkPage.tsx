@@ -168,7 +168,7 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
         <Tp7 leaving={phase === 'exiting'} />
       </Columns>
       <ApcSynth />
-      <CoffeeMug concealed={mugConcealed} />
+      <CoffeeMug concealed={mugConcealed} onClick={sequencer.playRandom} />
     </section>
   );
 }

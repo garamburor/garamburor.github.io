@@ -57,13 +57,15 @@ App
       └─ PageArea                shows the displayed Page, runs its Exit/Enter
          ├─ WorkPage             five siblings, layered:
          │  ├─ Sequencer         CanvasSketch(sequencer): grid filling the Page; silent
-         │  │                    until a square is pressed, which starts the audio
+         │  │                    until a square or the mug is pressed, which starts
+         │  │                    the audio
          │  ├─ Columns           row 2: plain blocks in landscape, an endless sideways
          │  │  │                 row in portrait, with chevrons
          │  │  ├─ InstaxStack    3 photos + tooltip, click → Photo
          │  │  └─ Tp7            SVG recorder: plays songs, records the Page
          │  ├─ ApcSynth          SVG knobs + LED + tooltip, AudioWorklet
-         │  └─ CoffeeMug         SVG + tooltip, cut off by the top left corner
+         │  └─ CoffeeMug         SVG + tooltip, cut off by the top left corner;
+         │                       click → random sequence
          ├─ AboutPage
          │  └─ column            free-scrolling column: pinned stage + empty track
          │     ├─ Step 1  TextStep      intro paragraph
@@ -270,7 +272,10 @@ The elements are centred in their grid blocks and may be larger than them, excep
 the Coffee mug: the window's top left corner cuts it off. It never touches the
 Banner or the Nav, and its tooltip shows over the coffee for the same reason. While the
 Sequencer runs the mug slides out of the corner, where the stop square is, and it
-slides back once the Sequencer stops, but not during the Exit. The
+slides back once the Sequencer stops, but not during the Exit. Clicking the mug
+starts the Sequencer with a random sequence (`randomSequence.ts`): 5 single notes in
+landscape and 3 in portrait, on half beats, within 8 rows of the middle one and only on
+squares that no element covers. The
 knobs and the volume read their device's tilt from the CSS (`tilt.ts`), so
 they follow the pointer at any tilt.
 
