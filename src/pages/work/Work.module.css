@@ -389,6 +389,8 @@
   display: block;
   width: 100%;
   height: 100%;
+  /* The Enter and Exit turn the mug, which brings more of it into the window */
+  overflow: visible;
 }
 
 /* Only the mug itself reacts, not the empty corners of its box */
