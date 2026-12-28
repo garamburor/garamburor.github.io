@@ -11,7 +11,7 @@ _Avoid_: page, slide, sub-page
 **Banner**: The large split word at the top of the site that names the current (or hovered) Page, with the Motif in place of its "O".
 _Avoid_: title, header, intro
 
-**Motif**: The animated sine-sphere logo drawn inside the Banner.
+**Motif**: The animated sine-sphere logo drawn inside the Banner, which becomes an oscilloscope while the site makes sound.
 _Avoid_: logo, sphere, icon
 
 **Theme**: The background and text colour pair that belongs to a Page.

@@ -79,7 +79,7 @@ export function createDeck() {
   };
 
   async function startPlayer() {
-    const { ctx } = openAudio();
+    const { ctx, out } = openAudio();
     void loadWorklet(recorderUrl).catch(() => undefined); // so recording starts at once
     await loadWorklet(playerUrl);
     if (closed || player) return;
@@ -89,7 +89,7 @@ export function createDeck() {
     });
     output = ctx.createGain();
     output.gain.value = volumeGain(volume ?? 1);
-    player.connect(output).connect(ctx.destination);
+    player.connect(output).connect(out);
     player.port.onmessage = ({ data }) => {
       if (data.id !== tapeId || !loaded) return;
       angle += (data.position - position) * DEGREES_PER_SECOND;
