@@ -199,7 +199,7 @@
 }
 
 .usbBody {
-  fill: var(--about-tx-color);
+  fill: #0f0e12;
 }
 
 .usbSticker {
@@ -207,7 +207,7 @@
 }
 
 .usbLed {
-  fill: #0f0e12;
+  fill: #3a393f;
   transition: fill var(--tau);
 }
 

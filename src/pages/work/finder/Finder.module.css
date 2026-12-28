@@ -1,14 +1,14 @@
 /* The Finder window of the USB key, in the colours of the Themes and the Sequencer */
 
 .finder {
-  --paper: white;
+  --paper: var(--work-tx-color);
   --bar: #e6e3de; /* the Instax prints */
   --line: #d0c9bc; /* the Coffee mug's edge */
   --ink: #0f0e12; /* the TP-7's screen */
   --soft-ink: #6b665e;
   --blue: var(--about-tx-color);
   /* The same hue and saturation, lighter, as in macOS. The highlight is less
-     light than the folders, so that white text can be read on it. */
+     light than the folders, so that light text can be read on it. */
   --folder: hsl(221.25 90.3% 65%);
   --highlight: hsl(221.25 90.3% 55%);
   --red: var(--photo-tx-color);
@@ -344,7 +344,7 @@
 }
 
 .paper {
-  fill: var(--work-tx-color);
+  fill: var(--paper);
   stroke: var(--soft-ink);
   stroke-width: 1;
 }
