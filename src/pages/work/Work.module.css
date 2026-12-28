@@ -397,6 +397,7 @@
 .mug[data-concealed='false'] circle,
 .mug[data-concealed='false'] rect {
   pointer-events: auto;
+  cursor: pointer;
 }
 
 .mugChina {

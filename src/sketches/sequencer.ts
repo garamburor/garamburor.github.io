@@ -1,7 +1,8 @@
 /**
  * The Sequencer: a grid filling the Work Page. Pressing (or dragging over)
  * squares toggles notes; the first press starts the clock and the sound, and
- * pressing the top-left square stops everything and clears the grid.
+ * pressing the top-left square stops everything and clears the grid. The Coffee
+ * mug starts it with a random sequence instead (see randomSequence.ts).
  *
  * Ported from Legacy js/sequencer.js. The behaviour is unchanged; the sound
  * goes to the shared audio bus, so the TP-7 can record it.
@@ -13,6 +14,7 @@ import { openAudio, sequencerClock, type SiteAudio } from '../audio/siteAudio';
 import { cssColor } from '../pages/photo/squareCells';
 import { drawLoop, resizeCanvas, type Sketch } from './canvas';
 import { drawCellSquares, planCellSquares, type SquaresPlan } from './cellSquares';
+import { randomSequence } from './randomSequence';
 import { PALETTE, windowGrid } from './sequencerGrid';
 import { CANVAS_ENTER_MS, lineProgress } from './sequencerTimeline';
 
@@ -27,7 +29,7 @@ const MIDI_NOTES = [60, 61, 63, 65].reverse();
 
 const midiToFreq = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
-/** Lets the Work Page play the Sequencer's Enter and Exit. */
+/** Lets the Work Page play the Sequencer's Enter and Exit, and start it. */
 export interface SequencerHandle {
   /** The sketch to run (pass it to `CanvasSketch`). */
   sketch: Sketch;
@@ -41,6 +43,17 @@ export interface SequencerHandle {
    * `withPhotoSquares`, when only those are left.
    */
   exit(withPhotoSquares: boolean): Promise<void>;
+  /**
+   * Starts the Sequencer with a random sequence. Call it from a press, as it
+   * makes sound. Does nothing while the Sequencer runs, Enters or Exits.
+   */
+  playRandom(): void;
+}
+
+/** What a running sketch lets its handle do. */
+interface Controls {
+  start(request: Request): void;
+  playRandom(): void;
 }
 
 /**
@@ -58,26 +71,27 @@ export function createSequencer({
 }): SequencerHandle {
   // Animation requested before the sketch was set up, if any
   let pending: Request | null = null;
-  let start: ((request: Request) => void) | null = null;
+  let controls: Controls | null = null;
 
   const play = (direction: Direction, withPhotoSquares: boolean) =>
     new Promise<void>((resolve) => {
       const request = { direction, withPhotoSquares, resolve };
-      if (start) start(request);
+      if (controls) controls.start(request);
       else pending = request;
     });
 
   return {
     sketch: (canvas) =>
-      sequencer(canvas, startHidden, onRunning, (startFn) => {
-        start = startFn;
+      sequencer(canvas, startHidden, onRunning, (ready) => {
+        controls = ready;
         if (pending) {
-          startFn(pending);
+          ready.start(pending);
           pending = null;
         }
       }),
     enter: (withPhotoSquares) => play('enter', withPhotoSquares),
     exit: (withPhotoSquares) => play('exit', withPhotoSquares),
+    playRandom: () => controls?.playRandom(),
   };
 }
 
@@ -98,7 +112,7 @@ function sequencer(
   canvas: HTMLCanvasElement,
   startHidden: boolean,
   onRunning: (running: boolean) => void,
-  onReady: (start: (request: Request) => void) => void,
+  onReady: (controls: Controls) => void,
 ): () => void {
   const ctx = canvas.getContext('2d')!;
 
@@ -335,40 +349,62 @@ function sequencer(
     else if (!hidden) drawGrid(); // while hidden it stays empty
   }
 
+  /** Starts the clock and the sound, just before step `col`. Web audio needs a press to start. */
+  function startClock(col: number) {
+    audio = openAudio();
+    sequencerClock.running = true;
+    onRunning(true);
+    currentStep = col - 3;
+    lastTime = audio.ctx.currentTime;
+    scheduler();
+    initSynth(audio);
+    // Draw the stop button
+    drawCell(0, 0, STOP);
+    if (cellColor[0]) cellColor[0][0] = STOP;
+  }
+
+  /** Adds the note of a cell, in the next colour, or removes it. */
+  function toggleNote(row: number, col: number) {
+    const on = !grid[row]![col];
+    grid[row]![col] = on;
+    let color: string | null = null;
+    if (on) {
+      color = COLORS[colorCounter]!;
+      colorCounter = (colorCounter + 1) % COLORS.length;
+    }
+    cellColor[row]![col] = color;
+    drawCell(row, col, color ?? BACKGROUND);
+  }
+
+  /** Whether a cell's centre isn't under one of the elements on top of the grid. */
+  function inView(row: number, col: number) {
+    const box = canvas.getBoundingClientRect();
+    const x = box.left + cellX(col + 0.5);
+    const y = box.top + cellY(row + 0.5);
+    return document.elementFromPoint(x, y) === canvas;
+  }
+
+  function playRandom() {
+    if (animation || hidden || audio) return;
+    const notes = randomSequence({ cols, rows }, inView);
+    if (!notes[0]) return;
+    startClock(notes[0].col);
+    for (const { row, col } of notes) toggleNote(row, col);
+  }
+
   // Handle a press (or drag) inside the sequencer
   function seqButton(event: MouseEvent) {
     if (animation || hidden) return; // not during the Enter or Exit
     const box = canvas.getBoundingClientRect();
     const x = Math.floor((event.clientX - box.left - xOffset) / squareSize);
     const y = Math.floor((event.clientY - box.top - yOffset) / squareSize);
-    const row = grid[y];
     const locks = lock[y];
-    if (!row || !locks || x < 0 || x >= cols) return;
+    if (!locks || x < 0 || x >= cols) return;
 
-    // Web audio needs a press to start
-    if (!audio) {
-      audio = openAudio();
-      sequencerClock.running = true;
-      onRunning(true);
-      currentStep = x - 3;
-      lastTime = audio.ctx.currentTime;
-      scheduler();
-      initSynth(audio);
-      // Draw the stop button
-      drawCell(0, 0, STOP);
-      if (cellColor[0]) cellColor[0][0] = STOP;
-    }
+    if (!audio) startClock(x);
 
     if (!locks[x]) {
-      row[x] = !row[x];
-      const cellColors = cellColor[y]!;
-      if (row[x]) {
-        cellColors[x] = COLORS[colorCounter]!;
-        colorCounter = (colorCounter + 1) % COLORS.length;
-      } else {
-        cellColors[x] = null;
-      }
-      drawCell(y, x, cellColors[x] ?? BACKGROUND);
+      toggleNote(y, x);
       locks[x] = true;
     }
 
@@ -399,7 +435,7 @@ function sequencer(
   canvas.addEventListener('mousemove', onMove);
   window.addEventListener('resize', layout);
   layout();
-  onReady(startAnimation);
+  onReady({ start: startAnimation, playRandom });
 
   // Leaving Work: stop the clock, the sound and the drawing
   return () => {
