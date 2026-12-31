@@ -1,11 +1,13 @@
 import { animate, scroll, type AnimationPlaybackControls } from 'motion';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLocation } from 'react-router';
 import { content } from '../content';
 import styles from './about/About.module.css';
 import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
 import { SCRAMBLE_SECONDS } from '../components/scramble/scramble';
+import { useScrollNavigation, type ScrolledUp } from '../navigation/useScrollNavigation';
 import { sequencer } from './about/sequencer';
 import {
   FADE_FRAMES,
@@ -20,6 +22,7 @@ import type { PageProps } from './types';
 import { useFadeTransitions } from './useFadeTransitions';
 
 const TRACK = buildTrack(4);
+const LAST = TRACK.steps.length - 1;
 
 /** Step 1's fade in on Enter lasts exactly as long as its scramble, with linear opacity. */
 const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
@@ -27,17 +30,25 @@ const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
 /** How long the Scroll cue's glide to the next Hold takes, in seconds. */
 const GLIDE_SECONDS = 1.2;
 
+/** How long a Step is there, from the start of its Reveal, before scrolling can leave the Page, in ms. */
+const STEP_MS = 1000;
+
 /**
  * About: four Steps pinned on screen, over an invisible scroll track. Scrolling
  * doesn't move the Steps; it picks which one should show (the one whose Hold is
  * nearest), and the shown Step Conceals on a timer before that one Reveals.
- * The scroll snaps to each Hold (see docs/structure.md, section 5).
+ * The scroll snaps to each Hold (see docs/structure.md, section 5). On the last
+ * Step, scrolling further goes to Contact; on the first, scrolling up goes to
+ * Work. It opens on Step 1, or on the last one when scrolling up from Contact.
  *
- * The Page's Enter and Exit are timed fades of the whole stage: Step 1 and the
- * Scroll cue fade in on Enter (as long as the scramble), and whatever is
+ * The Page's Enter and Exit are timed fades of the whole stage: the Step it
+ * opens on and the Scroll cue fade in on Enter (as long as the scramble), and whatever is
  * visible fades out on Exit (300 ms).
  */
 export default function AboutPage(props: PageProps) {
+  const { state } = useLocation() as { state: ScrolledUp | null };
+  // `from`, as a reload keeps the state
+  const [first] = useState(() => (props.from === 'contact' && state?.scrolledUp ? LAST : 0));
   const stage = useFadeTransitions(props, ENTER);
   const column = useRef<HTMLDivElement>(null);
   const intro = useRef<HTMLParagraphElement>(null);
@@ -45,7 +56,25 @@ export default function AboutPage(props: PageProps) {
   const interests = useRef<HTMLParagraphElement>(null);
   const portrait = useRef<HTMLDivElement>(null);
   const cue = useRef<HTMLButtonElement>(null);
-  const [portraitRunning, setPortraitRunning] = useState(false);
+  const [portraitRunning, setPortraitRunning] = useState(first === LAST);
+  /** The Step shown and when it started its Reveal, or null between two Steps. */
+  const shown = useRef<{ step: number; since: number } | null>(null);
+
+  /** Whether the column is still on Step `step`, and it has been there for long enough. */
+  const restsOn = (step: number) => {
+    const container = column.current;
+    return (
+      props.phase === 'shown' &&
+      container !== null &&
+      Math.abs(progressOf(container) - TRACK.steps[step]!.holdStart / TRACK.length) < 0.01 &&
+      shown.current?.step === step &&
+      performance.now() - shown.current.since > STEP_MS
+    );
+  };
+  useScrollNavigation({
+    up: { to: 'work', ready: () => restsOn(0) },
+    down: { to: 'contact', ready: () => restsOn(LAST) },
+  });
 
   useEffect(() => {
     const container = column.current;
@@ -57,7 +86,6 @@ export default function AboutPage(props: PageProps) {
     if (!container || !intro.current || !interests.current || !portrait.current || !cue.current)
       return;
 
-    const last = TRACK.steps.length - 1;
     // Every Step's timed Reveal and Conceal (see timedReveals.ts).
     const groups = [
       timedGroup({ slots: [[{ element: intro.current, frames: FADE_FRAMES, scrambles: true }]] }),
@@ -97,23 +125,32 @@ export default function AboutPage(props: PageProps) {
         section.inert = i !== shown;
       });
 
-    // On arrival Step 1 is shown at once; the Page Enter fades it in.
-    groups[0]?.set();
-    setInert(0);
-    const steps = sequencer(groups, 0, {
+    // On arrival the first Step is shown at once; the Page Enter fades it in.
+    container.scrollTop =
+      (TRACK.steps[first]!.holdStart / TRACK.length) *
+      (container.scrollHeight - container.clientHeight);
+    groups[first]?.set();
+    setInert(first);
+    button.style.opacity = first === LAST ? '0' : '1';
+    shown.current = { step: first, since: -Infinity }; // the Enter is long enough
+    const steps = sequencer(groups, first, {
       onReveal: (i) => {
+        shown.current = { step: i, since: performance.now() };
         setInert(i);
-        if (i === last) {
+        if (i === LAST) {
           setPortraitRunning(true);
           fadeCue(0);
         }
       },
       onConceal: (i) => {
+        shown.current = null;
         setInert(null);
-        if (i === last) fadeCue(1);
+        if (i === LAST) {
+          fadeCue(1);
+        }
       },
       onConcealed: (i) => {
-        if (i === last) setPortraitRunning(false);
+        if (i === LAST) setPortraitRunning(false);
       },
     });
 
@@ -132,7 +169,7 @@ export default function AboutPage(props: PageProps) {
       cueFade?.stop();
       groups.forEach((group) => group.stop());
     };
-  }, []);
+  }, [first]);
 
   // The Scroll cue's glide: slower than the browser's own smooth scroll, and
   // the visitor's own scrolling stops it.
