@@ -41,7 +41,45 @@
   touch-action: manipulation; /* Two quick presses are two notes, not a zoom */
 }
 
-/* Shared by the photo and APC tooltips: shown on hover */
+/* ---- The Sequencer from the keyboard (SequencerKeys.tsx) ---- */
+
+/* Lets every press through to the canvas under it */
+.gridKeys {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gridKeys:focus-visible {
+  outline: 3px solid var(--work-tx-color);
+  outline-offset: -6px;
+}
+
+.gridKeys[data-editing='true'] {
+  outline: none;
+}
+
+/* Two colours, so that it shows on a square of any colour */
+.gridCursor {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid var(--work-tx-color);
+  box-shadow:
+    0 0 0 2px var(--about-tx-color),
+    inset 0 0 0 2px var(--about-tx-color);
+}
+
+/* Only for screen readers */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Shared by all the tooltips: hidden until asked for (below) */
 .tooltip {
   border-radius: var(--u);
   background-color: var(--work-tx-color);
@@ -49,6 +87,28 @@
   opacity: 0;
   transition: opacity var(--tau);
   pointer-events: auto;
+}
+
+/* With a mouse, on hover; with a finger, while holding (useHoldTooltips.ts);
+   with the keyboard, on the selected element. A tap must not show them: touch
+   screens keep the last thing tapped hovered. */
+@media (hover: hover) {
+  .stack:hover .tooltip,
+  .usbBox:hover .tooltip,
+  .apcBox:hover .tooltip,
+  .tp7Box:hover .tooltip,
+  .mug:hover .tooltip {
+    opacity: 0.9;
+  }
+}
+
+[data-held] .tooltip,
+.stack:focus-visible .tooltip,
+.usb:focus-visible + .tooltip,
+.apcBox:focus-visible .tooltip,
+.tp7Box:focus-visible .tooltip,
+.mug:focus-visible .tooltip {
+  opacity: 0.9;
 }
 
 /* Slightly larger while the mouse is over them (`scale`, as the Enter and Exit
@@ -105,10 +165,6 @@
   max-width: max(80%, 17em);
   box-sizing: border-box;
   padding: 3% 5%;
-}
-
-.stack:hover .tooltip {
-  opacity: 0.9;
 }
 
 /* An Instax Mini print: 54 x 86 mm, its image 46 x 62 mm. Its rotation is
@@ -187,11 +243,6 @@
   outline: none;
 }
 
-.usb:focus-visible {
-  outline: 2px solid var(--work-tx-color);
-  outline-offset: 4px;
-}
-
 .usb svg {
   display: block;
   width: 100%;
@@ -227,11 +278,6 @@
   width: max-content;
   padding: 0.6em 1em;
   pointer-events: none;
-}
-
-.usbBox:hover .usbTooltip,
-.usb:focus-visible + .usbTooltip {
-  opacity: 0.9;
 }
 
 /* ---- APC synth ---- */
@@ -320,10 +366,6 @@
   pointer-events: none;
 }
 
-.apcBox:hover .apcTooltip {
-  opacity: 0.9;
-}
-
 /* ---- TP-7 ---- */
 
 /* The block the TP-7 is centred in */
@@ -335,6 +377,13 @@
   display: grid;
   place-items: center;
   pointer-events: none;
+}
+
+/* On the devices, dark enough to show on them */
+.apc [tabindex]:focus-visible,
+.tp7 [tabindex]:focus-visible {
+  outline: 3px solid var(--about-tx-color);
+  outline-offset: 2px;
 }
 
 /* The TP-7, whose body is 68 x 96 mm. The SVG (its viewBox) is larger: it also
@@ -448,10 +497,6 @@
   pointer-events: none;
 }
 
-.tp7Box:hover .tp7Tooltip {
-  opacity: 0.9;
-}
-
 /* ---- Coffee mug ---- */
 
 /* In the window's top left corner, which cuts it off: this box is the part
@@ -486,6 +531,10 @@
   }
 }
 
+.mug:focus-visible {
+  outline-offset: -2px;
+}
+
 .mugDrawing {
   display: block;
   width: 100%;
@@ -517,10 +566,6 @@
   box-sizing: border-box;
   text-align: center;
   pointer-events: none;
-}
-
-.mug:hover .mugTooltip {
-  opacity: 0.9;
 }
 
 /* ---- Row 2's columns ---- */

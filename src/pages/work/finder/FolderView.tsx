@@ -262,7 +262,7 @@ export function FolderView({
     const { key } = event;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const item = items.find(({ id }) => id === selected);
-    if (key === 'Enter' && item) onOpen(item);
+    if ((key === 'Enter' || key === ' ') && item) onOpen(item);
     else if (key === 'Home') select(items[0]!.id);
     else if (key === 'End') select(items.at(-1)!.id);
     else if (key.startsWith('Arrow')) {

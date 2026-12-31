@@ -7,6 +7,7 @@ import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
 import { reducedMotion, SCRAMBLE_SECONDS } from '../components/scramble/scramble';
+import { hasModifier } from '../navigation/useItemKeys';
 import { useScrollNavigation, type ScrolledUp } from '../navigation/useScrollNavigation';
 import { sequencer } from './about/sequencer';
 import {
@@ -17,7 +18,7 @@ import {
   timedGroup,
 } from './about/timedReveals';
 import { TextStep } from './about/TextStep';
-import { buildTrack, nearestStep, nextHold } from './about/timeline';
+import { buildTrack, nearestStep, nextHold, previousHold } from './about/timeline';
 import type { PageProps } from './types';
 import { useFadeTransitions } from './useFadeTransitions';
 
@@ -184,12 +185,12 @@ export default function AboutPage(props: PageProps) {
   // the visitor's own scrolling stops it.
   const glide = useRef<{ animation: AnimationPlaybackControls; target: number } | null>(null);
 
-  const goToNextHold = useCallback(() => {
+  const goToHold = useCallback((direction: 'next' | 'previous') => {
     const container = column.current;
     if (!container) return;
-    // A click during a glide goes one Hold further than the glide was heading.
-    const from = Math.max(progressOf(container) * TRACK.length, glide.current?.target ?? 0);
-    const next = nextHold(TRACK, from);
+    // During a glide, it goes one Hold further than the glide was heading.
+    const from = glide.current?.target ?? progressOf(container) * TRACK.length;
+    const next = direction === 'next' ? nextHold(TRACK, from) : previousHold(TRACK, from);
     if (next === null) return;
     glide.current?.animation.stop();
     const range = container.scrollHeight - container.clientHeight;
@@ -214,12 +215,29 @@ export default function AboutPage(props: PageProps) {
     glide.current = { animation, target: next };
   }, []);
 
+  // Up and Down go one Step, as a scroll does. At either end they leave the Page
+  // instead (useScrollNavigation, above).
+  const { phase } = props;
+  useEffect(() => {
+    if (phase !== 'shown') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (event.defaultPrevented || hasModifier(event)) return;
+      event.preventDefault(); // not also the browser's own scroll
+      if (!event.repeat) goToHold(event.key === 'ArrowDown' ? 'next' : 'previous');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phase, goToHold]);
+
   useEffect(() => {
     const container = column.current;
     if (!container) return;
     // Snapping comes back on, so the scroll settles on the nearest Step.
-    const stopGlide = () => {
+    const stopGlide = (event?: Event) => {
       if (!glide.current) return;
+      // Up and Down carry on from where the glide was heading
+      if (event instanceof KeyboardEvent && /^Arrow(Up|Down)$/.test(event.key)) return;
       glide.current.animation.stop();
       glide.current = null;
       container.style.scrollSnapType = '';
@@ -252,7 +270,7 @@ export default function AboutPage(props: PageProps) {
           <section className={styles.step}>
             <PortraitStep ref={portrait} running={portraitRunning} />
           </section>
-          <ScrollCue ref={cue} onClick={goToNextHold} />
+          <ScrollCue ref={cue} onClick={() => goToHold('next')} />
         </div>
       </section>
       <div className={styles.track} aria-hidden="true">

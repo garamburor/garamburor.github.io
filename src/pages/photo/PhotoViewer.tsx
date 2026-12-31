@@ -25,7 +25,7 @@ interface PhotoViewerProps {
 /**
  * One photo at 85% of the screen, zoomed out of its place on the Photo sphere,
  * which stays visible behind it at half its opacity.
- * A click, Escape, Enter or Space zooms it back.
+ * A click, Escape, Backspace, Enter or Space zooms it back.
  *
  * The small copy zooms in at once. The full photo covers it as soon as it has
  * loaded, and is dropped on closing, so only one is ever in memory.
@@ -106,7 +106,7 @@ export function PhotoViewer({
       aria-label={photo.alt}
       onClick={close}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (!['Enter', ' ', 'Backspace'].includes(event.key)) return;
         event.preventDefault();
         close();
       }}

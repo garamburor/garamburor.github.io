@@ -15,6 +15,9 @@ const BUTTONS: Record<string, { name: string; event: TransportEvent }> = {
   frwrd: { name: 'Next track', event: { type: 'skip', by: 1 } },
 };
 
+/** The order Left and Right go through them, as on the device. */
+const KEY_ORDER = ['screen', 'back', 'frwrd', 'rec', 'play', 'stop'];
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function createSvg(name: string, attributes: Record<string, string | number>) {
@@ -163,6 +166,8 @@ export function Tp7({ leaving }: { leaving: boolean }) {
       button.setAttribute('role', 'button');
       button.setAttribute('aria-label', name);
       button.setAttribute('tabindex', '0');
+      button.dataset.order = String(KEY_ORDER.indexOf(id));
+      if (id === 'play') button.dataset.entry = '';
       button.addEventListener('click', () => deck.send(event), { signal });
       button.addEventListener(
         'keydown',
@@ -357,7 +362,14 @@ export function Tp7({ leaving }: { leaving: boolean }) {
 
   return (
     <div className={styles.tp7Wrap}>
-      <div className={styles.tp7Box}>
+      <div
+        className={styles.tp7Box}
+        role="group"
+        aria-label="TP-7 tape recorder. Enter to use it, Escape to leave"
+        tabIndex={0}
+        data-key-item={5}
+        data-controls
+      >
         <div ref={holder} className={styles.tp7} dangerouslySetInnerHTML={{ __html: svg }} />
         <div className={`${styles.tooltip} ${styles.tp7Tooltip}`}>{tooltip}</div>
       </div>

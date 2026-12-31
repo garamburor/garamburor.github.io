@@ -301,6 +301,38 @@ nor with reduced motion.
 In portrait, row 2 is an endless row of three: the USB key, which shows first, the
 Instax stack and the TP-7.
 
+### Keyboard
+
+The same keys mean the same thing everywhere (`navigation/useItemKeys.ts`):
+
+| Key           | What it does                                                                       |
+| ------------- | ---------------------------------------------------------------------------------- |
+| Up / Down     | the same as scrolling: the previous or next Page, Step or photo                    |
+| Left / Right  | the previous or next item: Work's elements, the links of About and Contact, photos |
+| Tab           | also goes through the items, and the Nav                                           |
+| Enter / Space | opens or presses the selected item                                                 |
+| Escape        | one level back: closes the Viewer or the Finder window, or goes from Photo to Work |
+| Backspace     | the same as Escape, but goes up one folder in the Finder window                    |
+
+- The selected item has the browser's own focus, so it has an outline, but not after
+  a click or a tap. On Work its tooltip shows too.
+- **Work's items**, from left to right: Coffee mug, Instax stack, USB key, APC synth, TP-7.
+  In portrait, row 2 moves to the one selected.
+- **APC synth and TP-7**: Enter goes in (to the LED, and to play), Left and Right go through the
+  buttons, and Escape comes back out. On a knob or the volume all four arrows turn it.
+- **Sequencer**: Enter on the Coffee mug plays a random sequence, as a click does, and puts a
+  cursor on the grid (`SequencerKeys.tsx`). The arrows move it, past the squares that the elements cover; Enter adds
+  or removes a note. Escape leaves the grid with the Sequencer still playing; the grid then
+  has the mug's place among the items, and Enter goes back in. Enter on the stop square stops it, and
+  selects the mug again.
+- The Finder window has its own arrows (below).
+
+### Tooltips on touch screens
+
+Holding a finger still on one of Work's elements for 0.45 s shows its tooltip, until the next touch or for 4 s;
+letting go then doesn't press the element. A tap presses it, without the tooltip. The knobs, the
+volume and the TP-7's wheel don't count, as they are held to be played (`useHoldTooltips.ts`).
+
 ### Zooming in
 
 The page can be zoomed with two fingers, up to the browser's own limit. While it is
@@ -350,7 +382,8 @@ has finished. An unknown hash opens nothing. Leaving Work closes it.
 - **Right click**, or holding a finger still for 0.45 s. On an item: Open, Get Info, Copy
   Link. On empty space: Clean Up (to the nearest free cells), Sort by Name or Kind, View
   as Icons or List. In a Project it is the browser's own menu.
-- **Keyboard**: arrows select, Enter opens, Escape closes what is on top.
+- **Keyboard**: arrows select, Enter or Space opens, Escape closes what is on top, Backspace goes up
+  one folder (and closes what is on top of the window first).
 - **Phones** (up to 600 px wide or 480 px high): a sheet over the whole screen, with
   only the red button. Holding and then dragging an icon changes the icons' order.
 - **Photos** of a Project are square tiles in a grid, all the same size. Pressing one opens
@@ -517,7 +550,4 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 - Investigate why going from About to Contact takes much longer than any other
   Navigation.
 - A settings menu for the Sequencer: play / stop, BPM, scale and sound.
-- Better tooltips on touch screens: a short tap shows the tooltip, and a second
-  tap or a long press opens the Page. A hidden tooltip must not block clicks
-  on the elements under it.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.

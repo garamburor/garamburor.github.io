@@ -10,6 +10,14 @@ const TAU_OFF = 6.931471805599453e-6;
 const R1C1_LOG2 = 5e5 * 6.931471805599453e-9;
 const R2C2_LOG3 = 5e5 * 1.0986122886681097e-7;
 
+/** How far each key turns a knob, as a share of the whole turn. */
+const KEY_TURN: Record<string, number> = {
+  ArrowUp: 0.02,
+  ArrowRight: 0.02,
+  ArrowDown: -0.02,
+  ArrowLeft: -0.02,
+};
+
 const map = (value: number, x1: number, y1: number, x2: number, y2: number) =>
   ((value - x1) * (y2 - x2)) / (y1 - x1) + x2;
 const clamp01 = (value: number) => Math.max(0, Math.min(value, 1));
@@ -54,6 +62,12 @@ export function ApcSynth() {
     let pot1 = 0.5;
     let pot2 = 0.5;
     let pulse: AudioWorkletNode | null = null;
+    /** Where each knob is, 0 to 1 */
+    const params = new Map([
+      [knob1, 0.5],
+      [knob2, 0.5],
+    ]);
+    const turned = new Set<SVGElement>();
 
     async function startPulse() {
       const { ctx, bus } = openAudio();
@@ -62,6 +76,8 @@ export function ApcSynth() {
       if (!on || pulse || ctx.state === 'closed') return;
       pulse = new AudioWorkletNode(ctx, 'dpw-pulse');
       pulse.connect(bus);
+      // Knobs already turned, such as with a key while it was loading, set its sound
+      for (const knob of turned) setParam(knob, params.get(knob)!);
     }
 
     function stopPulse() {
@@ -72,6 +88,7 @@ export function ApcSynth() {
 
     function ledOn() {
       on = true;
+      led!.setAttribute('aria-pressed', 'true');
       startPulse().catch(() => undefined);
       led!.style.fill = 'red';
       led!.style.filter = 'blur(1px) drop-shadow(0px 0px 4px red)';
@@ -79,6 +96,7 @@ export function ApcSynth() {
 
     function ledOff() {
       on = false;
+      led!.setAttribute('aria-pressed', 'false');
       stopPulse();
       led!.style.fill = 'var(--photo-tx-color)';
       led!.style.filter = 'none';
@@ -123,6 +141,9 @@ export function ApcSynth() {
     };
 
     function setParam(knob: SVGElement, param: number) {
+      params.set(knob, param);
+      turned.add(knob);
+      knob.setAttribute('aria-valuenow', String(Math.round(param * 100)));
       if (knob === knob1) pot1 = 1 - param;
       else pot2 = param;
       // Rotation, minus the SVG's 180° offset and 8° tilt
@@ -141,6 +162,38 @@ export function ApcSynth() {
       else pulse.parameters.get('d')?.setTargetAtTime(d, now, 0.01);
     }
 
+    // ---- Keyboard: Enter on the LED, arrows on the knobs ----
+    const describe = (element: SVGElement, attributes: Record<string, string>) => {
+      element.setAttribute('tabindex', '0');
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    };
+    describe(led, { role: 'button', 'aria-label': 'Sound', 'aria-pressed': 'false' });
+    for (const [knob, name] of [
+      [knob1, 'Pitch'],
+      [knob2, 'Pulse width'],
+    ] as const) {
+      describe(knob, { role: 'slider', 'aria-label': name });
+      knob.dataset.order = knob === knob1 ? '0' : '1'; // from left to right
+      describe(knob, { 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50' });
+    }
+    const onLedKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.repeat) event.preventDefault();
+      else toggle(event);
+    };
+    const onKnobKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const by = KEY_TURN[event.key];
+      if (!by) return;
+      event.preventDefault();
+      const knob = event.currentTarget as SVGElement;
+      if (!on) ledOn(); // as when turned with the mouse
+      setParam(knob, clamp01(params.get(knob)! + by));
+    };
+    led.addEventListener('keydown', onLedKey);
+    knob1.addEventListener('keydown', onKnobKey);
+    knob2.addEventListener('keydown', onKnobKey);
+
     led.addEventListener('click', toggle);
     knob1.addEventListener('pointerdown', grab1);
     knob2.addEventListener('pointerdown', grab2);
@@ -149,6 +202,9 @@ export function ApcSynth() {
     document.addEventListener('pointercancel', release);
 
     return () => {
+      led.removeEventListener('keydown', onLedKey);
+      knob1.removeEventListener('keydown', onKnobKey);
+      knob2.removeEventListener('keydown', onKnobKey);
       led.removeEventListener('click', toggle);
       knob1.removeEventListener('pointerdown', grab1);
       knob2.removeEventListener('pointerdown', grab2);
@@ -162,7 +218,14 @@ export function ApcSynth() {
 
   return (
     <div className={styles.apcWrap}>
-      <div className={styles.apcBox}>
+      <div
+        className={styles.apcBox}
+        role="group"
+        aria-label="Synthesizer. Enter to play it, Escape to leave"
+        tabIndex={0}
+        data-key-item={4}
+        data-controls
+      >
         <div ref={holder} className={styles.apc} dangerouslySetInnerHTML={{ __html: svg }} />
         <div className={`${styles.tooltip} ${styles.apcTooltip}`}>{tooltip}</div>
       </div>

@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { reducedMotion } from '../../components/scramble/scramble';
 import { smallPhotoFile, type Photo } from '../../content';
+import { useNavigate } from 'react-router';
+import { pages } from '../../pages';
+import { hasModifier } from '../../navigation/useItemKeys';
 import { isZoomed } from '../../navigation/pageZoom';
 import type { PageId } from '../../pages';
 import type { PageProps } from '../types';
@@ -113,7 +116,10 @@ export function PhotoSphere({
   const coverCanvas = useRef<HTMLCanvasElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [motion] = useState(() => new SphereMotion(photos.length));
+  const navigate = useNavigate();
   const [focus, setFocus] = useState(0);
+  /** Whether the arrow keys are turning the sphere: the photo in Focus then has the browser's focus. */
+  const byKey = useRef(false);
   /** The photo open in the viewer, where on the screen it was clicked, and how much of a photo it was (0 is a square). */
   const [open, setOpen] = useState<{ index: number; from: DOMRect; shown: number } | null>(null);
   /** The sphere's radius on screen, in px. */
@@ -309,6 +315,8 @@ export function PhotoSphere({
     const waitForIdle = () => {
       clearTimeout(idle);
       idle = window.setTimeout(() => {
+        // Not away from a photo selected with the keyboard
+        if (stage.current?.querySelector(':focus-visible')) return;
         motion.wander();
         wake.current();
       }, IDLE_MS);
@@ -336,6 +344,7 @@ export function PhotoSphere({
     const onDown = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return;
       dragged.current = false;
+      byKey.current = false;
       if (event.pointerType === 'touch' && isZoomed()) return; // moves around the zoomed page
       clearTimeout(idle); // until the press ends
       motion.hold();
@@ -396,9 +405,16 @@ export function PhotoSphere({
     };
 
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || hasModifier(event)) return;
+      if ((event.key === 'Escape' || event.key === 'Backspace') && !event.repeat) {
+        event.preventDefault();
+        navigate(pages.work.path!); // where the photos are
+        return;
+      }
       const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-      if (!step || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (!step) return;
       event.preventDefault();
+      byKey.current = true;
       motion.focusBy(step);
       waitForIdle();
       wake.current();
@@ -421,7 +437,23 @@ export function PhotoSphere({
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey);
     };
-  }, [motion, open, phase]);
+  }, [motion, open, phase, navigate]);
+
+  // The photo has the focus back once it is in its place again: until then it is hidden
+  const viewed = useRef<number | null>(null);
+  useEffect(() => {
+    if (open) viewed.current = open.index;
+    else if (viewed.current !== null) {
+      buttons.current[viewed.current]?.focus({ preventScroll: true });
+      viewed.current = null;
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const { activeElement } = document;
+    const free = activeElement === document.body || stage.current!.contains(activeElement);
+    if (byKey.current && free) buttons.current[focus]?.focus({ preventScroll: true });
+  }, [focus]);
 
   const openPhoto = (index: number) => {
     if (phase !== 'shown') return;
@@ -466,6 +498,13 @@ export function PhotoSphere({
               } as CSSProperties
             }
             tabIndex={i === focus ? 0 : -1}
+            onFocus={(event) => {
+              // Reached with Tab: stop turning away from it
+              if (motion.wandering && event.currentTarget.matches(':focus-visible')) {
+                motion.focusOn(i);
+                wake.current();
+              }
+            }}
             onClick={(event) => {
               // A click from the keyboard has detail 0 and never ends a drag
               if (event.detail === 0 || !dragged.current) openPhoto(i);
@@ -491,10 +530,7 @@ export function PhotoSphere({
           shown={open.shown}
           leaving={exiting}
           backTo={focusRect}
-          onClosed={() => {
-            setOpen(null);
-            buttons.current[open.index]?.focus({ preventScroll: true });
-          }}
+          onClosed={() => setOpen(null)}
         />
       )}
     </>
