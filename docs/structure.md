@@ -301,6 +301,37 @@ nor with reduced motion.
 In portrait, row 2 is an endless row of three: the USB key, which shows first, the
 Instax stack and the TP-7.
 
+### Zooming in
+
+The page can be zoomed with two fingers, up to the browser's own limit. While it is
+(`navigation/pageZoom.ts`, `data-zoomed` on the document), a finger or a trackpad moves
+around the zoomed page: it doesn't change Page or Step, turn the Photo sphere or swipe
+Work's row 2. Taps, the Scroll cue, the knobs and the TP-7 still work. A pinch that starts
+on the APC synth or the TP-7 doesn't zoom, so that they can be played with two fingers.
+
+### Reduced motion
+
+For visitors whose device asks for less motion ("Reduce motion" on Apple devices, "Remove
+animations" on Android, "Animation effects" off on Windows). Everyone else gets the full
+site. Nothing is removed; what moves is still, instant or a fade:
+
+| Element                 | With reduced motion                                                    |
+| ----------------------- | ---------------------------------------------------------------------- |
+| Motif                   | stands still as a full sphere; a click still switches lines / dots     |
+| Banner                  | the word fades out and in instead of closing and opening               |
+| Nav                     | links don't grow on hover; the wavy line stays                         |
+| Work's Enter and Exit   | instant, the Coffee mug's hiding too                                   |
+| Work's row 2 (portrait) | the chevrons jump to the next column; swiping still follows the finger |
+| About's Step 2          | the whole table fades in place, without rising rows or drawn lines     |
+| Scroll cue              | doesn't bob; a click jumps to the next Step                            |
+| Portrait                | the characters don't change                                            |
+| Scrambled letters       | none                                                                   |
+| Photo                   | Enter, Exit, turns and zooms are instant; never turns on its own       |
+| Finder window           | opens, closes and fills the page instantly                             |
+
+The TP-7's wheel, meters and scrolling title still move, as they only do while the visitor
+runs it, and show what it is doing.
+
 ### The Finder window
 
 The USB key opens it on the folder "Projects". What it shows follows the URL's hash,
@@ -489,5 +520,4 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 - Better tooltips on touch screens: a short tap shows the tooltip, and a second
   tap or a long press opens the Page. A hidden tooltip must not block clicks
   on the elements under it.
-- Respect the visitor's "Reduce motion" setting.
 - Remove `DSCF3222.avif` (1.35 MB, not used anywhere) and other unused media.

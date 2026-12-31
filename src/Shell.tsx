@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { Banner } from './components/Banner';
 import { Nav } from './components/Nav';
 import { PageArea } from './components/PageArea';
+import { markZoom } from './navigation/pageZoom';
 import { siteMachine } from './navigation/machine';
 import { Preloader } from './navigation/preloader';
 import { PreloaderContext } from './navigation/PreloaderContext';
@@ -54,6 +55,8 @@ export function Shell() {
     }
     send({ type: 'NAVIGATE', page: pageFromPath(location.pathname) });
   }, [location.pathname, navigate, send]);
+
+  useEffect(() => markZoom(), []);
 
   // Load the Page we're heading to (no-op if it's already loaded or loading).
   useEffect(() => {

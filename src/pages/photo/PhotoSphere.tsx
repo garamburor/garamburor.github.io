@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { reducedMotion } from '../../components/scramble/scramble';
 import { smallPhotoFile, type Photo } from '../../content';
+import { isZoomed } from '../../navigation/pageZoom';
 import type { PageId } from '../../pages';
 import type { PageProps } from '../types';
 import styles from './Photo.module.css';
@@ -316,7 +317,7 @@ export function PhotoSphere({
     if (!motion.wandering) waitForIdle();
 
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey) return; // zooming the page
+      if (event.ctrlKey || isZoomed()) return; // zooming, or moving around the zoomed page
       event.preventDefault();
       const { deltaX, deltaY, deltaMode } = event;
       const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
@@ -335,6 +336,7 @@ export function PhotoSphere({
     const onDown = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return;
       dragged.current = false;
+      if (event.pointerType === 'touch' && isZoomed()) return; // moves around the zoomed page
       clearTimeout(idle); // until the press ends
       motion.hold();
       const { pointerId, clientX: x, clientY: y, timeStamp: time } = event;

@@ -6,7 +6,7 @@ import styles from './about/About.module.css';
 import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
-import { SCRAMBLE_SECONDS } from '../components/scramble/scramble';
+import { reducedMotion, SCRAMBLE_SECONDS } from '../components/scramble/scramble';
 import { useScrollNavigation, type ScrolledUp } from '../navigation/useScrollNavigation';
 import { sequencer } from './about/sequencer';
 import {
@@ -89,20 +89,29 @@ export default function AboutPage(props: PageProps) {
     // Every Step's timed Reveal and Conceal (see timedReveals.ts).
     const groups = [
       timedGroup({ slots: [[{ element: intro.current, frames: FADE_FRAMES, scrambles: true }]] }),
-      // On Conceal the lines shrink away first, then the rows rise, top row
-      // first, so no row ever rises into one still showing.
-      timedGroup({
-        slots: rows.map((row) => {
-          const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
-          return [
-            { element: row, frames: ROW_FRAMES, scrambles: true, concealPhase: 1 },
-            ...(rule
-              ? [{ element: rule, frames: RULE_FRAMES, scrambles: false, concealPhase: 0 }]
-              : []),
-          ];
-        }),
-        concealOrder: 'first-first',
-      }),
+      reducedMotion()
+        ? // The whole table fades at once, in place.
+          timedGroup({
+            slots: [
+              [...rows, ...(table.current?.querySelectorAll(`.${styles.rule}`) ?? [])].map(
+                (element) => ({ element, frames: FADE_FRAMES, scrambles: false }),
+              ),
+            ],
+          })
+        : // On Conceal the lines shrink away first, then the rows rise, top row
+          // first, so no row ever rises into one still showing.
+          timedGroup({
+            slots: rows.map((row) => {
+              const rule = row.previousElementSibling?.querySelector(`.${styles.rule}`);
+              return [
+                { element: row, frames: ROW_FRAMES, scrambles: true, concealPhase: 1 },
+                ...(rule
+                  ? [{ element: rule, frames: RULE_FRAMES, scrambles: false, concealPhase: 0 }]
+                  : []),
+              ];
+            }),
+            concealOrder: 'first-first',
+          }),
       timedGroup({
         slots: [[{ element: interests.current, frames: FADE_FRAMES, scrambles: true }]],
       }),
@@ -183,10 +192,15 @@ export default function AboutPage(props: PageProps) {
     const next = nextHold(TRACK, from);
     if (next === null) return;
     glide.current?.animation.stop();
+    const range = container.scrollHeight - container.clientHeight;
+    const top = (next / TRACK.length) * range;
+    if (reducedMotion()) {
+      container.scrollTop = top; // straight there
+      return;
+    }
     // Mandatory snapping would pull every scripted step back to a snap point.
     container.style.scrollSnapType = 'none';
-    const range = container.scrollHeight - container.clientHeight;
-    const animation = animate(container.scrollTop, (next / TRACK.length) * range, {
+    const animation = animate(container.scrollTop, top, {
       duration: GLIDE_SECONDS,
       ease: 'easeInOut',
       onUpdate: (top) => {
