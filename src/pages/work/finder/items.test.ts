@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { articleHtml } from './articleHtml';
 import { itemFromHash, pathOf, root, sortItems, type Folder } from './items';
 import { parseProject } from './projectFile';
+
+/** The addresses of the files in public/media/projects/. */
+const photos = Object.keys(import.meta.glob('/public/media/projects/*'));
 
 describe('USB key', () => {
   it('has every folder, with a title for every project', () => {
@@ -14,6 +18,23 @@ describe('USB key', () => {
     for (const folder of root.items) {
       if (folder.type !== 'folder') continue;
       for (const project of folder.items) expect(project.name).not.toBe('');
+    }
+  });
+
+  it('has every photo that the projects show, at an address that works once published', () => {
+    for (const folder of root.items) {
+      if (folder.type !== 'folder') continue;
+      for (const project of folder.items) {
+        if (project.type !== 'project') continue;
+        const html = articleHtml(project.file.body);
+        expect(html, `${project.id}: a photo without its closing bracket`).not.toContain('![');
+        for (const [, src = ''] of html.matchAll(/<img src="([^"]*)"/g)) {
+          if (src.startsWith('https://')) continue;
+          // Files in public/ are published without that part of their address
+          expect(src).toMatch(/^\/media\//);
+          expect(photos).toContain(`/public${src}`);
+        }
+      }
     }
   });
 
