@@ -62,7 +62,7 @@ App
          │  │                    until a square or the mug is pressed, which starts
          │  │                    the audio
          │  ├─ Finder            the Finder window, while open; outside the Page's element
-         │  │  └─ FinderWindow   FolderView or DocumentView, ContextMenu, InfoPanel
+         │  │  └─ FinderWindow   FolderView or DocumentView, ContextMenu, InfoPanel, PreviewWindow
          │  ├─ Columns           row 2: plain blocks in landscape, an endless sideways
          │  │  │                 row in portrait, with chevrons
          │  │  ├─ UsbKey         SVG button + tooltip, click → Finder window
@@ -78,7 +78,7 @@ App
          │     ├─ Step 3  TextStep      second paragraph
          │     ├─ Step 4  PortraitStep  text laid out over the photo, runs from its Reveal on
          │     └─ ScrollCue             chevron; click → next Hold
-         ├─ ContactPage          LinkedIn / Mail / Github links + footer
+         ├─ ContactPage          LinkedIn / Mail / GitHub links + footer
          ├─ PhotoPage
          │  └─ PhotoSphere       15 small photos, moved with CSS transforms
          │     └─ PhotoViewer    the clicked photo, at 85% of the window
@@ -316,6 +316,9 @@ has finished. An unknown hash opens nothing. Leaving Work closes it.
 - **Keyboard**: arrows select, Enter opens, Escape closes what is on top.
 - **Phones** (up to 600 px wide or 480 px high): a sheet over the whole screen, with
   only the red button. Holding and then dragging an icon changes the icons' order.
+- **Photos** of a Project are square tiles in a grid, all the same size. Pressing one opens
+  it in a second window, like macOS's Preview, at up to 85% of the browser window as on the
+  Photo Page. Its arrows, or the arrow keys, go through the Project's photos.
 - **Songs**: a Project can have a player with the TP-7's songs. It plays into the
   shared audio bus, so the TP-7 records it too.
 
@@ -412,7 +415,7 @@ about       step 1 text
                         resume link, LinkedIn link
             step 3 text
             portrait image, photo credit [label, URL]
-contact     links [label, URL]: LinkedIn, Mail, Github
+contact     links [label, URL]: LinkedIn, Mail, GitHub
 photo       photos [file name, size, description], in scroll order
 ```
 

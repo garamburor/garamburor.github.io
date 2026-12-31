@@ -19,6 +19,10 @@ export const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const MIN: Size = { width: 300, height: 220 };
 /** How much of its title bar always stays inside the browser window */
 const GRIP = { width: 120, height: 44 };
+/** Height of the bar, as in Finder.module.css */
+const BAR = 44;
+/** How much of the browser window a photo takes at most, as on the Photo Page */
+const PHOTO_SHARE = 0.85;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
@@ -32,6 +36,15 @@ export function firstRect(view: Size): Rect {
     width,
     height,
   };
+}
+
+/** Where Preview opens: in the middle, fitting a photo of these proportions (width / height). */
+export function photoRect(ratio: number, view: Size): Rect {
+  const room = { width: view.width * PHOTO_SHARE, height: view.height * PHOTO_SHARE - BAR };
+  const photoWidth = Math.min(room.width, room.height * ratio);
+  const width = Math.max(MIN.width, photoWidth);
+  const height = photoWidth / ratio + BAR;
+  return { left: (view.width - width) / 2, top: (view.height - height) / 2, width, height };
 }
 
 /** Moves (and shrinks) it so that it can always be reached. */

@@ -122,13 +122,13 @@ export const content = {
       folders: [
         { id: 'hardware', name: 'Hardware', projects: ['sol', 'el-borracho'] },
         { id: 'software', name: 'Software', projects: ['haiku', 'monets-gard-gen'] },
-        { id: 'misc', name: 'Misc', projects: ['desk', 'leathercraft', 'ikebana'] },
+        { id: 'misc', name: 'Misc', projects: ['desk', 'leathercraft'] },
         { id: 'music', name: 'Music', projects: ['too-tired', 'playlists'] },
       ] satisfies ProjectFolder[],
     },
     apc: {
       image: '/media/apc.svg',
-      tooltip: "I specialize in VA models so, here's a simple one!🎛 The LED turns it on/off.",
+      tooltip: "I specialize in VA models, so here's a simple one!🎛 The LED turns it on/off.",
     },
     tp7: {
       image: '/media/AP-7.svg',
@@ -148,7 +148,7 @@ export const content = {
     links: [
       { label: 'LinkedIn', url: 'https://www.linkedin.com/in/aramburog/' },
       { label: 'Mail', url: 'mailto:hola@guillermo.works' },
-      { label: 'Github', url: 'https://github.com/garamburor' },
+      { label: 'GitHub', url: 'https://github.com/garamburor' },
     ] satisfies Link[],
   },
 

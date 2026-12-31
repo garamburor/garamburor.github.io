@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstRect, keepInView, resizeRect } from './windowRect';
+import { firstRect, keepInView, photoRect, resizeRect } from './windowRect';
 
 const view = { width: 1512, height: 860 };
 const rect = { left: 400, top: 200, width: 700, height: 500 };
@@ -37,5 +37,14 @@ describe('Finder window', () => {
     expect(small.width).toBe(300);
     expect(small.left + small.width).toBe(1100);
     expect(resizeRect(rect, 'e', 5000, 0, view).width).toBe(1112);
+  });
+
+  it('fits a photo in 85% of the browser window, bar included', () => {
+    const wide = photoRect(3, view);
+    expect(wide.width).toBeCloseTo(1512 * 0.85);
+    expect(wide.height - 44).toBeCloseTo(wide.width / 3);
+    const tall = photoRect(0.75, view);
+    expect(tall.height).toBeCloseTo(860 * 0.85);
+    expect(tall.width / (tall.height - 44)).toBeCloseTo(0.75);
   });
 });

@@ -1,21 +1,18 @@
-import { Marked } from 'marked';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { articleHtml } from './articleHtml';
 import type { Project, TextFile } from './items';
+import type { OpenPhoto } from './PreviewWindow';
 import { SongPlayer } from './SongPlayer';
 import styles from './Finder.module.css';
 
-/** Turns a project's Markdown into HTML. Links to other sites open in a new tab. */
-const markdown = new Marked({
-  renderer: {
-    link({ href, tokens }) {
-      const elsewhere = /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '';
-      return `<a href="${href}"${elsewhere}>${this.parser.parseInline(tokens)}</a>`;
-    },
-  },
-});
+interface DocumentViewProps {
+  item: Project | TextFile;
+  /** A photo was pressed: open it in Preview. */
+  onPhoto: (photo: OpenPhoto) => void;
+}
 
 /** An open project, as a page to read, or README.txt as plain text. */
-export function DocumentView({ item }: { item: Project | TextFile }) {
+export function DocumentView({ item, onPhoto }: DocumentViewProps) {
   const scroller = useRef<HTMLDivElement>(null);
   // So that the arrow keys scroll it straight away
   useEffect(() => scroller.current?.focus({ preventScroll: true }), []);
@@ -25,17 +22,30 @@ export function DocumentView({ item }: { item: Project | TextFile }) {
       {item.type === 'text' ? (
         <pre className={styles.plainText}>{item.text}</pre>
       ) : (
-        <Article project={item} />
+        <Article project={item} onPhoto={onPhoto} />
       )}
     </div>
   );
 }
 
-function Article({ project }: { project: Project }) {
+function Article({
+  project,
+  onPhoto,
+}: {
+  project: Project;
+  onPhoto: DocumentViewProps['onPhoto'];
+}) {
   const { title, year, role, tools, cover, songs, body } = project.file;
   // The files are the site's own, so their HTML (such as embedded players) is safe
-  const html = useMemo(() => markdown.parse(body, { async: false }), [body]);
+  const html = useMemo(() => articleHtml(body), [body]);
   const details = [year, role, tools].filter(Boolean);
+
+  const onClick = (event: MouseEvent<HTMLDivElement>) => {
+    const pressed = (event.target as Element).closest<HTMLElement>('[data-photo]');
+    if (!pressed) return;
+    const tiles = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-photo]')];
+    onPhoto({ key: Date.now(), tiles, index: tiles.indexOf(pressed) });
+  };
 
   return (
     <article className={styles.article}>
@@ -43,7 +53,11 @@ function Article({ project }: { project: Project }) {
       <h1>{title}</h1>
       {details.length > 0 && <p className={styles.details}>{details.join(' · ')}</p>}
       {body ? (
-        <div className={styles.prose} dangerouslySetInnerHTML={{ __html: html }} />
+        <div
+          className={styles.prose}
+          onClick={onClick}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
       ) : (
         <p className={styles.unwritten}>I haven&apos;t written this one up yet. Come back soon.</p>
       )}

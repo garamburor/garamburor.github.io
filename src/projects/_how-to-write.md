@@ -17,5 +17,18 @@ out, and it isn't shown:
 
 Everything below the header is the page itself, in Markdown: `## Heading`,
 `**bold**`, `[link](https://…)`, `- list` and `![description](/media/projects/photo.jpg)`.
+
+Photos go in `public/media/projects/`. Put one after another, each on its own line, and
+they share a grid of equal tiles; pressing one opens it in full. The text between the
+`[ ]` is the caption shown under it, or leave it empty for none:
+
+```
+![The finished desk](/media/projects/desk/finished.jpg)
+![](/media/projects/desk/sketch.jpg)
+```
+
+About 2000 px on the longest side is enough; phone photos are often far larger and slow
+to load.
+
 To embed a video or a playlist, paste the `<iframe …></iframe>` code from the
 site's "Share → Embed" button on its own line.
