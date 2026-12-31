@@ -16,8 +16,8 @@ The code for the project is available in [my GitHub](https://github.com/garambur
 
 Here are some photos of the process. Making this project was extremely fun and fulfilling!
 
-![](public/media/projects/sol_draw.jpeg)
-![](public/media/projects/sol_wip.jpeg)
-![](public/media/projects/sol_proto.jpeg)
-![](public/media/projects/sol_poster.jpeg
-![](public/media/projects/sol_front.jpeg)
+![](/media/projects/sol_draw.jpeg)
+![](/media/projects/sol_wip.jpeg)
+![](/media/projects/sol_proto.jpeg)
+![](/media/projects/sol_poster.jpeg)
+![](/media/projects/sol_front.jpeg)
