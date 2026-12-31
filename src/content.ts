@@ -111,7 +111,7 @@ export const content = {
       '/media/photos/small/DSCF2415.avif',
     ],
     photoTooltip: "I'm often moving about with a digital camera.🏃🏻‍♂️",
-    mugTooltip: 'This website was fueled by ☕☕☕☕.',
+    mugTooltip: 'This website was fueled by ☕🍪☕🍪.',
     usbTooltip: 'Portfolio_v12_actually_final 💾.',
     /**
      * What the Finder window shows, in this order. Each project is written in
@@ -132,7 +132,7 @@ export const content = {
     },
     tp7: {
       image: '/media/AP-7.svg',
-      tooltip: 'I also make music as Too Tired.🥱 Press play to listen, or record this page!',
+      tooltip: 'I also make music as too tired😴. Press play to listen, or record this page!',
       /** In track order. Recordings made on the site come after these. */
       songs: [
         { title: 'Gökotta', url: '/media/songs/gokotta.mp3' },
