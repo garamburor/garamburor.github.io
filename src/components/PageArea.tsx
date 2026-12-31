@@ -25,7 +25,7 @@ export function PageArea({ current, mounted, ...pageProps }: PageAreaProps) {
     <main className={styles.pageArea}>
       {!Page && empty}
       {Page && (
-        // `key` makes React create a fresh Page each time (About always opens on Step 1).
+        // `key` makes React create a fresh Page each time (so About starts over).
         <PageErrorBoundary key={mounted} pageProps={pageProps}>
           {/* Shown while React picks up the Page's code, for longer only if the 3 s
               timeout mounted a Page whose code hasn't arrived yet. */}

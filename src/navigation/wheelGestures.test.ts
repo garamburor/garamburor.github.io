@@ -18,6 +18,13 @@ describe('wheel gestures', () => {
     expect(beginnings([...swipe, ...swipe])).toEqual([0, swipe.length + 3]);
   });
 
+  it('does not take events merged by a busy browser for a new swipe', () => {
+    const begins = wheelGestures();
+    swipe.slice(0, 14).forEach((delta, i) => begins(i * 16, delta));
+    // Six events of 6 px in one, after 96 ms
+    expect(begins(13 * 16 + 96, 36)).toBe(false);
+  });
+
   it('counts mouse wheel notches apart when slow, together when fast', () => {
     expect(beginnings([100, 100, 100], 300)).toEqual([0, 1, 2]);
     expect(beginnings([100, 100, 100], 60)).toEqual([0]);

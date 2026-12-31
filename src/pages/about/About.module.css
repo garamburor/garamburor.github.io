@@ -25,7 +25,7 @@
   color: var(--about-tx-color);
 }
 
-/* Still for the rest of the swipe that led here from Work (see useScrollOn.ts) */
+/* Still for the rest of the swipe that led here (see useScrollNavigation.ts) */
 :global(html[data-scroll-spent]) .column {
   overflow-y: hidden;
 }

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { closeAudio } from '../audio/siteAudio';
 import { CanvasSketch } from '../components/CanvasSketch';
 import { reducedMotion } from '../components/scramble/scramble';
-import { useScrollOn } from '../navigation/useScrollOn';
+import { useScrollNavigation } from '../navigation/useScrollNavigation';
 import { createSequencer } from '../sketches/sequencer';
 import { PhotoSquares } from './photo/PhotoSquares';
 import { usesPhotoSquares } from './photo/squareCells';
@@ -115,9 +115,8 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
   // Opens once everything is in place, and closes as soon as the Exit starts
   const openItem = phase === 'shown' ? itemFromHash(hash) : null;
   // A finger on the devices turns a knob or the tape instead
-  useScrollOn(
-    'about',
-    () => phase === 'shown' && openItem === null,
+  useScrollNavigation(
+    { down: { to: 'about', ready: () => phase === 'shown' && openItem === null } },
     `.${styles.apcBox}, .${styles.tp7Box}`,
   );
   const usbRect = useCallback(() => usb.current?.getBoundingClientRect() ?? null, []);
