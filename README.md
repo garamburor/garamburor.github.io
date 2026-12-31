@@ -60,6 +60,7 @@ src/                The website's code
   components/       Nav, Banner, Page area, CanvasSketch
   pages/            One component per Page, plus how each is loaded
   audio/            AudioWorklet code (the APC synth's oscillator)
+  projects/         The projects in the USB key, one Markdown file each
   sketches/         Canvas sketches (Motif, …)
   styles/           Global CSS (Themes) and self-hosted fonts
 public/             Files copied as-is into the build (media, CNAME)
