@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { reducedMotion } from '../../../components/scramble/scramble';
+import { Light } from './Light';
 import { trackPointer } from './trackPointer';
 import { SHEET } from './useViewSize';
 import { EDGES, keepInView, resizeRect, type Rect, type Size } from './windowRect';
@@ -127,28 +128,14 @@ export function Window({
           onContextMenu={(event) => event.preventDefault()}
         >
           <span className={styles.lights}>
-            <button
-              type="button"
-              className={styles.light}
-              data-light="close"
-              aria-label="Close"
-              onClick={onClose}
-            />
+            <Light symbol="close" label="Close" onClick={onClose} />
             {/* A sheet has no other size, so these would do nothing */}
             {!sheet && (
               <>
-                <button
-                  type="button"
-                  className={styles.light}
-                  data-light="minimize"
-                  aria-label="Minimize"
-                  onClick={onClose}
-                />
-                <button
-                  type="button"
-                  className={styles.light}
-                  data-light="full"
-                  aria-label={fullScreen ? 'Exit full screen' : 'Full screen'}
+                <Light symbol="minimize" label="Minimize" onClick={onClose} />
+                <Light
+                  symbol={fullScreen ? 'exitFull' : 'full'}
+                  label={fullScreen ? 'Exit full screen' : 'Full screen'}
                   onClick={toggleFullScreen}
                 />
               </>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ItemIcon } from './ItemIcon';
 import { KINDS, pathOf, type Item } from './items';
+import { Light } from './Light';
 import { trackPointer } from './trackPointer';
 import { useReturnFocus } from './useReturnFocus';
 import styles from './Finder.module.css';
@@ -51,14 +52,7 @@ export function InfoPanel({ item, x, y, onClose }: InfoPanelProps) {
         }}
       >
         <span className={styles.lights}>
-          <button
-            ref={close}
-            type="button"
-            className={styles.light}
-            data-light="close"
-            aria-label="Close info"
-            onClick={onClose}
-          />
+          <Light ref={close} symbol="close" label="Close info" onClick={onClose} />
         </span>
         <span className={styles.infoTitle}>{item.name} Info</span>
       </div>

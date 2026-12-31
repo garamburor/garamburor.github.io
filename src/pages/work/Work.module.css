@@ -116,8 +116,8 @@
   position: absolute;
   width: calc(54 * var(--mm));
   height: calc(86 * var(--mm));
-  background-color: #e6e3de;
-  box-shadow: inset 0px 0px 0.5px 0.5px #dad8d3;
+  background-color: var(--work-tx-color);
+  box-shadow: inset 0px 0px 0.5px 0.5px #d0c9bc;
   pointer-events: auto;
 }
 

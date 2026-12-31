@@ -32,11 +32,11 @@ export function UsbKey({ ref, open, onOpen }: UsbKeyProps) {
               y="3"
               width="9"
               height="12"
-              fill="#aeaeae"
-              stroke="#6f6f6f"
+              fill="rgb(197 197 197)"
+              stroke="rgb(77 77 77)"
               strokeWidth="0.3"
             />
-            <path d="M36 9H44.8" stroke="#8f8f8f" strokeWidth="0.25" />
+            <path d="M36 9H44.8" stroke="rgb(77 77 77)" strokeWidth="0.25" />
             <rect x="40.5" y="5.2" width="2.3" height="2.3" fill="#0f0e12" />
             <rect x="40.5" y="10.5" width="2.3" height="2.3" fill="#0f0e12" />
             {/* The body, round at the end, where the hole for a keyring is */}
