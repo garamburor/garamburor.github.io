@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type Ref } from 'react';
+import { reducedMotion } from '../../components/scramble/scramble';
 import { ShuffleLink } from '../../components/scramble/ShuffleLink';
 import { content } from '../../content';
 import styles from './About.module.css';
@@ -63,6 +64,7 @@ function Portrait() {
       frame++;
     };
     draw();
+    if (reducedMotion()) return; // stays on this first frame
     const timer = setInterval(draw, FRAME_MS);
     return () => clearInterval(timer);
   }, [rows]);

@@ -38,6 +38,7 @@
 
 .sequencer canvas {
   display: block;
+  touch-action: manipulation; /* Two quick presses are two notes, not a zoom */
 }
 
 /* Shared by the photo and APC tooltips: shown on hover */
@@ -246,13 +247,24 @@
   pointer-events: none;
 }
 
-/* Drags on the devices are never the browser's to scroll with, or it cancels
-   them midway. Set on these boxes, as browsers ignore it on parts of an SVG. */
-.stack,
-.usbBox,
+/* Drags on the elements are never the browser's to scroll with, or it cancels
+   them midway. Set on these boxes, as browsers ignore it on parts of an SVG.
+   A pinch zooms the page, but not from the two instruments: playing them
+   with two fingers must not. */
 .apcBox,
 .tp7Box {
   touch-action: none;
+}
+
+.stack,
+.usbBox {
+  touch-action: pinch-zoom;
+}
+
+/* Zoomed in, a finger on these moves around the page instead */
+:global(html[data-zoomed]) .stack,
+:global(html[data-zoomed]) .usbBox {
+  touch-action: auto;
 }
 
 /* The circuit, on a half-size breadboard of 82.6 x 55 mm. The SVG (its viewBox)

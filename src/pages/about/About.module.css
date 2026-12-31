@@ -30,6 +30,12 @@
   overflow-y: hidden;
 }
 
+/* Zoomed in, a finger moves around the page instead (the Scroll cue still works) */
+:global(html[data-zoomed]) .column {
+  overflow-y: hidden;
+  overscroll-behavior: auto;
+}
+
 .column::-webkit-scrollbar {
   display: none;
 }
@@ -116,6 +122,12 @@
   }
   50% {
     transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    animation: none;
   }
 }
 

@@ -32,6 +32,23 @@
   max-width: 0;
 }
 
+/* With reduced motion the whole word fades out and in instead */
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    transition:
+      color var(--tx-duration) ease-in-out,
+      opacity var(--tau) ease-in-out;
+  }
+  .concealed {
+    opacity: 0;
+  }
+  .side,
+  .concealed .side {
+    max-width: 100dvw;
+    transition: none;
+  }
+}
+
 .clickThrough .side {
   pointer-events: none;
 }

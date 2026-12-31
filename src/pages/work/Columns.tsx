@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { isZoomed } from '../../navigation/pageZoom';
+import { reducedMotion } from '../../components/scramble/scramble';
 import { columnOffset } from './columnOffset';
 import styles from './Work.module.css';
 
@@ -51,6 +53,7 @@ export function Columns({ chevrons, children }: ColumnsProps) {
     const settle = (to: number) => {
       cancelAnimationFrame(frame);
       target = to;
+      if (reducedMotion()) return move(to);
       const from = position;
       const startedAt = performance.now();
       const tick = () => {
@@ -72,6 +75,7 @@ export function Columns({ chevrons, children }: ColumnsProps) {
       'pointerdown',
       (event) => {
         if (press || event.button !== 0 || !matchMedia(PORTRAIT).matches) return;
+        if (event.pointerType === 'touch' && isZoomed()) return; // moves around the zoomed page
         press = { id: event.pointerId, x: event.clientX, from: position };
         swiping = false;
         speed = 0;
@@ -130,6 +134,7 @@ export function Columns({ chevrons, children }: ColumnsProps) {
     page.addEventListener(
       'wheel',
       (event) => {
+        if (isZoomed()) return;
         const box = el.getBoundingClientRect();
         if (event.clientY < box.top || event.clientY > box.bottom) return;
         if (!matchMedia(PORTRAIT).matches || Math.abs(event.deltaX) <= Math.abs(event.deltaY))

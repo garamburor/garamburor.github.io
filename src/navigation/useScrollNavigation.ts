@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { pages, type PageId } from '../pages';
+import { isZoomed } from './pageZoom';
 import { GESTURE_GAP_MS, wheelGestures } from './wheelGestures';
 
 /** Scrolling this far in one gesture changes Page, in px. One notch of a mouse wheel is about 100. */
@@ -36,7 +37,7 @@ export interface ScrolledUp {
  *
  * `ready` is asked as each gesture begins, and again once it has gone far
  * enough: one that began too early, such as the end of the swipe that led
- * here, never counts. Touches that begin on an element matching `except`
+ * here, never counts. Nor does anything while the page is zoomed in. Touches that begin on an element matching `except`
  * don't either.
  */
 export function useScrollNavigation(
@@ -77,7 +78,7 @@ export function useScrollNavigation(
           counts = readiness();
           across = down = 0;
         }
-        if (event.ctrlKey) counts = null; // zooming the page
+        if (event.ctrlKey || isZoomed()) counts = null; // zooming, or moving around the zoomed page
         if (!counts) return;
         across += Math.abs(dx);
         down += dy;
@@ -98,7 +99,7 @@ export function useScrollNavigation(
         const touch = event.touches[0]!;
         const excepted = except && event.target instanceof Element && event.target.closest(except);
         press =
-          event.touches.length === 1 && !excepted
+          event.touches.length === 1 && !excepted && !isZoomed()
             ? { x: touch.clientX, y: touch.clientY, vertical: false, counts: readiness() }
             : null;
       },

@@ -5,10 +5,15 @@
   overflow: hidden;
   isolation: isolate; /* The photos' z-index stays under the Banner and Nav */
   cursor: grab;
-  touch-action: none; /* Swipes turn the sphere */
+  touch-action: pinch-zoom; /* Swipes turn the sphere */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Zoomed in, a finger moves around the page instead */
+:global(html[data-zoomed]) .sphere {
+  touch-action: auto;
 }
 
 .dragging,

@@ -4,6 +4,7 @@
  *
  * Based on a sketch by Patt Vira: https://editor.p5js.org/pattvira/sketches/R2QG09tjC
  */
+import { reducedMotion } from '../components/scramble/scramble';
 import { drawLoop, resizeCanvas, type Sketch } from './canvas';
 
 const PHASE = 30; // phase shift between sines
@@ -13,6 +14,8 @@ const PERIOD = 2.1;
 /** Distance between points */
 const INCREMENT = 6;
 const FPS = 30;
+/** The angle where the sines are furthest apart, as a full sphere: how it rests with reduced motion. */
+const REST_ANGLE = 360;
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -48,7 +51,11 @@ class Wave {
   }
 
   move() {
-    this.angle += 9;
+    this.turnTo(this.angle + 9);
+  }
+
+  turnTo(angle: number) {
+    this.angle = angle;
     // Dynamically change phase shift
     this.movement = (Math.cos(radians(this.angle * 0.5)) - 1) * 0.5;
   }
@@ -77,8 +84,20 @@ export const motif: Sketch = (canvas) => {
     resizeCanvas(canvas, size, size);
   }
 
+  /** What the last still picture was drawn with, or '' while the Motif moves. */
+  let still = '';
+
   function draw() {
     followFontSize();
+    if (reducedMotion()) {
+      // Stands still: drawn again only when it looks different
+      const look = `${fontSize} ${style.color} ${showDots}`;
+      if (look === still) return;
+      still = look;
+      for (const wave of waves) wave.turnTo(REST_ANGLE);
+    } else {
+      still = '';
+    }
     ctx.clearRect(0, 0, size, size);
     ctx.save();
     ctx.translate(size * 0.5, size * 0.5);
@@ -87,7 +106,7 @@ export const motif: Sketch = (canvas) => {
     ctx.strokeStyle = style.color;
     for (const wave of waves) {
       wave.display(ctx, r, showDots);
-      wave.move();
+      if (!still) wave.move();
     }
     ctx.restore();
   }
