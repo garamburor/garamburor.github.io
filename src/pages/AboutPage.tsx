@@ -6,6 +6,7 @@ import { ExperienceStep } from './about/ExperienceStep';
 import { PortraitStep } from './about/PortraitStep';
 import { ScrollCue } from './about/ScrollCue';
 import { SCRAMBLE_SECONDS } from '../components/scramble/scramble';
+import { useScrollOn } from '../navigation/useScrollOn';
 import { sequencer } from './about/sequencer';
 import {
   FADE_FRAMES,
@@ -27,11 +28,15 @@ const ENTER = { duration: SCRAMBLE_SECONDS, ease: 'linear' } as const;
 /** How long the Scroll cue's glide to the next Hold takes, in seconds. */
 const GLIDE_SECONDS = 1.2;
 
+/** How long Step 4 is there, from the start of its Reveal, before scrolling can leave it, in ms. */
+const LAST_STEP_MS = 1000;
+
 /**
  * About: four Steps pinned on screen, over an invisible scroll track. Scrolling
  * doesn't move the Steps; it picks which one should show (the one whose Hold is
  * nearest), and the shown Step Conceals on a timer before that one Reveals.
- * The scroll snaps to each Hold (see docs/structure.md, section 5).
+ * The scroll snaps to each Hold (see docs/structure.md, section 5). On the last
+ * Step, scrolling further goes to Contact.
  *
  * The Page's Enter and Exit are timed fades of the whole stage: Step 1 and the
  * Scroll cue fade in on Enter (as long as the scramble), and whatever is
@@ -46,6 +51,19 @@ export default function AboutPage(props: PageProps) {
   const portrait = useRef<HTMLDivElement>(null);
   const cue = useRef<HTMLButtonElement>(null);
   const [portraitRunning, setPortraitRunning] = useState(false);
+  /** When the last Step started its Reveal, or null while it isn't the one shown. */
+  const lastRevealedAt = useRef<number | null>(null);
+
+  useScrollOn('contact', () => {
+    const container = column.current;
+    return (
+      props.phase === 'shown' &&
+      container !== null &&
+      progressOf(container) > 0.99 &&
+      lastRevealedAt.current !== null &&
+      performance.now() - lastRevealedAt.current > LAST_STEP_MS
+    );
+  });
 
   useEffect(() => {
     const container = column.current;
@@ -104,13 +122,17 @@ export default function AboutPage(props: PageProps) {
       onReveal: (i) => {
         setInert(i);
         if (i === last) {
+          lastRevealedAt.current = performance.now();
           setPortraitRunning(true);
           fadeCue(0);
         }
       },
       onConceal: (i) => {
         setInert(null);
-        if (i === last) fadeCue(1);
+        if (i === last) {
+          lastRevealedAt.current = null;
+          fadeCue(1);
+        }
       },
       onConcealed: (i) => {
         if (i === last) setPortraitRunning(false);

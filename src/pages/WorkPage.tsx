@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { closeAudio } from '../audio/siteAudio';
 import { CanvasSketch } from '../components/CanvasSketch';
 import { reducedMotion } from '../components/scramble/scramble';
+import { useScrollOn } from '../navigation/useScrollOn';
 import { createSequencer } from '../sketches/sequencer';
 import { PhotoSquares } from './photo/PhotoSquares';
 import { usesPhotoSquares } from './photo/squareCells';
@@ -94,6 +95,8 @@ function measureOffstage(root: HTMLElement | null) {
  * place as it slows down. Exit: the same in reverse, speeding up.
  * With reduced motion both are instant. Going to Photo, the Exit leaves the
  * Photo squares behind; coming from Photo, the Enter starts with them.
+ *
+ * Scrolling down goes to About, unless the Finder window is open.
  */
 export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: PageProps) {
   const [animated] = useState(() => !reducedMotion());
@@ -111,6 +114,12 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
   const usb = useRef<HTMLButtonElement>(null);
   // Opens once everything is in place, and closes as soon as the Exit starts
   const openItem = phase === 'shown' ? itemFromHash(hash) : null;
+  // A finger on the devices turns a knob or the tape instead
+  useScrollOn(
+    'about',
+    () => phase === 'shown' && openItem === null,
+    `.${styles.apcBox}, .${styles.tp7Box}`,
+  );
   const usbRect = useCallback(() => usb.current?.getBoundingClientRect() ?? null, []);
 
   /** Whether the canvas was left with the Photo squares, by an Exit to Photo that was called off. */

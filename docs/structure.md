@@ -21,6 +21,11 @@ Status: **confirmed** (18 Dec 2026).
   blurred and not clickable; on Photo and Not Found no link is blurred.
 - The browser tab title is `<BANNER TEXT> - Guillermo A. R.` (Not Found: `404 - …`).
 - Back and Forward move between Pages exactly like nav clicks. Steps have no URL.
+- Scrolling down moves on like a nav click: from Work to About, and from About's last
+  Step to Contact. It takes a wheel, a trackpad or a finger swiping up. One gesture never does
+  two things: the swipe that shows the last Step can't also leave it, and the Step stays for at least
+  1 s. On Work it is off while the Finder window is open, and for a finger on the APC synth or the TP-7
+  (`navigation/useScrollOn.ts`).
 - Everything in the Finder window has a link: Work's URL with its id (`/work#sol`). It is not
   a Page: following one is no Navigation.
 - Opening `/` replaces the address with `/work` without adding a history entry.
@@ -119,7 +124,7 @@ stateDiagram-v2
 
 - **Context**: `displayed` (the Page on screen), `previous` (the Page it was reached
   from) and `target` (the latest Page requested).
-- **NAVIGATE** is sent whenever the URL changes: nav click, photo click on Work,
+- **NAVIGATE** is sent whenever the URL changes: nav click, scrolling on, photo click on Work,
   Back/Forward. The URL leads, the machine follows. The Exit starts on the
   click itself; there is no delay (the Legacy 250 ms debounce is dropped). The
   "remember latest target" rule handles rapid clicks.
@@ -477,7 +482,6 @@ Hosted on GitHub Pages at `www.guillermo.works`.
 
 ## 9. Future ideas (out of scope for the port)
 
-- Scrolling past About's last Step moves to the next Page.
 - Investigate why going from About to Contact takes much longer than any other
   Navigation.
 - A settings menu for the Sequencer: play / stop, BPM, scale and sound.

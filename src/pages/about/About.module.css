@@ -25,6 +25,11 @@
   color: var(--about-tx-color);
 }
 
+/* Still for the rest of the swipe that led here from Work (see useScrollOn.ts) */
+:global(html[data-scroll-spent]) .column {
+  overflow-y: hidden;
+}
+
 .column::-webkit-scrollbar {
   display: none;
 }
