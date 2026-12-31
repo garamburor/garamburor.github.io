@@ -1,16 +1,28 @@
 /**
  * The one AudioContext shared by everything that makes sound on Work.
  *
- * The Sequencer and the APC synth play into `bus`, which goes to the speakers.
- * The TP-7 records from `bus` and plays straight to the speakers, so it never
- * records itself.
+ * Everything audible goes through `out` to the speakers, never straight to
+ * `ctx.destination`: the Motif draws what passes through it. A video would join
+ * with `ctx.createMediaElementSource(video).connect(out)`.
+ *
+ * The Sequencer and the APC synth play into `bus`, which goes to `out`. The TP-7
+ * records from `bus` and plays into `out`, so it never records itself.
  */
 export interface SiteAudio {
   ctx: AudioContext;
   bus: GainNode;
+  out: GainNode;
 }
 
-let current: (SiteAudio & { modules: Map<string, Promise<void>> }) | null = null;
+interface OpenAudio extends SiteAudio {
+  modules: Map<string, Promise<void>>;
+  analyser: AnalyserNode;
+}
+
+let current: OpenAudio | null = null;
+
+/** How many of the latest samples `readOutput` gives: about a third of a second. */
+export const OUTPUT_SAMPLES = 16384;
 
 /**
  * The events that let a page start sound. A finger only counts once it is lifted
@@ -30,12 +42,27 @@ export function openAudio(): SiteAudio {
   if (!current) {
     const ctx = new AudioContext();
     const bus = ctx.createGain();
-    bus.connect(ctx.destination);
-    current = { ctx, bus, modules: new Map() };
+    const out = ctx.createGain();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = OUTPUT_SAMPLES;
+    bus.connect(out);
+    out.connect(ctx.destination);
+    out.connect(analyser);
+    current = { ctx, bus, out, analyser, modules: new Map() };
     for (const type of GESTURES) document.addEventListener(type, resume, true);
   }
   resume();
   return current;
+}
+
+/**
+ * Fills `samples` (`OUTPUT_SAMPLES` long) with the latest sound the site made, in
+ * mono, and returns its sample rate; null if the audio isn't running.
+ */
+export function readOutput(samples: Float32Array<ArrayBuffer>): number | null {
+  if (current?.ctx.state !== 'running') return null;
+  current.analyser.getFloatTimeDomainData(samples);
+  return current.ctx.sampleRate;
 }
 
 /** Loads an AudioWorklet file into the shared context, once. */

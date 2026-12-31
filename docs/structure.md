@@ -351,6 +351,20 @@ Portrait's row 2 scrolls by swiping an element, with a trackpad or with the
 chevrons. The squares around the elements stay the Sequencer's, and dragging
 the wheel of a TP-7 that is on scrubs instead.
 
+### The Motif as an oscilloscope
+
+- While the site makes sound, the Motif's six waves take the shape of that sound, inside
+  the same circle. It shows the sound as heard: the Sequencer, the APC synth and the TP-7
+  after its volume. In silence it turns back into its sines, over about half a second.
+- The time it shows follows the pitch, so that there are always about 1.5 to 3.5 waves:
+  about 30 ms for a low note, 3 ms for a high one. A steady sound stands still.
+- Quiet sounds are drawn almost as high as loud ones, to keep the circle.
+- Music with many notes at once is smoothed, and its six waves move closer together,
+  so that it stays a line rather than a tangle.
+- Everything audible has to go through `out` in `siteAudio.ts` to show up. A video would
+  join with `ctx.createMediaElementSource(video).connect(out)`.
+- `scope.ts` holds the timing and scaling, `motif.ts` the drawing.
+
 ### The Photo squares
 
 Work and Photo share one square per photo, so that one Page turns into the other.
