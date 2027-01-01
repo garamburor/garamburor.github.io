@@ -62,6 +62,21 @@ _Avoid_: modal, popup, explorer, dialog
 **Project**: One thing Guillermo made, with its own file, link and page in the Finder window.
 _Avoid_: article, post, document, case study
 
+**hAIku**: The Project whose page writes a new Haiku when the visitor asks for one.
+_Avoid_: haiku generator, haiku bot, poem app
+
+**Haiku**: A poem in English of exactly three lines, with 5, 7 and 5 syllables.
+_Avoid_: poem, verse, output, response
+
+**Subject**: The few words a visitor may give for a Haiku to be about.
+_Avoid_: prompt, topic, theme, input
+
+**Instructions**: The fixed guidance that tells the language model how to write a Haiku.
+_Avoid_: prompt, system prompt, rules
+
+**Saved haiku**: A Haiku chosen beforehand, shown with a note when a new one can't be made.
+_Avoid_: fallback, default haiku, cached haiku
+
 **Photo sphere**: The photos spread evenly over a sphere on the Photo Page, turned by scrolling or dragging.
 _Avoid_: Carousel, gallery, slideshow, globe
 
