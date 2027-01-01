@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { hasModifier } from '../../../navigation/useItemKeys';
 import { ContextMenu, type MenuAction } from './ContextMenu';
 import { DocumentView } from './DocumentView';
 import { FolderView } from './FolderView';
@@ -55,18 +56,21 @@ export function FinderWindow({
 
   const rect = keepInView(savedRect ?? firstRect(size), size);
 
-  // Escape closes what is on top, wherever the focus is
+  // Escape closes what is on top, wherever the focus is. So does Backspace, but
+  // in the window itself it goes up one folder.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || closing) return;
+      const back = event.key === 'Backspace' && !hasModifier(event) && !event.repeat;
+      if ((event.key !== 'Escape' && !back) || closing) return;
       if (menu) setMenu(null);
       else if (info) setInfo(null);
       else if (photo) setPhotoClosing(true);
+      else if (back && item.parent) onOpen(item.parent);
       else onClose();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [closing, menu, info, photo, onClose]);
+  }, [closing, menu, info, photo, item, onOpen, onClose]);
 
   useEffect(() => {
     if (!notice) return;

@@ -67,6 +67,13 @@ export function nextHold(track: Track, position: number): number | null {
   return next ? next.holdStart : null;
 }
 
+/** The same, backwards: the start of the previous Step's Hold, or null if there is none. */
+export function previousHold(track: Track, position: number): number | null {
+  const EPSILON = 0.01;
+  const previous = track.steps.filter((step) => step.holdStart < position - EPSILON).at(-1);
+  return previous ? previous.holdStart : null;
+}
+
 /** The Step whose Hold is nearest `position` (in screens): the one that should show. */
 export function nearestStep(track: Track, position: number): number {
   let nearest = 0;

@@ -6,6 +6,7 @@ import { Nav } from './components/Nav';
 import { PageArea } from './components/PageArea';
 import { markZoom } from './navigation/pageZoom';
 import { siteMachine } from './navigation/machine';
+import { useItemKeys } from './navigation/useItemKeys';
 import { Preloader } from './navigation/preloader';
 import { PreloaderContext } from './navigation/PreloaderContext';
 import { pageFromPath, tabTitle, type PageId } from './pages';
@@ -57,6 +58,9 @@ export function Shell() {
   }, [location.pathname, navigate, send]);
 
   useEffect(() => markZoom(), []);
+
+  // On Photo, Left and Right turn the sphere instead (PhotoSphere.tsx)
+  useItemKeys(navigation === 'showing' && current !== 'photo');
 
   // Load the Page we're heading to (no-op if it's already loaded or loading).
   useEffect(() => {

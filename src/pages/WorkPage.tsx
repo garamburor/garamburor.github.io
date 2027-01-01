@@ -14,6 +14,9 @@ import { ApcSynth } from './work/ApcSynth';
 import { CoffeeMug } from './work/CoffeeMug';
 import { Columns } from './work/Columns';
 import { Finder } from './work/finder/Finder';
+import { SequencerKeys } from './work/SequencerKeys';
+import { useHoldTooltips } from './work/useHoldTooltips';
+import type { Note } from '../sketches/randomSequence';
 import { itemFromHash, linkTo, root } from './work/finder/items';
 import { InstaxStack } from './work/InstaxStack';
 import { Tp7 } from './work/Tp7';
@@ -109,6 +112,15 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
   const [mugConcealed, setMugConcealed] = useState(false);
   if (phase !== 'exiting' && mugConcealed !== sequencerRunning) setMugConcealed(sequencerRunning);
 
+  // Playing the Sequencer with the keyboard. When it stops, the Coffee mug has the focus back.
+  const mug = useRef<HTMLDivElement>(null);
+  const [cursor, setCursor] = useState<Note | null>(null);
+  const enterGrid = () => {
+    const first = sequencer.playRandom();
+    if (first) setCursor(first);
+  };
+  useHoldTooltips(scope);
+
   const { hash } = useLocation();
   const navigate = useNavigate();
   const usb = useRef<HTMLButtonElement>(null);
@@ -189,13 +201,26 @@ export default function WorkPage({ phase, from, to, onEnterDone, onExitDone }: P
       {/* Under the canvas, until it draws them itself and then covers them */}
       {animated && phase === 'entering' && usesPhotoSquares(from, 'work') && <PhotoSquares />}
       <CanvasSketch sketch={sequencer.sketch} className={styles.sequencer} />
+      {mugConcealed && (
+        <SequencerKeys
+          sequencer={sequencer}
+          cursor={cursor}
+          onCursor={setCursor}
+          onStopped={() => mug.current?.focus({ preventScroll: true })}
+        />
+      )}
+      <CoffeeMug
+        ref={mug}
+        concealed={mugConcealed}
+        onClick={sequencer.playRandom}
+        onEnter={enterGrid}
+      />
       <Columns chevrons={phase === 'shown'}>
         <UsbKey ref={usb} open={openItem !== null} onOpen={() => navigate(linkTo(root))} />
         <InstaxStack />
         <Tp7 leaving={phase === 'exiting'} />
       </Columns>
       <ApcSynth />
-      <CoffeeMug concealed={mugConcealed} onClick={sequencer.playRandom} />
       <Finder
         item={openItem}
         usbRect={usbRect}

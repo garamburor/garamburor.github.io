@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { isZoomed } from '../../navigation/pageZoom';
 import { reducedMotion } from '../../components/scramble/scramble';
+import { SHOW_ITEM } from '../../navigation/useItemKeys';
 import { columnOffset } from './columnOffset';
 import styles from './Work.module.css';
 
@@ -48,7 +49,7 @@ export function Columns({ chevrons, children }: ColumnsProps) {
     let frame = 0;
     const move = (to: number) => {
       position = to;
-      place(el, position);
+      place(el, position, target);
     };
     const settle = (to: number) => {
       cancelAnimationFrame(frame);
@@ -64,6 +65,18 @@ export function Columns({ chevrons, children }: ColumnsProps) {
       tick();
     };
     step.current = (by) => settle(target + by);
+
+    // ---- Keyboard: shows the column of the item that is about to have the focus ----
+    el.addEventListener(
+      SHOW_ITEM,
+      (event) => {
+        if (!matchMedia(PORTRAIT).matches) return;
+        const index = [...el.children].findIndex((column) => column.contains(event.target as Node));
+        const by = columnOffset(index, Math.round(target), el.children.length);
+        if (by) settle(Math.round(target) + by);
+      },
+      { signal },
+    );
 
     // ---- Swiping ----
     let press: { id: number; x: number; from: number } | null = null;
@@ -179,13 +192,19 @@ export function Columns({ chevrons, children }: ColumnsProps) {
   );
 }
 
-/** Tells each column how far it is from the visible one. */
-function place(row: HTMLElement | null, position: number) {
+/**
+ * Tells each column how far it is from the visible one. The one at `target` can
+ * be seen, and so focused, from the start of the way there.
+ */
+function place(row: HTMLElement | null, position: number, target = position) {
   const columns = [...(row?.children ?? [])] as HTMLElement[];
   columns.forEach((column, i) => {
     const offset = columnOffset(i, position, columns.length);
     column.style.setProperty('--column', String(offset));
     // Out of sight is also out of reach of the Tab key
-    column.style.setProperty('--column-visibility', Math.abs(offset) < 1 ? 'visible' : 'hidden');
+    column.style.setProperty(
+      '--column-visibility',
+      Math.abs(offset) < 1 || columnOffset(i, target, columns.length) === 0 ? 'visible' : 'hidden',
+    );
   });
 }

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { pages, type PageId } from '../pages';
+import { hasModifier } from './useItemKeys';
 import { isZoomed } from './pageZoom';
 import { GESTURE_GAP_MS, wheelGestures } from './wheelGestures';
 
@@ -33,7 +34,7 @@ export interface ScrolledUp {
 
 /**
  * Scrolling (wheel, trackpad or finger) anywhere on the window goes to the
- * Page in that direction, like a click on its nav link.
+ * Page in that direction, like a click on its nav link. So do the Up and Down keys.
  *
  * `ready` is asked as each gesture begins, and again once it has gone far
  * enough: one that began too early, such as the end of the swipe that led
@@ -124,6 +125,18 @@ export function useScrollNavigation(
         if (Math.abs(up) < SWIPE_PX) return;
         const direction = up > 0 ? 'down' : 'up';
         if (press.counts[direction] && go(direction)) press = null;
+      },
+      options,
+    );
+
+    // ---- Keyboard: Up and Down ----
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        // A key held down changes Page once
+        if (event.defaultPrevented || event.repeat || hasModifier(event)) return;
+        if (event.key === 'ArrowDown') go('down');
+        else if (event.key === 'ArrowUp') go('up');
       },
       options,
     );

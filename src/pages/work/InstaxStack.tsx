@@ -17,7 +17,20 @@ export function InstaxStack() {
 
   return (
     <div className={styles.photos}>
-      <div className={styles.stack} onPointerEnter={() => preloader.request('photo')}>
+      <div
+        className={styles.stack}
+        role="link"
+        aria-label="My photos"
+        tabIndex={0}
+        data-key-item={2}
+        onPointerEnter={() => preloader.request('photo')}
+        onFocus={() => preloader.request('photo')}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          open();
+        }}
+      >
         {instax.map((src, i) => (
           <div key={src} className={`${styles.instax} ${FRAMES[i]}`} onClick={open}>
             <img className={styles.photo} src={src} alt="" />

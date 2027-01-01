@@ -14,7 +14,7 @@ import { openAudio, sequencerClock, type SiteAudio } from '../audio/siteAudio';
 import { cssColor } from '../pages/photo/squareCells';
 import { drawLoop, resizeCanvas, type Sketch } from './canvas';
 import { drawCellSquares, planCellSquares, type SquaresPlan } from './cellSquares';
-import { randomSequence } from './randomSequence';
+import { randomSequence, type Note } from './randomSequence';
 import { PALETTE, windowGrid } from './sequencerGrid';
 import { CANVAS_ENTER_MS, lineProgress } from './sequencerTimeline';
 
@@ -45,15 +45,21 @@ export interface SequencerHandle {
   exit(withPhotoSquares: boolean): Promise<void>;
   /**
    * Starts the Sequencer with a random sequence. Call it from a press, as it
-   * makes sound. Does nothing while the Sequencer runs, Enters or Exits.
+   * makes sound. Returns the first note's cell, or null when it did nothing:
+   * while the Sequencer runs, Enters or Exits.
    */
-  playRandom(): void;
+  playRandom(): Note | null;
+  /** Presses one cell, as a click does (for the keyboard). */
+  press(row: number, col: number): void;
+  /** Whether a cell has a note. */
+  isOn(row: number, col: number): boolean;
+  /** Whether a cell's centre isn't under one of the elements on top of the grid. */
+  inView(row: number, col: number): boolean;
 }
 
 /** What a running sketch lets its handle do. */
-interface Controls {
+interface Controls extends Pick<SequencerHandle, 'playRandom' | 'press' | 'isOn' | 'inView'> {
   start(request: Request): void;
-  playRandom(): void;
 }
 
 /**
@@ -91,7 +97,10 @@ export function createSequencer({
       }),
     enter: (withPhotoSquares) => play('enter', withPhotoSquares),
     exit: (withPhotoSquares) => play('exit', withPhotoSquares),
-    playRandom: () => controls?.playRandom(),
+    playRandom: () => controls?.playRandom() ?? null,
+    press: (row, col) => controls?.press(row, col),
+    isOn: (row, col) => controls?.isOn(row, col) ?? false,
+    inView: (row, col) => controls?.inView(row, col) ?? false,
   };
 }
 
@@ -384,20 +393,25 @@ function sequencer(
     return document.elementFromPoint(x, y) === canvas;
   }
 
-  function playRandom() {
-    if (animation || hidden || audio) return;
+  function playRandom(): Note | null {
+    if (animation || hidden || audio) return null;
     const notes = randomSequence({ cols, rows }, inView);
-    if (!notes[0]) return;
+    if (!notes[0]) return null;
     startClock(notes[0].col);
     for (const { row, col } of notes) toggleNote(row, col);
+    return notes[0];
   }
 
   // Handle a press (or drag) inside the sequencer
   function seqButton(event: MouseEvent) {
-    if (animation || hidden) return; // not during the Enter or Exit
     const box = canvas.getBoundingClientRect();
     const x = Math.floor((event.clientX - box.left - xOffset) / squareSize);
     const y = Math.floor((event.clientY - box.top - yOffset) / squareSize);
+    pressCell(y, x);
+  }
+
+  function pressCell(y: number, x: number) {
+    if (animation || hidden) return; // not during the Enter or Exit
     const locks = lock[y];
     if (!locks || x < 0 || x >= cols) return;
 
@@ -435,7 +449,16 @@ function sequencer(
   canvas.addEventListener('mousemove', onMove);
   window.addEventListener('resize', layout);
   layout();
-  onReady({ start: startAnimation, playRandom });
+  onReady({
+    start: startAnimation,
+    playRandom,
+    press: (row, col) => {
+      pressCell(row, col);
+      onRelease();
+    },
+    isOn: (row, col) => grid[row]?.[col] ?? false,
+    inView,
+  });
 
   // Leaving Work: stop the clock, the sound and the drawing
   return () => {

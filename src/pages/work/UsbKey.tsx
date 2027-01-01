@@ -23,6 +23,7 @@ export function UsbKey({ ref, open, onOpen }: UsbKeyProps) {
           className={styles.usb}
           aria-label="USB key: open my projects"
           aria-haspopup="dialog"
+          data-key-item={3}
           onClick={onOpen}
         >
           <svg viewBox="0 0 45 18" aria-hidden="true">

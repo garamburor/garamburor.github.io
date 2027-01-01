@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrack, nearestStep, nextHold } from './timeline';
+import { buildTrack, nearestStep, nextHold, previousHold } from './timeline';
 
 describe('About scroll track', () => {
   const track = buildTrack(4);
@@ -20,6 +20,13 @@ describe('About scroll track', () => {
     expect(nextHold(track, 1)).toBe(2); // already at Step 2's Hold
     expect(nextHold(track, 2.2)).toBe(3); // Step 3's Conceal → the bottom
     expect(nextHold(track, 3)).toBeNull();
+  });
+
+  it('the Up key goes to the previous Hold, or nowhere from Step 1', () => {
+    expect(previousHold(track, 3)).toBe(2);
+    expect(previousHold(track, 2.2)).toBe(2);
+    expect(previousHold(track, 1)).toBe(0);
+    expect(previousHold(track, 0)).toBeNull();
   });
 
   it('the Step to show is the one whose Hold is nearest', () => {

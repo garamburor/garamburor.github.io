@@ -1,5 +1,14 @@
+import type { Ref } from 'react';
 import { content } from '../../content';
 import styles from './Work.module.css';
+
+interface CoffeeMugProps {
+  ref: Ref<HTMLDivElement>;
+  concealed: boolean;
+  onClick: () => void;
+  /** Pressed with the keyboard, which also goes into the Sequencer's grid. */
+  onEnter: () => void;
+}
 
 /**
  * The Coffee mug: seen from above like everything else on Work, peeking in from
@@ -10,9 +19,24 @@ import styles from './Work.module.css';
  * Drawn in millimetres. The viewBox starts at the window's corner, so whatever
  * is left of or above 0 is outside the window.
  */
-export function CoffeeMug({ concealed, onClick }: { concealed: boolean; onClick: () => void }) {
+export function CoffeeMug({ ref, concealed, onClick, onEnter }: CoffeeMugProps) {
   return (
-    <div className={styles.mug} data-concealed={concealed} onClick={onClick}>
+    <div
+      ref={ref}
+      className={styles.mug}
+      data-concealed={concealed}
+      role="button"
+      aria-label="Coffee mug: play a random sequence"
+      // While it is away, SequencerKeys takes its place
+      tabIndex={concealed ? -1 : 0}
+      data-key-item={concealed ? undefined : 1}
+      onClick={onClick}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) onEnter();
+      }}
+    >
       <svg className={styles.mugDrawing} viewBox="0 0 43 72" aria-hidden="true">
         <g transform="translate(2 2)">
           {/* Handle, turned so that it stays inside the window */}
