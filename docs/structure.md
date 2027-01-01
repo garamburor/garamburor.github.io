@@ -20,6 +20,10 @@ Status: **confirmed** (18 Dec 2026).
 - The nav always shows WORK, ABOUT, CONTACT. The link of the displayed Page is
   blurred and not clickable; on Photo and Not Found no link is blurred.
 - The browser tab title is `<BANNER TEXT> - Guillermo A. R.` (Not Found: `404 - …`).
+- Each Page has a description and a preview image for search engines and for links shared in
+  chats, in `pages.ts`; the build writes them into its HTML (`prerender-routes.mjs`). Work, About and
+  Contact share the picture of Work's desk, Photo has its own (`public/media/preview/`, 1200 × 630 px).
+  Everything in the Finder window shares Work's. Not Found has none, and asks not to be indexed.
 - Back and Forward move between Pages exactly like nav clicks. Steps have no URL.
 - Scrolling changes Page like a nav click: down from Work to About and from About's last
   Step to Contact, and up from Contact to About's last Step and from About's Step 1 to Work.
