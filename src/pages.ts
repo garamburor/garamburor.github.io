@@ -13,20 +13,67 @@ export interface PageInfo {
   path: string | null;
   /** Text shown in the Banner and in the tab title. Split at its first "O" for the Motif. */
   banner: string;
+  /** What search engines and link previews say about it. Up to about 155 characters. Not Found has none. */
+  description: string | null;
+  /** The picture of a link preview, in public/media/preview/, 1200 x 630 px, and what it shows. */
+  preview: LinkPreview | null;
 }
 
+export interface LinkPreview {
+  file: string;
+  alt: string;
+}
+
+const deskPreview: LinkPreview = {
+  file: 'work.jpg',
+  alt: 'A green desk with photos, a USB key, a synth, a tape recorder and a mug of coffee',
+};
+
 export const pages: Record<PageId, PageInfo> = {
-  work: { id: 'work', path: '/work', banner: 'WORK' },
-  about: { id: 'about', path: '/about', banner: 'ABOUT' },
-  contact: { id: 'contact', path: '/contact', banner: 'CONTACT' },
-  photo: { id: 'photo', path: '/photo', banner: 'PHOTO' },
-  '404': { id: '404', path: null, banner: '4O4' },
+  work: {
+    id: 'work',
+    path: '/work',
+    banner: 'WORK',
+    description:
+      "Hi, I'm Guillermo, a DSP engineer in Paris. Play the synth, sequencer and tape recorder on my desk, or plug in the USB key to see my projects.",
+    preview: deskPreview,
+  },
+  about: {
+    id: 'about',
+    path: '/about',
+    banner: 'ABOUT',
+    description:
+      "Hey! I'm Guillermo, and I write the maths behind sound. DSP engineer in Paris, always learning something new.",
+    preview: deskPreview,
+  },
+  contact: {
+    id: 'contact',
+    path: '/contact',
+    banner: 'CONTACT',
+    description:
+      "Get in touch! I'm always happy to talk about audio, music, photos or a project you have in mind.",
+    preview: deskPreview,
+  },
+  photo: {
+    id: 'photo',
+    path: '/photo',
+    banner: 'PHOTO',
+    description:
+      'A glimpse of how I spend my free time and see the world, usually with a camera in hand. Give the sphere a spin.',
+    preview: {
+      file: 'photo.jpg',
+      alt: 'Photos of sunsets, birds and buildings floating among coloured squares',
+    },
+  },
+  '404': { id: '404', path: null, banner: '4O4', description: null, preview: null },
 };
 
 /** Pages linked from the Nav, in display order. */
 export const navPages: PageId[] = ['work', 'about', 'contact'];
 
 export const SITE_NAME = 'Guillermo A. R.';
+/** Link previews only accept full addresses. */
+export const SITE_URL = 'https://www.guillermo.works';
 
 /** Which Page a URL shows. "/" is rewritten to "/work" by the Shell before this is used. */
 export function pageFromPath(pathname: string): PageId {

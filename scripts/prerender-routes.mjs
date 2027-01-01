@@ -10,13 +10,14 @@
  * 404 status.
  *
  * Each copy gets the right browser tab title so it is correct even before
- * React starts.
+ * React starts, and the tags that search engines and link previews read: they
+ * rarely run the site's code, so these can't be added by React.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // Node runs this TypeScript file directly (it only strips the type annotations).
-import { pages, tabTitle } from '../src/pages.ts';
+import { pages, SITE_NAME, SITE_URL, tabTitle } from '../src/pages.ts';
 
 // fileURLToPath decodes the URL, so folders with spaces work ("Git Repositories").
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -25,15 +26,42 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const routed = Object.values(pages).filter((page) => page.path);
 
 const html = await readFile(join(dist, 'index.html'), 'utf8');
-const withTitle = (id) => html.replace(/<title>.*<\/title>/, `<title>${tabTitle(id)}</title>`);
 
-// "/" shows Work
-await writeFile(join(dist, 'index.html'), withTitle('work'));
+const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 
-for (const page of routed) {
-  await writeFile(join(dist, `${page.path.slice(1)}.html`), withTitle(page.id));
+/** The tags of a Page's <head>, its title included. */
+function headOf(id) {
+  const title = `<title>${tabTitle(id)}</title>`;
+  const { path, description, preview } = pages[id];
+  if (!path) return [title, '<meta name="robots" content="noindex" />'];
+  const meta = (attribute, name, content) =>
+    `<meta ${attribute}="${name}" content="${escape(content)}" />`;
+  return [
+    title,
+    `<link rel="canonical" href="${SITE_URL}${path}" />`,
+    meta('name', 'description', description),
+    meta('property', 'og:type', 'website'),
+    meta('property', 'og:site_name', SITE_NAME),
+    meta('property', 'og:title', tabTitle(id)),
+    meta('property', 'og:description', description),
+    meta('property', 'og:url', SITE_URL + path),
+    meta('property', 'og:image', `${SITE_URL}/media/preview/${preview.file}`),
+    meta('property', 'og:image:width', '1200'),
+    meta('property', 'og:image:height', '630'),
+    meta('property', 'og:image:alt', preview.alt),
+    meta('name', 'twitter:card', 'summary_large_image'),
+  ];
 }
 
-await writeFile(join(dist, '404.html'), withTitle('404'));
+const withHead = (id) => html.replace(/<title>.*<\/title>/, () => headOf(id).join('\n    '));
+
+// "/" shows Work
+await writeFile(join(dist, 'index.html'), withHead('work'));
+
+for (const page of routed) {
+  await writeFile(join(dist, `${page.path.slice(1)}.html`), withHead(page.id));
+}
+
+await writeFile(join(dist, '404.html'), withHead('404'));
 
 console.log(`Wrote HTML for /, ${routed.map((page) => page.path).join(', ')} and 404.html`);
