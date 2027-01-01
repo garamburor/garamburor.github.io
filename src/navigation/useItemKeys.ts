@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 /**
  * Moving between the things on a Page with the keyboard (docs/structure.md, "Keyboard").
  *
- * Left and Right move the browser's own focus, as Tab does, so Enter, Space and
- * the focus outline need nothing special. The items are the Page's links and
+ * Left and Right move the browser's own focus, as Tab does, so Enter and the
+ * focus outline need nothing special, and Space only for links. The items are the Page's links and
  * buttons; Work numbers its own instead, with `data-key-item`, from left to right.
  *
  * An item marked `data-controls` (the APC synth, the TP-7) has controls of its
@@ -35,6 +35,9 @@ export function useItemKeys(enabled: boolean) {
       } else if ((key === 'Enter' || key === ' ') && group && !inside) {
         const controls = controlsOf(group);
         focusItem(controls.find((control) => 'entry' in control.dataset) ?? controls[0] ?? group);
+      } else if (key === ' ' && active instanceof HTMLAnchorElement) {
+        // Browsers only open links with Enter
+        if (!event.repeat) active.click();
       } else if ((key === 'Escape' || key === 'Backspace') && inside) {
         focusItem(group);
       } else return;

@@ -22,6 +22,7 @@
 
 /* Links look like normal text; ShuffleLink draws their underline */
 .contact a {
+  display: inline-block; /* so the keyboard's outline goes around the whole link in every browser */
   color: inherit;
   text-decoration: none;
 }
