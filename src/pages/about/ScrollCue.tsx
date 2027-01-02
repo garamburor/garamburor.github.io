@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import styles from './About.module.css';
 
 interface ScrollCueProps {
-  /** Glides to the next Step's Hold. */
+  /** Goes on to the next Step. */
   onClick: () => void;
   ref: Ref<HTMLButtonElement>;
 }

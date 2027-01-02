@@ -6,6 +6,10 @@
  * - `banner` decides what the Banner shows and when it Conceals and Reveals again.
  *   During a Navigation it stays Concealed until the Page has Entered.
  *
+ * A Navigation is either timed (a click, Back, an address: the URL changes first
+ * and NAVIGATE starts it) or scrolled: the scroll then moves the Exit and the
+ * Enter itself, back and forth, and only tells the machine where it is.
+ *
  * To see it as a diagram, paste this file into https://stately.ai/viz.
  *
  * Nothing in here touches the page directly: components read the context and
@@ -46,6 +50,8 @@ export type SiteEvent =
   | { type: 'NAVIGATE'; page: PageId }
   | { type: 'EXIT_DONE'; page: PageId }
   | { type: 'ENTER_DONE'; page: PageId }
+  /** Scrolling has `page` on screen, whole or part of the way through its Enter or Exit. */
+  | { type: 'SCROLL'; page: PageId; whole: boolean }
   | { type: 'READY'; page: PageId }
   | { type: 'PREVIEW'; page: PageId }
   | { type: 'PREVIEW_END' };
@@ -75,6 +81,8 @@ export const siteMachine = setup({
     targetIsReady: ({ context }) => context.ready.includes(context.target),
     targetIsShown: ({ context }) => context.target === context.current,
 
+    isWhole: ({ event }) => event.type === 'SCROLL' && event.whole,
+    isScrolled: stateIn({ navigation: 'scrolling' }),
     /** No Navigation under way: the Page has finished its Enter. */
     pageIsShown: stateIn({ navigation: 'showing' }),
     bannerNeedsChange: ({ context }) => wantedBannerText(context) !== context.bannerText,
@@ -112,6 +120,20 @@ export const siteMachine = setup({
       previous: ({ context }) => context.current,
       current: ({ context }) => context.target,
       mounted: null,
+    }),
+    /**
+     * Scrolling went from one Page to another (always a Ready one). The Banner is
+     * closed at that point, so its word changes there too.
+     */
+    scrollTo: assign(({ context, event }) => {
+      if (event.type !== 'SCROLL' || event.page === context.current) return {};
+      const { page } = event;
+      const { banner } = pages[page];
+      return {
+        previous: context.current,
+        ...{ current: page, mounted: page, target: page },
+        ...{ preview: null, bannerText: banner, bannerPending: banner },
+      };
     }),
     mountCurrent: assign({ mounted: ({ context }) => context.current }),
     /** While waiting, a new click switches the Theme straight away (nothing is on screen). */
@@ -152,6 +174,23 @@ export const siteMachine = setup({
             NAVIGATE: [
               { guard: 'isNewTarget', target: 'exiting', actions: 'rememberTarget' },
               { actions: 'rememberTarget' },
+            ],
+            SCROLL: [
+              { guard: 'isWhole', actions: 'scrollTo' },
+              { target: 'scrolling', actions: 'scrollTo' },
+            ],
+          },
+        },
+        // Part of the way between two Pages. Both timed animations can take over from here.
+        scrolling: {
+          on: {
+            SCROLL: [
+              { guard: 'isWhole', target: 'showing', actions: 'scrollTo' },
+              { actions: 'scrollTo' },
+            ],
+            NAVIGATE: [
+              { guard: 'isNewTarget', target: 'exiting', actions: 'rememberTarget' },
+              { target: 'entering', actions: 'rememberTarget' },
             ],
           },
         },
@@ -200,6 +239,7 @@ export const siteMachine = setup({
       states: {
         revealed: {
           always: [
+            { guard: 'isScrolled', target: 'scrolled' },
             { guard: not('pageIsShown'), target: 'concealing', actions: 'bannerQueue' },
             { guard: 'bannerNeedsChange', target: 'waiting', actions: 'bannerQueue' },
           ],
@@ -207,6 +247,7 @@ export const siteMachine = setup({
         // Hovering only: a short hover never Conceals the Banner.
         waiting: {
           always: [
+            { guard: 'isScrolled', target: 'scrolled' },
             { guard: not('pageIsShown'), target: 'concealing', actions: 'bannerQueue' },
             { guard: 'bannerBackToShown', target: 'revealed' },
             {
@@ -217,6 +258,13 @@ export const siteMachine = setup({
             },
           ],
           after: { [BANNER_DELAY_MS]: 'concealing' },
+        },
+        // Opened and closed by the scroll itself (see Banner.tsx).
+        scrolled: {
+          always: [
+            { guard: 'pageIsShown', target: 'revealed' },
+            { guard: not('isScrolled'), target: 'concealing', actions: 'bannerQueue' },
+          ],
         },
         concealing: {
           always: {

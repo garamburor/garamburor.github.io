@@ -79,7 +79,7 @@ export function Columns({ chevrons, children }: ColumnsProps) {
     );
 
     // ---- Swiping ----
-    let press: { id: number; x: number; from: number } | null = null;
+    let press: { id: number; x: number; y: number; from: number } | null = null;
     let swiping = false;
     let lastX = 0;
     let lastTime = 0;
@@ -89,7 +89,7 @@ export function Columns({ chevrons, children }: ColumnsProps) {
       (event) => {
         if (press || event.button !== 0 || !matchMedia(PORTRAIT).matches) return;
         if (event.pointerType === 'touch' && isZoomed()) return; // moves around the zoomed page
-        press = { id: event.pointerId, x: event.clientX, from: position };
+        press = { id: event.pointerId, x: event.clientX, y: event.clientY, from: position };
         swiping = false;
         speed = 0;
         lastX = event.clientX;
@@ -103,7 +103,11 @@ export function Columns({ chevrons, children }: ColumnsProps) {
       (event) => {
         if (event.pointerId !== press?.id) return;
         if (!swiping) {
-          if (Math.abs(event.clientX - press.x) < SWIPE_PX) return;
+          const across = Math.abs(event.clientX - press.x);
+          const down = Math.abs(event.clientY - press.y);
+          // Up or down, the finger scrolls to another Page instead
+          if (event.pointerType === 'touch' && down >= SWIPE_PX && down > across) press = null;
+          if (!press || across < SWIPE_PX) return;
           swiping = true;
           cancelAnimationFrame(frame);
           press.x = event.clientX; // no jump by the threshold

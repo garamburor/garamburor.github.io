@@ -1,22 +1,14 @@
 /* Ported from Legacy css/about.css */
 
 /*
- * The column is the only thing on the site that scrolls. It holds the stage,
- * pinned to the screen, and an empty track below it whose height is the scroll
- * distance. Scrolling plays the Steps' Reveals and Conceals instead of moving
- * them (see AboutPage.tsx). It snaps to each Step, one per gesture.
+ * The Steps are pinned to the screen, on top of each other. Nothing scrolls here:
+ * scrolling plays their Reveals and Conceals instead (see AboutPage.tsx).
  */
-.column {
-  /* Scroll distance per screen of the track: one number per orientation */
-  --about-scale: 1;
-
-  height: 100dvh;
-  width: 100dvw;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-snap-type: y mandatory;
-  /* Hide the scrollbar: Firefox, then Chrome/Safari below */
-  scrollbar-width: none;
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0; /* until the Enter */
 
   font-weight: 400;
   font-style: normal;
@@ -25,65 +17,15 @@
   color: var(--about-tx-color);
 }
 
-/* Still for the rest of the swipe that led here (see useScrollNavigation.ts) */
-:global(html[data-scroll-spent]) .column {
-  overflow-y: hidden;
-}
-
-/* Zoomed in, a finger moves around the page instead (the Scroll cue still works) */
-:global(html[data-zoomed]) .column {
-  overflow-y: hidden;
-  overscroll-behavior: auto;
-}
-
-.column::-webkit-scrollbar {
-  display: none;
-}
-
-.column a {
+.stage a {
   color: inherit;
   text-decoration: inherit;
-}
-
-/* Pinned to the screen while the track scrolls underneath */
-.stage {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  width: 100dvw;
-  overflow: hidden;
-  /* Above the track, which comes later and would otherwise catch every click */
-  z-index: 1;
-}
-
-/* Faded in on the Page's Enter and out on its Exit */
-.content {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
 }
 
 /* All Steps sit on top of each other; only the scroll decides which one shows */
 .step {
   position: absolute;
   inset: 0;
-}
-
-/* The scroll distance: --about-length screens (set by AboutPage) × the scale */
-.track {
-  position: relative;
-  height: calc(var(--about-length) * var(--about-scale) * 100dvh);
-}
-
-/* A snap point --about-at screens down the track; never skipped */
-.snap {
-  position: absolute;
-  /* The track starts one screen down, below the stage */
-  top: calc(var(--about-at) * var(--about-scale) * 100dvh - 100dvh);
-  width: 1px;
-  height: 100dvh;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
 }
 
 /* The Scroll cue: a thin chevron, bottom centre, that bobs gently */
@@ -310,10 +252,6 @@
 
 /* DIMENSIONS FOR PORTRAIT */
 @media screen and (max-aspect-ratio: 1/1) {
-  /* A tall phone screen is a long thumb swipe: scroll less per screen */
-  .column {
-    --about-scale: 0.7;
-  }
   .chevron {
     width: max(5.6 * var(--u), 24px);
   }

@@ -318,3 +318,53 @@ describe('Banner', () => {
     expect(text(actor)).toBe('4O4');
   });
 });
+
+describe('scrolling between two Pages', () => {
+  const scroll = (actor: Actor, page: PageId, whole = false) =>
+    actor.send({ type: 'SCROLL', page, whole });
+
+  it('swaps the Pages and the closed Banner where they meet, and shows the one it ends on', () => {
+    const actor = arrive('work');
+    vi.advanceTimersByTime(BANNER_DELAY_MS);
+    expect(ctx(actor).bannerText).toBe('WORK');
+
+    scroll(actor, 'work');
+    expect(nav(actor)).toBe('scrolling');
+    expect(actor.getSnapshot().value.banner).toBe('scrolled');
+    expect(ctx(actor).mounted).toBe('work');
+
+    scroll(actor, 'about');
+    expect(ctx(actor)).toMatchObject({ mounted: 'about', previous: 'work', bannerText: 'ABOUT' });
+
+    scroll(actor, 'about', true);
+    expect(nav(actor)).toBe('showing');
+    expect(actor.getSnapshot().value.banner).toBe('revealed');
+  });
+
+  it('can go back before or after the swap', () => {
+    const actor = arrive('work');
+    scroll(actor, 'work');
+    scroll(actor, 'about');
+    scroll(actor, 'work');
+    scroll(actor, 'work', true);
+    expect(nav(actor)).toBe('showing');
+    expect(ctx(actor)).toMatchObject({ current: 'work', mounted: 'work', target: 'work' });
+  });
+
+  it('gives way to a click, from where the scroll is', () => {
+    const actor = arrive('work');
+    scroll(actor, 'work');
+    actor.send({ type: 'NAVIGATE', page: 'contact' });
+    expect(nav(actor)).toBe('exiting');
+    expect(actor.getSnapshot().value.banner).toBe('concealing');
+    scroll(actor, 'about'); // too late
+    expect(ctx(actor).mounted).toBe('work');
+  });
+
+  it('a click on the Page that is part of the way in finishes its Enter', () => {
+    const actor = arrive('work');
+    scroll(actor, 'about');
+    actor.send({ type: 'NAVIGATE', page: 'about' });
+    expect(nav(actor)).toBe('entering');
+  });
+});

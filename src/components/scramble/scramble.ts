@@ -94,6 +94,27 @@ export function scramble(root: Element): () => void {
   return stop;
 }
 
+/**
+ * Shows the scramble as it is `share` of the way through (0 to 1), for the
+ * scroll to play it back and forth. The random letters only change as it moves
+ * on to another round. `shown` is the round on screen, from the last call.
+ * Returns the round now.
+ */
+export function scrambleAt(root: Element, share: number, shown: number): number {
+  const total = SCRAMBLED_ROUNDS + SETTLE_ROUNDS;
+  const round = share >= 1 || reducedMotion() ? total : Math.floor(share * total);
+  if (round === shown) return round;
+  running.get(root)?.();
+  const spans = root.querySelectorAll<HTMLElement>(`[${CHAR_ATTRIBUTE}]`);
+  spans.forEach((span, i) => {
+    const settlesAt = SCRAMBLED_ROUNDS + Math.floor((i / spans.length) * SETTLE_ROUNDS);
+    const glyph = round > settlesAt || round === total ? null : randomLike(span.textContent ?? '');
+    if (glyph) span.setAttribute(GLYPH_ATTRIBUTE, glyph);
+    else span.removeAttribute(GLYPH_ATTRIBUTE);
+  });
+  return round;
+}
+
 /** The same letters in a random order (Fisher–Yates). */
 function mixed(letters: string[]): string[] {
   const result = [...letters];

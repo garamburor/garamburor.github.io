@@ -25,12 +25,9 @@ Status: **confirmed** (18 Dec 2026).
   Contact share the picture of Work's desk, Photo has its own (`public/media/preview/`, 1200 × 630 px).
   Everything in the Finder window shares Work's. Not Found has none, and asks not to be indexed.
 - Back and Forward move between Pages exactly like nav clicks. Steps have no URL.
-- Scrolling changes Page like a nav click: down from Work to About and from About's last
-  Step to Contact, and up from Contact to About's last Step and from About's Step 1 to Work.
-  It takes a wheel, a trackpad or a finger. One gesture never does
-  two things: the swipe that shows a Step can't also leave the Page, and the Step stays for at least
-  1 s. On Work it is off while the Finder window is open, and for a finger on the APC synth or the TP-7
-  (`navigation/useScrollNavigation.ts`).
+- Scrolling goes through Work, About's four Steps and Contact, in that order and back. It plays
+  the Exits and Enters itself, back and forth (section 5, "The scroll track"). The address changes
+  once it rests on another Page. Photo and Not Found are not on the way.
 - Everything in the Finder window has a link: Work's URL with its id (`/work#sol`). It is not
   a Page: following one is no Navigation.
 - Opening `/` replaces the address with `/work` without adding a history entry.
@@ -45,24 +42,23 @@ Status: **confirmed** (18 Dec 2026).
 │                                              │
 │   ┌──────────────────────────────────────┐   │
 │   │        Displayed Page                │   │  Page area (full screen, under the
-│   │   (only About scrolls, internally)   │   │  fixed layer)
+│   │   (never scrolls by itself)          │   │  fixed layer)
 │   └──────────────────────────────────────┘   │
 └──────────────────────────────────────────────┘
 ```
 
-The Nav and Banner live in a fixed layer that never scrolls. Only About's
-column scrolls, and it is the only scroll-snap container. Its Steps sit in a
-stage pinned to the screen with `position: sticky` (the only sticky element,
-with no nested snap containers, so none of the Legacy nesting), above an empty
-scroll track with one snap point per Step. Scrolling plays the Steps' Reveals
-and Conceals instead of moving them.
+The Nav and Banner live in a fixed layer. Nothing on the site is scrolled by the
+browser, except inside the Finder window: a wheel, a trackpad, a finger or the
+keys move a position along the scroll track (section 5), and everything on
+screen is drawn from that position. About's Steps lie on top of each other and
+take turns.
 
 ## 3. Component tree
 
 ```
 App
 └─ Router (React Router, BrowserRouter)
-   └─ Shell                      reads the URL, owns the state machine
+   └─ Shell                      reads the URL, owns the state machine and the Scroller
       ├─ Nav                     WORK / ABOUT / CONTACT links, hover → Preview
       ├─ Banner                  split text + Motif
       │  └─ CanvasSketch(motif)
@@ -82,12 +78,12 @@ App
          │  └─ CoffeeMug         SVG + tooltip, cut off by the top left corner;
          │                       click → random sequence
          ├─ AboutPage
-         │  └─ column            free-scrolling column: pinned stage + empty track
+         │  └─ stage             the Steps, on top of each other
          │     ├─ Step 1  TextStep      intro paragraph
          │     ├─ Step 2  ExperienceStep jobs table + Resume / LinkedIn
          │     ├─ Step 3  TextStep      second paragraph
-         │     ├─ Step 4  PortraitStep  text laid out over the photo, runs from its Reveal on
-         │     └─ ScrollCue             chevron; click → next Hold
+         │     ├─ Step 4  PortraitStep  text laid out over the photo, moves while it shows
+         │     └─ ScrollCue             chevron; click → next Step
          ├─ ContactPage          LinkedIn / Mail / GitHub links + footer
          ├─ PhotoPage
          │  └─ PhotoSphere       15 small photos, moved with CSS transforms
@@ -117,6 +113,11 @@ it as a live diagram in Stately's visualiser.
 stateDiagram-v2
     [*] --> Showing
     Showing --> Exiting: NAVIGATE(to ≠ displayed) / start Exit, request target
+    Showing --> Scrolling: SCROLL(part of the way)
+    Scrolling --> Scrolling: SCROLL(other Page) / swap
+    Scrolling --> Showing: SCROLL(whole)
+    Scrolling --> Exiting: NAVIGATE(to ≠ displayed)
+    Scrolling --> Entering: NAVIGATE(displayed)
     Exiting --> Exiting: NAVIGATE / remember latest target, request it
     Exiting --> Entering: EXIT_DONE [target Ready] / swap
     Exiting --> Waiting: EXIT_DONE [target not Ready] / swap Theme only
@@ -129,10 +130,14 @@ stateDiagram-v2
 
 - **Context**: `displayed` (the Page on screen), `previous` (the Page it was reached
   from) and `target` (the latest Page requested).
-- **NAVIGATE** is sent whenever the URL changes: nav click, scrolling to another Page, photo click on Work,
+- **NAVIGATE** is sent whenever the URL changes: nav click, photo click on Work,
   Back/Forward. The URL leads, the machine follows. The Exit starts on the
   click itself; there is no delay (the Legacy 250 ms debounce is dropped). The
   "remember latest target" rule handles rapid clicks.
+- **SCROLL** is the other way round: the Scroller has moved, and the machine and then the URL follow.
+  The Pages are swapped where they meet on the track, which is when nothing of either shows. In
+  Scrolling the Page draws as much of itself as the Scroller says. A click takes over from there with the
+  timed Exit or Enter. If the next Page isn't Ready where they meet, it is opened as by a click.
 - **EXIT_DONE / ENTER_DONE** are sent by PageArea when the Exit or Enter
   animation finishes. A Page with no animation sends them immediately.
 - **READY(page)** is sent by the Preloader (section 4c) when a Page is Ready.
@@ -143,10 +148,10 @@ stateDiagram-v2
   image still missing appears when it arrives).
 - Leaving Work unmounts the Sequencer, APC synth and TP-7 and closes the audio
   they share. Recordings stay in memory until the site is closed.
-- About always mounts fresh, on Step 1, or on Step 4 when scrolling up from Contact led to it.
+- About always mounts fresh, on Step 1, or on the Step the scroll is at.
 - The Banner and Nav text colour changes over as long as the Enter it goes with,
   or the Exit when leaving Work or Photo (`transitionTimes.ts`). Arriving by URL sets
-  it at once.
+  it at once. While scrolling, the colours are mixed by how far along it is.
 
 ### 4c. Preloader
 
@@ -184,9 +189,15 @@ in Showing). The same goes for arriving by URL: it starts closed. Hovering while
 no Navigation is under way doesn't wait for any Page. The Banner region never
 blocks the Navigation region.
 
+While scrolling between two Pages, the scroll closes and opens the Banner too: it is
+closed while less than 40% of its Page shows, and its word changes where the Pages meet.
+
 ```mermaid
 stateDiagram-v2
     [*] --> Concealing
+    Revealed --> Scrolled: the Page is Scrolling
+    Scrolled --> Revealed: the Page is Showing
+    Scrolled --> Concealing: NAVIGATE
     Revealed --> Concealing: NAVIGATE / Conceal at once
     Revealed --> Waiting: wanted text changed
     Waiting --> Waiting: wanted text changed (restart 410 ms)
@@ -205,37 +216,56 @@ stateDiagram-v2
 
 ## 5. Exit and Enter per Page
 
+These are the timed ones, played by a click, Back or an address. Scrolling plays the same movements
+by itself, as far as it has gone.
+
 | Page      | Exit                                                                                                                                                                                                                                                                                                    | Enter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Work      | Enter in reverse, about 1.5 s. The background switches to the next Page's at the click, hidden under the canvas until the squares vanish and reveal it                                                                                                                                                  | squares fill the Sequencer's cells in a random order (palette colours in turn), each switching to green at once 200 ms later, while the grid draws from the top right corner, and the margin beyond the grid is covered the same way by squares the window cuts off; then the Instax stack slides in from the left, the USB key from the top, the TP-7 from the right, the APC synth from the bottom, and the Coffee mug from the top left corner, each slowing down and turning 25° (the USB key 150°) into its place (about 1.6 s). The background switches only when it ends (on a first visit it starts as About's); the Banner and Nav text colour starts changing at the click, going into or out of Work. Instant with reduced motion |
-| About     | visible Step and Scroll cue fade out, 300 ms                                                                                                                                                                                                                                                            | Step 1 text and Scroll cue (or the Portrait, scrolling up from Contact) fade in, 440 ms linear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| About     | visible Step and Scroll cue fade out, 300 ms                                                                                                                                                                                                                                                            | Step 1 text and Scroll cue fade in, 440 ms linear                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Contact   | content fades out, 300 ms                                                                                                                                                                                                                                                                               | content fades in, 440 ms linear, text scrambling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Photo     | every photo turns into its Photo square, then flies to its cell of the Sequencer's grid (1.3 s). To Work, its Enter takes over there; to any other Page, squares fill the window as in Work's Enter, without the grid lines, and settle to that Page's background (0.85 s). Instant with reduced motion | the Photo squares fly from the grid to the sphere (1 s) and those around Focus turn into photos. From Work they are there from the start; by URL or from any other Page they fade in on the grid first (0.75 s). Instant with reduced motion                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Not Found | none                                                                                                                                                                                                                                                                                                    | none                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
-About's Steps (scrolling inside the Page, no Navigation). The scroll only
-decides which Step should show: the one whose Hold is nearest. Every Reveal and
-Conceal is then timed, 440 ms with linear opacity (Step 2's rows staggered over
-880 ms in all; on Conceal their lines first shrink from right to left, top line
-first, over 440 ms, then the rows rise and fade, top row first, over 880 ms), and the shown Step Conceals
-completely before the next one Reveals, so two Steps never show at once. A
-Reveal still playing when the visitor scrolls away turns straight into a
-Conceal. Distances are in screen heights, ×0.7 in portrait:
+### The scroll track
 
-| Step           | Reveal (0.5)                                          | Hold (0) | Conceal (0.5)                                                          |
-| -------------- | ----------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
-| 1 (text)       | none: revealed by the Page Enter                      | yes      | paragraph fades out                                                    |
-| 2 (experience) | rows rise, fade in and draw their top line, staggered | yes      | lines shrink right to left, then rows rise and fade out, top row first |
-| 3 (text)       | paragraph fades in                                    | yes      | paragraph fades out                                                    |
-| 4 (portrait)   | Portrait fades in, starts moving; ends at the bottom  | none     | Portrait fades out, stops moving                                       |
+Six stops in a row, with a leg between each two (`navigation/scrollTrack.ts`): Work, Steps 1 to 4, Contact.
+Everything on screen is a function of the position on it, so scrolling back undoes exactly what
+scrolling did, and stopping stops it.
 
-- The scroll snaps (mandatory, never skipping a Step) to each Step's Hold. The snap glide's speed is the browser's own.
-- A fully concealed Step ignores clicks, hovers and Tab.
+| Leg               | Scroll, in screen heights | By itself | The stop it leaves is gone by | The next one appears from |
+| ----------------- | ------------------------- | --------- | ----------------------------- | ------------------------- |
+| Work to Step 1    | 1.5                       | 1.7 s     | 72%                           | 72%                       |
+| Step 1 to Step 2  | 0.9                       | 1.1 s     | 36%                           | 42%                       |
+| Step 2 to Step 3  | 0.9                       | 1.1 s     | 58%                           | 64%                       |
+| Step 3 to Step 4  | 0.8                       | 0.9 s     | 46%                           | 54%                       |
+| Step 4 to Contact | 0.9                       | 1 s       | 50%                           | 50%                       |
+
+The distances are ×0.7 in portrait. "By itself" is without the soft start and landing, which add about half a second.
+
+- **Rest**: one gesture never goes past the next stop (`navigation/scroller.ts`). What is left of a
+  swipe is ignored there, and a mouse wheel that keeps turning rests for 0.7 s. A second swipe counts.
+- **Letting go** on the way (`navigation/useScrollTrack.ts`): a trackpad goes on to the stop it was
+  heading for, or back if it had moved less than 40 px. A finger goes on from 30% of the
+  way or with a flick, and back otherwise.
+- **Mouse wheel**: one notch plays the whole leg at its pace; turning it on makes that faster,
+  turning it back goes back.
+- The hardest swipe plays a leg at most three times as fast as its pace.
+- **Off** while the Finder window is open, while zoomed in, and for a finger on the APC synth or the TP-7.
+- **Work**: the elements slide out in the first 45% of its Exit, then the squares clear the grid. Sound goes on
+  until the Page is gone, except that the TP-7 stops once the elements are.
+- **Steps 1, 3 and 4** fade, and their text scrambles as it comes and as it goes.
+- **Step 2** (`about/stepMotion.ts`): rows rise, fade in and draw their top line, staggered. On the Conceal the
+  lines first shrink from right to left, top line first, then the rows rise and fade, top row first.
+
+About's details:
+
+- A Step ignores clicks, hovers and Tab until half of it shows.
 - Every piece of text (Steps 1 and 3, each table row) scrambles as it comes
-  into view, on the Page Enter for Step 1 and on each scroll back into view:
+  into view. On the timed Page Enter that is
   four 55 ms rounds of random letters of the same case, then the real letters
   settle in from left to right over four more (440 ms in all, as long as the
-  Enter fade and each text's Reveal). The random letters are drawn over the
+  Enter fade). Scrolling plays the same rounds as far as it has gone. The random letters are drawn over the
   real text, which keeps its layout, so nothing changes size. Skipped with
   reduced motion.
 - Contact's links and footer play the same scramble, each on its own, during
@@ -252,7 +282,7 @@ Conceal. Distances are in screen heights, ×0.7 in portrait:
   text blue at 60%), scrambles and fades in with the Portrait and fades out with it.
   Hovering it plays the same effect as Contact's links, without the underline.
 - The Scroll cue (text blue at 70%, bobbing 6 px every 2 s) fades out with the
-  Portrait's Reveal and back in with its Conceal. A click glides to the next Step in 1.2 s, with snapping paused meanwhile.
+  Portrait's Reveal and back in with its Conceal. A click goes on to the next Step at the track's pace.
 
 ### Sizes
 
@@ -309,14 +339,14 @@ Instax stack and the TP-7.
 
 The same keys mean the same thing everywhere (`navigation/useItemKeys.ts`):
 
-| Key           | What it does                                                                       |
-| ------------- | ---------------------------------------------------------------------------------- |
-| Up / Down     | the same as scrolling: the previous or next Page, Step or photo                    |
-| Left / Right  | the previous or next item: Work's elements, the links of About and Contact, photos |
-| Tab           | also goes through the items, and the Nav                                           |
-| Enter / Space | opens or presses the selected item                                                 |
-| Escape        | one level back: closes the Viewer or the Finder window, or goes from Photo to Work |
-| Backspace     | the same as Escape, but goes up one folder in the Finder window                    |
+| Key           | What it does                                                                          |
+| ------------- | ------------------------------------------------------------------------------------- |
+| Up / Down     | the same as scrolling: the previous or next Page, Step or photo (also Page Up / Down) |
+| Left / Right  | the previous or next item: Work's elements, the links of About and Contact, photos    |
+| Tab           | also goes through the items, and the Nav                                              |
+| Enter / Space | opens or presses the selected item                                                    |
+| Escape        | one level back: closes the Viewer or the Finder window, or goes from Photo to Work    |
+| Backspace     | the same as Escape, but goes up one folder in the Finder window                       |
 
 - The selected item has the browser's own focus, so it has an outline, but not after
   a click or a tap. On Work its tooltip shows too.
@@ -356,10 +386,10 @@ site. Nothing is removed; what moves is still, instant or a fade:
 | Motif                   | stands still as a full sphere; a click still switches lines / dots     |
 | Banner                  | the word fades out and in instead of closing and opening               |
 | Nav                     | links don't grow on hover; the wavy line stays                         |
-| Work's Enter and Exit   | instant, the Coffee mug's hiding too                                   |
+| Work's Enter and Exit   | instant, the Coffee mug's hiding too; scrolling fades the whole Page   |
 | Work's row 2 (portrait) | the chevrons jump to the next column; swiping still follows the finger |
 | About's Step 2          | the whole table fades in place, without rising rows or drawn lines     |
-| Scroll cue              | doesn't bob; a click jumps to the next Step                            |
+| Scroll cue              | doesn't bob                                                            |
 | Portrait                | the characters don't change                                            |
 | Scrambled letters       | none                                                                   |
 | Photo                   | Enter, Exit, turns and zooms are instant; never turns on its own       |
@@ -503,8 +533,8 @@ Themes stay in CSS (`global.css`), since they are styling, not content.
 | Banner out of sync with the Page                        | Banner region: one wanted text, one timer chain           |
 | Listeners pile up on each visit to Work                 | React effect cleanups, `CanvasSketch`                     |
 | New AudioContext per visit, broken Safari fallback      | Audio created once per mount, closed on unmount           |
-| About skips Steps, differs per OS                       | Native scroll-snap with `scroll-snap-stop: always`        |
-| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, single snap container                        |
+| About skips Steps, differs per OS                       | One position on the scroll track, one stop per gesture    |
+| Sticky + nested snap containers break in Safari/Firefox | Fixed layer, no scroll containers                         |
 | Unknown URLs show an empty Work                         | Not Found Page                                            |
 | Font flash                                              | Self-hosted fonts, `font-display: block` (Stage 1)        |
 

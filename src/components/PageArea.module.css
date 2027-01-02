@@ -5,3 +5,10 @@
   height: 100dvh;
   overflow: hidden;
 }
+
+/* Swipes up and down scroll along the track (navigation/useScrollTrack.ts), which
+   the browser must not take for a scroll of its own. Zoomed in, they move
+   around the page. */
+:global(html:not([data-zoomed])) .pageArea {
+  touch-action: pinch-zoom;
+}
