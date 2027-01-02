@@ -44,6 +44,12 @@ export interface SequencerHandle {
    */
   exit(withPhotoSquares: boolean): Promise<void>;
   /**
+   * Shows the Enter as it is at `time` (0 to CANVAS_ENTER_MS) and stays there,
+   * for the scroll to move; `enter` and `exit` carry on from it. null ends it,
+   * with the grid as it was. What is playing plays on.
+   */
+  scrub(time: number | null): void;
+  /**
    * Starts the Sequencer with a random sequence. Call it from a press, as it
    * makes sound. Returns the first note's cell, or null when it did nothing:
    * while the Sequencer runs, Enters or Exits.
@@ -58,7 +64,10 @@ export interface SequencerHandle {
 }
 
 /** What a running sketch lets its handle do. */
-interface Controls extends Pick<SequencerHandle, 'playRandom' | 'press' | 'isOn' | 'inView'> {
+interface Controls extends Pick<
+  SequencerHandle,
+  'playRandom' | 'press' | 'isOn' | 'inView' | 'scrub'
+> {
   start(request: Request): void;
 }
 
@@ -77,6 +86,8 @@ export function createSequencer({
 }): SequencerHandle {
   // Animation requested before the sketch was set up, if any
   let pending: Request | null = null;
+  /** The same for `scrub` */
+  let pendingTime: number | null | undefined;
   let controls: Controls | null = null;
 
   const play = (direction: Direction, withPhotoSquares: boolean) =>
@@ -93,10 +104,15 @@ export function createSequencer({
         if (pending) {
           ready.start(pending);
           pending = null;
-        }
+        } else if (pendingTime !== undefined) ready.scrub(pendingTime);
+        pendingTime = undefined;
       }),
     enter: (withPhotoSquares) => play('enter', withPhotoSquares),
     exit: (withPhotoSquares) => play('exit', withPhotoSquares),
+    scrub: (time) => {
+      if (controls) controls.scrub(time);
+      else pendingTime = time;
+    },
     playRandom: () => controls?.playRandom() ?? null,
     press: (row, col) => controls?.press(row, col),
     isOn: (row, col) => controls?.isOn(row, col) ?? false,
@@ -114,6 +130,8 @@ interface Request {
 
 interface Animation extends Request {
   startedAt: number;
+  /** Where in the Enter it starts, in ms */
+  from: number;
   squares: SquaresPlan;
 }
 
@@ -144,6 +162,8 @@ function sequencer(
   // Enter / Exit
   let hidden = startHidden; // nothing drawn yet: waiting for the Enter
   let animation: Animation | null = null;
+  /** Where the scroll holds the Enter, if it does */
+  let held: { time: number; squares: SquaresPlan } | null = null;
 
   let colorCounter = 0;
 
@@ -242,9 +262,34 @@ function sequencer(
     animation = {
       ...request,
       startedAt: performance.now(),
-      squares: planLayout(request.withPhotoSquares),
+      from: held?.time ?? (request.direction === 'enter' ? 0 : CANVAS_ENTER_MS),
+      squares:
+        held && !request.withPhotoSquares ? held.squares : planLayout(request.withPhotoSquares),
     };
+    held = null;
     loop.start();
+  }
+
+  function scrub(time: number | null) {
+    if (time === null) {
+      if (!held && !hidden) return;
+      held = null;
+      hidden = false;
+      redrawCells();
+      return;
+    }
+    const before = held?.time;
+    if (time === before) return;
+    isPressed = false;
+    hidden = false;
+    held = { time, squares: held?.squares ?? planLayout(false) };
+    drawHeld();
+  }
+
+  function drawHeld() {
+    if (!held) return;
+    if (held.time >= CANVAS_ENTER_MS) redrawCells();
+    else drawAnimationFrame(held.squares, held.time > 0 ? held.time : -1);
   }
 
   /** Picks the squares' order and colours for the current layout. */
@@ -252,15 +297,18 @@ function sequencer(
     planCellSquares({ cols, rows, squareSize, xOffset, yOffset }, withPhotoSquares);
 
   /** Draws the Enter as it is `t` ms after it started (the Exit runs `t` backwards). */
-  function drawAnimationFrame(anim: Animation, t: number) {
+  function drawAnimationFrame(squares: SquaresPlan, t: number) {
     clear();
+    const density = canvas.width / window.innerWidth;
 
     // Squares, including the partial ones in the margin (cut off by the window)
     drawCellSquares(
       ctx,
-      anim.squares,
+      squares,
       t,
-      (row, col) => (anim.direction === 'exit' && cellColor[row]?.[col]) || BACKGROUND,
+      (row, col) => cellColor[row]?.[col] ?? BACKGROUND,
+      // On whole pixels, or the next Page's background would show between them
+      (edge) => Math.round(edge * density) / density,
     );
 
     // Grid lines, from the top right corner
@@ -282,7 +330,8 @@ function sequencer(
     const anim = animation;
     if (!anim) return;
     const elapsed = performance.now() - anim.startedAt;
-    const done = elapsed >= CANVAS_ENTER_MS;
+    const t = anim.from + (anim.direction === 'enter' ? elapsed : -elapsed);
+    const done = anim.direction === 'enter' ? t >= CANVAS_ENTER_MS : t <= 0;
     if (done) {
       animation = null;
       loop.stop();
@@ -291,12 +340,12 @@ function sequencer(
       } else {
         hidden = true;
         // Before the first square: empty, except for the Photo squares
-        drawAnimationFrame(anim, -1);
+        drawAnimationFrame(anim.squares, -1);
       }
       anim.resolve();
       return;
     }
-    drawAnimationFrame(anim, anim.direction === 'enter' ? elapsed : CANVAS_ENTER_MS - elapsed);
+    drawAnimationFrame(anim.squares, t);
   }
   // Only runs during the Enter and Exit; otherwise the grid is redrawn on input and resize
   const loop = drawLoop(draw);
@@ -355,7 +404,10 @@ function sequencer(
     initializeGrid();
     if (animation)
       animation.squares = planLayout(animation.withPhotoSquares); // carries on from the same point
-    else if (!hidden) drawGrid(); // while hidden it stays empty
+    else if (held) {
+      held.squares = planLayout(false);
+      drawHeld();
+    } else if (!hidden) drawGrid(); // while hidden it stays empty
   }
 
   /** Starts the clock and the sound, just before step `col`. Web audio needs a press to start. */
@@ -394,7 +446,7 @@ function sequencer(
   }
 
   function playRandom(): Note | null {
-    if (animation || hidden || audio) return null;
+    if (animation || held || hidden || audio) return null;
     const notes = randomSequence({ cols, rows }, inView);
     if (!notes[0]) return null;
     startClock(notes[0].col);
@@ -411,7 +463,7 @@ function sequencer(
   }
 
   function pressCell(y: number, x: number) {
-    if (animation || hidden) return; // not during the Enter or Exit
+    if (animation || held || hidden) return; // not during the Enter or Exit
     const locks = lock[y];
     if (!locks || x < 0 || x >= cols) return;
 
@@ -451,6 +503,7 @@ function sequencer(
   layout();
   onReady({
     start: startAnimation,
+    scrub,
     playRandom,
     press: (row, col) => {
       pressCell(row, col);

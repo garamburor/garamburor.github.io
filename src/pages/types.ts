@@ -6,8 +6,11 @@ import type { PageId } from '../pages';
  * `phase` tells the Page which animation to run. When it has finished, the Page
  * calls `onEnterDone` or `onExitDone`, which tells the state machine to move
  * on. A Page with no animation calls them straight away.
+ *
+ * While 'scrolling', the scroll plays both animations, back and forth: the Page
+ * shows as much of itself as the Scroller says (see usePresence.ts).
  */
-export type PagePhase = 'entering' | 'shown' | 'exiting';
+export type PagePhase = 'entering' | 'shown' | 'scrolling' | 'exiting';
 
 export interface PageProps {
   phase: PagePhase;

@@ -89,8 +89,14 @@ _Avoid_: Step In, show, fade in, open, intro
 **Conceal**: The animation that makes an element disappear; the reverse of a Reveal.
 _Avoid_: Step Out, hide, fade out, close, outro
 
-**Hold**: The point on About's scroll, snapped to, where a Step is fully revealed and still.
-_Avoid_: pause, gap, dwell, rest
+**Scroll track**: The way through the site that scrolling follows: Work, About's four Steps and Contact, in a row.
+_Avoid_: timeline, scroller, path
+
+**Stop**: A place on the Scroll track where scrolling comes to rest, with one Page or Step fully revealed and still.
+_Avoid_: hold, snap point, pause, rest
+
+**Leg**: The part of the Scroll track between two Stops, where scrolling plays the Conceal of one and the Reveal of the next.
+_Avoid_: segment, transition, gap
 
 **Scroll cue**: The small down-pointing chevron at the bottom of About that tells the visitor there is more to scroll.
 _Avoid_: arrow, scroll hint, indicator

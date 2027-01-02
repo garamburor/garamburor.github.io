@@ -9,8 +9,10 @@ import { charAt, readPhoto, type Cell } from './portraitText';
 const FRAME_MS = 200;
 
 interface PortraitStepProps {
-  /** True from the start of the Portrait's Reveal; it only exists and moves while it is. */
-  running: boolean;
+  /** Whether the Portrait exists: from a little before its Reveal. */
+  ready: boolean;
+  /** Whether its characters change: while any of it shows. */
+  moving: boolean;
   ref: Ref<HTMLDivElement>;
 }
 
@@ -19,11 +21,11 @@ interface PortraitStepProps {
  * Hovering it reveals the real photo. The photo's credit sits in the bottom left
  * corner and comes and goes with it.
  */
-export function PortraitStep({ running, ref }: PortraitStepProps) {
+export function PortraitStep({ ready, moving, ref }: PortraitStepProps) {
   const { credit } = content.about.portrait;
   return (
     <div ref={ref} className={styles.portrait}>
-      {running && <Portrait />}
+      {ready && <Portrait moving={moving} />}
       <ShuffleLink className={styles.credit} {...credit} />
     </div>
   );
@@ -36,7 +38,7 @@ export function PortraitStep({ running, ref }: PortraitStepProps) {
  *
  * The text can be selected and copied; the photo stays hidden meanwhile.
  */
-function Portrait() {
+function Portrait({ moving }: { moving: boolean }) {
   const { image, alt } = content.about.portrait;
   const text = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<Cell[][]>([]);
@@ -64,10 +66,10 @@ function Portrait() {
       frame++;
     };
     draw();
-    if (reducedMotion()) return; // stays on this first frame
+    if (reducedMotion() || !moving) return; // stays on this first frame
     const timer = setInterval(draw, FRAME_MS);
     return () => clearInterval(timer);
-  }, [rows]);
+  }, [rows, moving]);
 
   useEffect(() => {
     const update = () => {
