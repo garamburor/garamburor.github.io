@@ -239,10 +239,6 @@
   pointer-events: auto;
 }
 
-.usb:focus:not(:focus-visible) {
-  outline: none;
-}
-
 .usb svg {
   display: block;
   width: 100%;
@@ -436,11 +432,6 @@
 
 .tp7Button:active {
   fill: rgb(77 77 77 / 0.2);
-}
-
-.tp7Button:focus:not(:focus-visible),
-.tp7Volume:focus:not(:focus-visible) {
-  outline: none;
 }
 
 .tp7 :global(#wheel) {

@@ -56,6 +56,11 @@
   outline-offset: 4px;
 }
 
+/* Browsers outline a clicked part of an SVG (the APC synth's LED) by themselves */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
 html,
 body {
   margin: 0;
